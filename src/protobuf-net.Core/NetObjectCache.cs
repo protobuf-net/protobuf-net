@@ -7,6 +7,13 @@ namespace ProtoBuf
 {
     internal sealed class NetObjectCache
     {
+        // Writers are pooled, and so is their cache: keeping its capacity saves growing it again for every
+        // serialization. An unusually large object graph must not pin its memory in the pool, though.
+        // The cap applies per pooled writer, and writers are pooled per thread plus a small shared pool
+        // (see Pool<T>), for each kind of writer. Each of them keeps at most the dictionary size reached
+        // for this many entries, roughly 1.3k slots.
+        internal const int MaxRetainedKnownLengths = 1024;
+
         private
 #if NET
             readonly
@@ -236,12 +243,22 @@ namespace ProtoBuf
             if (stringKeys is object) stringKeys.Clear();
             if (objectKeys is object) objectKeys.Clear();
 #endif
+            // The capacity only grows while the cache is in use, so the number of entries tells whether
+            // it grew beyond what is retained. Shrinking it to the retained size instead would allocate
+            // that anew, and the next large graph would outgrow it anyway.
+            if (_knownLengths.Count > MaxRetainedKnownLengths)
+            {
 #if NET
-            _knownLengths.Clear();
-            _knownLengths.TrimExcess();
+                _knownLengths.Clear();
+                _knownLengths.TrimExcess();
 #else
-            _knownLengths = new(); // reinitialize the Dictionary<> to free up all allocated memory
+                _knownLengths = new(); // reinitialize the Dictionary<> to free up all allocated memory
 #endif
+            }
+            else
+            {
+                _knownLengths.Clear();
+            }
             _hit = _miss = 0;
         }
 
@@ -253,6 +270,9 @@ namespace ProtoBuf
             if (obj is not null)
             {
                 _knownLengths.Clear();
+#if NET
+                _knownLengths.EnsureCapacity(obj._knownLengths.Count);
+#endif
                 foreach (var pair in obj._knownLengths)
                     _knownLengths.Add(pair.Key, pair.Value);
             }
