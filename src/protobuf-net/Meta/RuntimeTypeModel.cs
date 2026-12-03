@@ -40,8 +40,9 @@ namespace ProtoBuf.Meta
             IncludeDateTimeKind = TypeModelOptions.IncludeDateTimeKind,
             SkipZeroLengthPackedArrays = TypeModelOptions.SkipZeroLengthPackedArrays,
             AllowPackedEncodingAtRoot = TypeModelOptions.AllowPackedEncodingAtRoot,
+            AliasBytes = TypeModelOptions.AliasBytes,
 
-            TypeModelMask = InternStrings | IncludeDateTimeKind | SkipZeroLengthPackedArrays | AllowPackedEncodingAtRoot,
+            TypeModelMask = InternStrings | IncludeDateTimeKind | SkipZeroLengthPackedArrays | AllowPackedEncodingAtRoot | AliasBytes,
 
             // stuff specific to RuntimeTypeModel
             InferTagFromNameDefault = 1 << 10,
@@ -162,6 +163,18 @@ namespace ProtoBuf.Meta
         {
             get { return GetOption(RuntimeTypeModelOptions.InternStrings); }
             set { SetOption(RuntimeTypeModelOptions.InternStrings, value); }
+        }
+
+        /// <summary>
+        /// Global switch that determines whether <see cref="ReadOnlyMemory{T}"/> byte members read from a
+        /// <see cref="ReadOnlyMemory{T}"/> or <see cref="System.Buffers.ReadOnlySequence{T}"/> source may be slices of that
+        /// source rather than copies. When enabled, the caller must keep the source unchanged for as long as the
+        /// deserialized values are in use; a <see cref="ReadOnlySpan{T}"/> or <see cref="Stream"/> source is always copied.
+        /// </summary>
+        public bool AliasBytes
+        {
+            get { return GetOption(RuntimeTypeModelOptions.AliasBytes); }
+            set { SetOption(RuntimeTypeModelOptions.AliasBytes, value); }
         }
 
         /// <summary>

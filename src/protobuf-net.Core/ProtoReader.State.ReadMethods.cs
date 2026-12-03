@@ -565,8 +565,11 @@ namespace ProtoBuf
 
                         // Expand allocates the full claimed length before we've read a byte of it; if
                         // the source can't confirm that it holds that much, buffer the payload first
-                        // (growing only as data arrives) so that a lie costs us what it supplied
-                        byte[] oversized = CanAllocate(len) ? null : ReadBytesOversized(len);
+                        // (growing only as data arrives) so that a lie costs us what it supplied;
+                        // aliasing runs after that check, so an implausible length fails the same way
+                        bool canAllocate = CanAllocate(len);
+                        if (canAllocate && TryAliasBytes(converter, ref value, len)) return value;
+                        byte[] oversized = canAllocate ? null : ReadBytesOversized(len);
                         try
                         {
                             // expand the storage
@@ -596,6 +599,27 @@ namespace ProtoBuf
                         ThrowWireTypeException();
                         return default;
                 }
+            }
+
+            /// <summary>
+            /// Lets a <see cref="ReadOnlyMemory{T}"/> member take a slice of the source instead of a copy, when
+            /// <see cref="AliasBytes"/> is enabled and the source holds the bytes contiguously. Only the default
+            /// converter is trusted with this, and a value that already has content is appended to as before.
+            /// </summary>
+            [MethodImpl(HotPath)]
+            private bool TryAliasBytes<TStorage>(IMemoryConverter<TStorage, byte> converter, ref TStorage value, int length)
+            {
+                if (typeof(TStorage) != typeof(ReadOnlyMemory<byte>)
+                    || !_reader.AliasBytes
+                    || !ReferenceEquals(converter, DefaultMemoryConverter<byte>.Instance)
+                    || converter.GetLength(value) != 0
+                    || !_reader.TryAliasBytes(ref this, length, out var alias))
+                {
+                    return false;
+                }
+
+                value = (TStorage)(object)alias;
+                return true;
             }
 
             /// <summary>
@@ -1148,6 +1172,19 @@ namespace ProtoBuf
             {
                 get => _reader.InternStrings;
                 set => _reader.InternStrings = value;
+            }
+
+            /// <summary>
+            /// Gets / sets a flag indicating whether <see cref="ReadOnlyMemory{T}"/> byte members may be slices of the
+            /// source rather than copies. Only a <see cref="ReadOnlyMemory{T}"/> or <see cref="ReadOnlySequence{T}"/>
+            /// source is aliased, and only where the bytes are contiguous in it; the caller must keep the source
+            /// unchanged for as long as the deserialized values are in use. Defaults to
+            /// <see cref="TypeModel.TypeModelOptions.AliasBytes"/>.
+            /// </summary>
+            public readonly bool AliasBytes
+            {
+                get => _reader.AliasBytes;
+                set => _reader.AliasBytes = value;
             }
 
             /// <summary>

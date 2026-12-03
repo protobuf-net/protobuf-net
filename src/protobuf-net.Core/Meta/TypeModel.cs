@@ -95,6 +95,12 @@ namespace ProtoBuf.Meta
             /// Should root-values allow "packed" encoding? (v2 does not support this)
             /// </summary>
             AllowPackedEncodingAtRoot = 1 << 3,
+            /// <summary>
+            /// Should <see cref="ReadOnlyMemory{T}"/> byte members read from a <see cref="ReadOnlyMemory{T}"/> or
+            /// <see cref="ReadOnlySequence{T}"/> source be slices of that source rather than copies? When enabled,
+            /// the caller must keep the source unchanged for as long as the deserialized values are in use.
+            /// </summary>
+            AliasBytes = 1 << 4,
         }
 
         /// <summary>

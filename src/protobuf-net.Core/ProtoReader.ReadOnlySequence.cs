@@ -144,12 +144,14 @@ namespace ProtoBuf
 
             private ReadOnlySequence<byte>.Enumerator _source;
             private long _end;
+            private bool _sourceIsPinnedSpan;
 
             public override void Dispose()
             {
                 base.Dispose();
                 _source = default;
                 _end = 0;
+                _sourceIsPinnedSpan = false;
                 Pool<ReadOnlySequenceProtoReader>.Put(this);
             }
 
@@ -158,6 +160,9 @@ namespace ProtoBuf
                 base.Init(model, userState);
                 _source = source.GetEnumerator();
                 _end = source.Length;
+                // a span passed to TypeModel.Deserialize is pinned only for that call, behind a pooled
+                // FixedMemoryManager, so nothing read from it may outlive the call
+                _sourceIsPinnedSpan = MemoryMarshal.TryGetMemoryManager(source.First, out FixedMemoryManager _);
             }
 
             // the length of a sequence is always known, so we can always answer this exactly
@@ -310,6 +315,19 @@ namespace ProtoBuf
 
             private protected override void ImplReadBytes(ref State state, Span<byte> target)
                 => ImplReadBytes(ref state, target, target.Length);
+
+            private protected override bool TryAliasBytes(ref State state, int length, out ReadOnlyMemory<byte> value)
+            {
+                if (_sourceIsPinnedSpan || GetSomeData(ref state, throwIfEOF: false) < length)
+                {
+                    value = default;
+                    return false;
+                }
+
+                Advance(length);
+                value = state.ConsumeMemory(length);
+                return true;
+            }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             private ReadOnlySpan<byte> Consume(ref State state, int bytes)

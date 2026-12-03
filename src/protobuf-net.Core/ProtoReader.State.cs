@@ -84,6 +84,15 @@ namespace ProtoBuf
                 return Span;
             }
 
+            [MethodImpl(HotPath)]
+            internal ReadOnlyMemory<byte> ConsumeMemory(int bytes)
+            {
+                var memory = _memory.Slice(OffsetInCurrent, bytes);
+                OffsetInCurrent += bytes;
+                RemainingInCurrent -= bytes;
+                return memory;
+            }
+
             internal int ReadVarintUInt32(out uint value)
             {
                 Debug.Assert(RemainingInCurrent >= 5);
