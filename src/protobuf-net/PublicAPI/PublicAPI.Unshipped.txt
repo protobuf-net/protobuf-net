@@ -1,0 +1,7 @@
+ProtoBuf.Meta.RuntimeTypeModel.AliasBytes.get -> bool
+ProtoBuf.Meta.RuntimeTypeModel.AliasBytes.set -> void
+ProtoBuf.Meta.TypeModel.TypeModelOptions.AliasBytes = 16 -> ProtoBuf.Meta.TypeModel.TypeModelOptions (forwarded, contained in protobuf-net.Core)
+ProtoBuf.ProtoReader.AliasBytes.get -> bool (forwarded, contained in protobuf-net.Core)
+ProtoBuf.ProtoReader.AliasBytes.set -> void (forwarded, contained in protobuf-net.Core)
+ProtoBuf.ProtoReader.State.AliasBytes.get -> bool (forwarded, contained in protobuf-net.Core)
+ProtoBuf.ProtoReader.State.AliasBytes.set -> void (forwarded, contained in protobuf-net.Core)
