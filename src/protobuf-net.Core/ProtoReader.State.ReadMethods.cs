@@ -1073,7 +1073,7 @@ namespace ProtoBuf
                 return true;
             }
 
-            internal ReadBuffer<T> FillBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, T initialValue)
+            internal ReadBuffer<T> FillBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, T? initialValue)
                 where TSerializer : ISerializer<T>
             {
                 PrepareToReadRepeated<T>(ref features, serializer.Features, out var category, out var packed);
@@ -1187,7 +1187,7 @@ namespace ProtoBuf
             /// Reads a sub-item from the input reader
             /// </summary>
             [MethodImpl(MethodImplOptions.NoInlining)]
-            internal T ReadMessage<TSerializer, T>(SerializerFeatures features, T value, in TSerializer serializer)
+            internal T ReadMessage<TSerializer, T>(SerializerFeatures features, T? value, in TSerializer serializer)
                 where TSerializer : ISerializer<T>
 #pragma warning restore IDE0060
             {
@@ -1240,7 +1240,7 @@ namespace ProtoBuf
             /// <summary>
             /// Read a value or sub-item with an additional level of message wrapping, that can be used to express <c>null</c> values of arbitrary types (as field 1)
             /// </summary>
-            public T ReadWrapped<T>(SerializerFeatures features, T value, ISerializer<T>? serializer = null)
+            public T ReadWrapped<T>(SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 features.InheritFrom(serializer.Features);
@@ -1269,7 +1269,12 @@ namespace ProtoBuf
                     value = TypeHelperWrappedDefault<T>.NonTrivialDefault;
                 }
 
+                // a null here is the value the wrapper expresses (field presence with no field 1),
+                // which is what null-wrapping is for; the caller instantiating T is the one that
+                // asked for it, so T admits it
+                #pragma warning disable CS8603 // possible null reference return
                 return value;
+                #pragma warning restore CS8603
             }
 
             /// <summary>
@@ -1315,7 +1320,7 @@ namespace ProtoBuf
                 return value;
             }
 
-            internal T ReadAsRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISerializer<T> serializer)
+            internal T ReadAsRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T? value, ISerializer<T> serializer)
             {
                 var features = serializer.Features;
                 var category = features.GetCategory();
@@ -1341,7 +1346,7 @@ namespace ProtoBuf
                         #pragma warning restore CS8603
                 }
 
-                static T ReadFieldOne(ref State state, SerializerFeatures features, T value, ISerializer<T> serializer)
+                static T ReadFieldOne(ref State state, SerializerFeatures features, T? value, ISerializer<T> serializer)
                 {
                     int field;
                     bool found = false;
@@ -1361,7 +1366,11 @@ namespace ProtoBuf
                     {
                         value = state.CreateInstance<T>(serializer);
                     }
+                    // still null only for a Nullable<T> with nothing read, which T admits, or as
+                    // ReadAny's own answer
+                    #pragma warning disable CS8603 // possible null reference return
                     return value;
+                    #pragma warning restore CS8603
                 }
             }
 

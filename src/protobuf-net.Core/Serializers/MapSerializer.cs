@@ -53,7 +53,7 @@ namespace ProtoBuf.Serializers
 
         TCollection IFactory<TCollection>.Create(ISerializationContext context) => Initialize(default, context);
 
-        TCollection ISerializer<TCollection>.Read(ref ProtoReader.State state, TCollection value)
+        TCollection ISerializer<TCollection>.Read(ref ProtoReader.State state, TCollection? value)
         {
             ThrowHelper.ThrowInvalidOperationException("Should have used " + nameof(IRepeatedSerializer<TCollection>.ReadRepeated));
             #pragma warning disable CS8603 // possible null reference return
@@ -67,7 +67,7 @@ namespace ProtoBuf.Serializers
         void IRepeatedSerializer<TCollection>.WriteRepeated(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values)
             => WriteMap(ref state, fieldNumber, features, values, default, default, default, default);
 
-        TCollection IRepeatedSerializer<TCollection>.ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection values)
+        TCollection IRepeatedSerializer<TCollection>.ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection? values)
             => ReadMap(ref state, features, values, default, default, default, default);
 
         static KeyValuePairSerializer<TKey, TValue> GetSerializer(
@@ -131,7 +131,11 @@ namespace ProtoBuf.Serializers
         }
 
         /// <summary>Ensure that the collection is not nil, if required</summary>
-        protected virtual TCollection Initialize(TCollection values, ISerializationContext context) => values;
+        // the base does nothing, so a null seed comes back null; every concrete serializer here overrides
+        // this to create the collection, and a subclass that does not is choosing to receive null
+        #pragma warning disable CS8603 // possible null reference return
+        protected virtual TCollection Initialize(TCollection? values, ISerializationContext context) => values;
+        #pragma warning restore CS8603
 
         /// <summary>Remove any existing contents from the collection</summary>
         protected abstract TCollection Clear(TCollection values, ISerializationContext context);
@@ -147,7 +151,7 @@ namespace ProtoBuf.Serializers
         /// <summary>
         /// Deserializes a sequence of values from the supplied reader
         /// </summary>
-        public TCollection ReadMap(ref ProtoReader.State state, SerializerFeatures features, TCollection values,
+        public TCollection ReadMap(ref ProtoReader.State state, SerializerFeatures features, TCollection? values,
             SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer = null, ISerializer<TValue>? valueSerializer = null)
         {
             if (features.HasAny(SerializerFeatures.OptionWrappedCollection))
@@ -160,8 +164,12 @@ namespace ProtoBuf.Serializers
             features.InheritFrom(pairSerializer.Features);
             values = Initialize(values, ctx);
 
+            // the pair is the merge seed for each entry, so its halves are defaults (null for a
+            // reference type) exactly as any other seed is; KeyValuePairSerializer creates them
+            #pragma warning disable CS8604 // possible null reference argument
             using var buffer = state.FillBuffer(features, pairSerializer,
                 new KeyValuePair<TKey, TValue>(TypeHelper<TKey>.Default, features.DefaultFor<TValue>()));
+            #pragma warning restore CS8604
             if ((features & SerializerFeatures.OptionClearCollection) != 0) values = Clear(values, ctx);
             if (!buffer.IsEmpty)
             {
@@ -173,7 +181,7 @@ namespace ProtoBuf.Serializers
 
         }
 
-        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
+        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection? values, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
         {
             features &= ~(SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup);
             int fieldNumber;
@@ -196,14 +204,18 @@ namespace ProtoBuf.Serializers
             {
                 values = Initialize(values, state.Context);
             }
+            // either branch above assigned a collection (the read, or Initialize), but the compiler
+            // cannot tie that to needInit for an unconstrained TCollection
+            #pragma warning disable CS8603 // possible null reference return
             return values;
+            #pragma warning restore CS8603
         }
     }
 
     sealed class DictionarySerializer<TKey, TValue> : MapSerializer<Dictionary<TKey, TValue>, TKey, TValue>
         where TKey : notnull
     {
-        protected override Dictionary<TKey, TValue> Initialize(Dictionary<TKey, TValue> values, ISerializationContext context)
+        protected override Dictionary<TKey, TValue> Initialize(Dictionary<TKey, TValue>? values, ISerializationContext context)
             => values ?? new Dictionary<TKey, TValue>();
 
         protected override Dictionary<TKey, TValue> Clear(Dictionary<TKey, TValue> values, ISerializationContext context)
@@ -236,7 +248,7 @@ namespace ProtoBuf.Serializers
         where TKey : notnull
         where TCollection : IDictionary<TKey, TValue>
     {
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             // note: don't call TypeModel.CreateInstance: *we are the factory*
             => values ?? (typeof(TCollection).IsInterface ? (TCollection)(object)new Dictionary<TKey, TValue>() : TypeModel.ActivatorCreate<TCollection>());
 
@@ -277,7 +289,7 @@ namespace ProtoBuf.Serializers
     sealed class DictionaryOfIReadOnlyDictionarySerializer<TKey, TValue> : MapSerializer<IReadOnlyDictionary<TKey, TValue>, TKey, TValue>
         where TKey : notnull
     {
-        protected override IReadOnlyDictionary<TKey, TValue> Initialize(IReadOnlyDictionary<TKey, TValue> values, ISerializationContext context)
+        protected override IReadOnlyDictionary<TKey, TValue> Initialize(IReadOnlyDictionary<TKey, TValue>? values, ISerializationContext context)
             => values ?? new Dictionary<TKey, TValue>();
 
         protected override IReadOnlyDictionary<TKey, TValue> Clear(IReadOnlyDictionary<TKey, TValue> values, ISerializationContext context)

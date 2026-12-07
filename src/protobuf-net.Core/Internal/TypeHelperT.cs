@@ -268,7 +268,7 @@ namespace ProtoBuf.Internal
     internal interface IValueChecker<in T>
     {
         bool HasNonTrivialValue(T value);
-        bool IsNull(T value);
+        bool IsNull(T? value);
     }
     internal sealed class ReferenceValueChecker : IValueChecker<object>
     {
@@ -282,7 +282,7 @@ namespace ProtoBuf.Internal
         /// <summary>
         /// Indicates whether a value is null
         /// </summary>
-        bool IValueChecker<object>.IsNull(object value) => value is null;
+        bool IValueChecker<object>.IsNull(object? value) => value is null;
     }
     /// <summary>
     /// The checker for a non-nullable value type, where both answers are constants.
@@ -296,7 +296,7 @@ namespace ProtoBuf.Internal
         private NonNullValueChecker() { }
         public static readonly NonNullValueChecker<T> Instance = new NonNullValueChecker<T>();
         bool IValueChecker<T>.HasNonTrivialValue(T value) => true;
-        bool IValueChecker<T>.IsNull(T value) => false;
+        bool IValueChecker<T>.IsNull(T? value) => false;
     }
 
     /// <summary>
@@ -314,6 +314,6 @@ namespace ProtoBuf.Internal
         private NullableValueChecker() { }
         public static readonly NullableValueChecker<T> Instance = new NullableValueChecker<T>();
         bool IValueChecker<T>.HasNonTrivialValue(T value) => value is not null;
-        bool IValueChecker<T>.IsNull(T value) => value is null;
+        bool IValueChecker<T>.IsNull(T? value) => value is null;
     }
 }

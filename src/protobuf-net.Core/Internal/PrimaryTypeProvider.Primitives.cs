@@ -81,7 +81,7 @@ namespace ProtoBuf.Internal
         IValueChecker<UIntPtr?>
 
     {
-        string ISerializer<string>.Read(ref ProtoReader.State state, string value) => state.ReadString();
+        string ISerializer<string>.Read(ref ProtoReader.State state, string? value) => state.ReadString();
         void ISerializer<string>.Write(ref ProtoWriter.State state, string value) => state.WriteString(value);
         SerializerFeatures ISerializer<string>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<string>.Measure(ISerializationContext context, WireType wireType, string value)
@@ -105,7 +105,7 @@ namespace ProtoBuf.Internal
             };
 
 
-        byte[] ISerializer<byte[]>.Read(ref ProtoReader.State state, byte[] value) => state.AppendBytes(value);
+        byte[] ISerializer<byte[]>.Read(ref ProtoReader.State state, byte[]? value) => state.AppendBytes(value);
         void ISerializer<byte[]>.Write(ref ProtoWriter.State state, byte[] value) => state.WriteBytes(value);
         SerializerFeatures ISerializer<byte[]>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<byte[]>.Measure(ISerializationContext context, WireType wireType, byte[] value)
@@ -272,7 +272,7 @@ namespace ProtoBuf.Internal
         // an empty string reads as null, as it always has; ISerializer<T>'s T return cannot say so
         // for T = Uri, and the null is real rather than something to coalesce away
         #pragma warning disable CS8603 // possible null reference return
-        Uri ISerializer<Uri>.Read(ref ProtoReader.State state, Uri value)
+        Uri ISerializer<Uri>.Read(ref ProtoReader.State state, Uri? value)
         {
             var uri = state.ReadString();
             return string.IsNullOrEmpty(uri) ? null : new Uri(uri, UriKind.RelativeOrAbsolute);
@@ -362,7 +362,7 @@ namespace ProtoBuf.Internal
         // a name that does not resolve reads as null, as it always has; ISerializer<T>'s T return
         // cannot say so for T = Type, and the null is real rather than something to coalesce away
         #pragma warning disable CS8603 // possible null reference return
-        Type ISerializer<Type>.Read(ref ProtoReader.State state, Type value) => state.ReadType();
+        Type ISerializer<Type>.Read(ref ProtoReader.State state, Type? value) => state.ReadType();
         #pragma warning restore CS8603
         void ISerializer<Type>.Write(ref ProtoWriter.State state, Type value) => state.WriteType(value);
         SerializerFeatures ISerializer<Type>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
@@ -402,10 +402,10 @@ namespace ProtoBuf.Internal
         bool IValueChecker<bool>.IsNull(bool value) => false;
         bool IValueChecker<float>.IsNull(float value) => false;
         bool IValueChecker<double>.IsNull(double value) => false;
-        bool IValueChecker<string>.IsNull(string value) => value is null;
-        bool IValueChecker<byte[]>.IsNull(byte[] value) => value is null;
-        bool IValueChecker<Uri>.IsNull(Uri value) => value is null;
-        bool IValueChecker<Type>.IsNull(Type value) => value is null;
+        bool IValueChecker<string>.IsNull(string? value) => value is null;
+        bool IValueChecker<byte[]>.IsNull(byte[]? value) => value is null;
+        bool IValueChecker<Uri>.IsNull(Uri? value) => value is null;
+        bool IValueChecker<Type>.IsNull(Type? value) => value is null;
 
         bool IValueChecker<int?>.HasNonTrivialValue(int? value) => value.GetValueOrDefault() != 0;
         bool IValueChecker<int?>.IsNull(int? value) => !value.HasValue;

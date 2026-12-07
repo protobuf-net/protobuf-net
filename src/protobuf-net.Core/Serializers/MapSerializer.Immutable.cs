@@ -34,7 +34,7 @@ namespace ProtoBuf.Serializers
     {
         protected override ImmutableDictionary<TKey, TValue> Clear(ImmutableDictionary<TKey, TValue> values, ISerializationContext context)
             => values.Clear();
-        protected override ImmutableDictionary<TKey, TValue> Initialize(ImmutableDictionary<TKey, TValue> values, ISerializationContext context)
+        protected override ImmutableDictionary<TKey, TValue> Initialize(ImmutableDictionary<TKey, TValue>? values, ISerializationContext context)
             => values ?? ImmutableDictionary<TKey, TValue>.Empty;
         protected override ImmutableDictionary<TKey, TValue> AddRange(ImmutableDictionary<TKey, TValue> values, ref ArraySegment<KeyValuePair<TKey, TValue>> newValues, ISerializationContext context)
         {
@@ -67,7 +67,7 @@ namespace ProtoBuf.Serializers
     {
         protected override ImmutableSortedDictionary<TKey, TValue> Clear(ImmutableSortedDictionary<TKey, TValue> values, ISerializationContext context)
             => values.Clear();
-        protected override ImmutableSortedDictionary<TKey, TValue> Initialize(ImmutableSortedDictionary<TKey, TValue> values, ISerializationContext context)
+        protected override ImmutableSortedDictionary<TKey, TValue> Initialize(ImmutableSortedDictionary<TKey, TValue>? values, ISerializationContext context)
             => values ?? ImmutableSortedDictionary<TKey, TValue>.Empty;
         protected override ImmutableSortedDictionary<TKey, TValue> AddRange(ImmutableSortedDictionary<TKey, TValue> values, ref ArraySegment<KeyValuePair<TKey, TValue>> newValues, ISerializationContext context)
         {
@@ -100,7 +100,7 @@ namespace ProtoBuf.Serializers
     {
         protected override IImmutableDictionary<TKey, TValue> Clear(IImmutableDictionary<TKey, TValue> values, ISerializationContext context)
             => values.Clear();
-        protected override IImmutableDictionary<TKey, TValue> Initialize(IImmutableDictionary<TKey, TValue> values, ISerializationContext context)
+        protected override IImmutableDictionary<TKey, TValue> Initialize(IImmutableDictionary<TKey, TValue>? values, ISerializationContext context)
             => values ?? ImmutableDictionary<TKey, TValue>.Empty;
         protected override IImmutableDictionary<TKey, TValue> AddRange(IImmutableDictionary<TKey, TValue> values, ref ArraySegment<KeyValuePair<TKey, TValue>> newValues, ISerializationContext context)
         {

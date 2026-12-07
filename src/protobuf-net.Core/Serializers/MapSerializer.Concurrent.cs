@@ -27,7 +27,7 @@ namespace ProtoBuf.Serializers
             values.Clear();
             return values;
         }
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             => values ?? TypeModel.ActivatorCreate<TCollection>(); // we *are* the factory
 
         protected override TCollection AddRange(TCollection values, ref ArraySegment<KeyValuePair<TKey, TValue>> newValues, ISerializationContext context)

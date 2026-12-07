@@ -57,7 +57,7 @@ namespace ProtoBuf.Serializers
             return values;
         }
 
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             => values ?? TypeModel.ActivatorCreate<TCollection>(); // we *are* the factory
 
         protected override int TryGetCount(TCollection values) => TryGetCountDefault(values);
