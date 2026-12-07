@@ -75,10 +75,10 @@ closed on 2026-09-11**. The live ones:
 
 - **B51 (NRT)** - ServiceModel and `protobuf-net.Reflection` are **done and merged**, and protogen
   now EMITS annotations (C# only; VB has no NRT). **Stage 4, `protobuf-net.Core`, is IN FLIGHT on
-  `nrt-core` and is the live task: 573 -> 59 sites, and all 59 now wait on a decision rather than on
-reading** - B51's "Stage 4, continued (2026-12-07)" section has them grouped by which decision, and
-records a regression this branch introduced into protogen-generated code (CS8603 on every
-extensible message's `GetExtensionObject`) that has to be fixed before it merges. The recorded sizing in that entry was ~4x too
+  `nrt-core` and is the live task: 573 -> 57 sites, and all 57 now wait on a decision rather than on
+reading** - B51's "Stage 4, continued (2026-12-07)" section has them grouped by which decision. It
+also records a regression this branch introduced into protogen-generated code (CS8603 on every
+extensible message's `GetExtensionObject`), fixed the same day with a test that now guards it. The recorded sizing in that entry was ~4x too
   high and has been corrected by measurement - the whole remaining rollout is ~1,250 sites, not
   5,125. What is left is per-site and semantic; the sweepable phase is over.
 
