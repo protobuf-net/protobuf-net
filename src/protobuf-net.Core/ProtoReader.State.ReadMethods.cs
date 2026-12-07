@@ -60,7 +60,7 @@ namespace ProtoBuf
                 set => _internStrings = value;
             }
 
-            internal readonly TypeModel Model
+            internal readonly TypeModel? Model
             {
                 [MethodImpl(HotPath)]
                 get => _model;
@@ -601,7 +601,7 @@ namespace ProtoBuf
             /// Reads a byte-sequence from the stream, appending them to an existing byte-sequence (which can be null); supported wire-types: String
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public byte[] AppendBytes(byte[] value)
+            public byte[] AppendBytes(byte[]? value)
                 => AppendBytesImpl(value, DefaultMemoryConverter<byte>.Instance);
 
             /// <summary>
@@ -629,7 +629,7 @@ namespace ProtoBuf
             /// Reads a byte-sequence from the stream, appending them to an existing byte-sequence (which can be null); supported wire-types: String
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public TStorage AppendBytes<TStorage>(TStorage value, IMemoryConverter<TStorage, byte>? converter = null)
+            public TStorage AppendBytes<TStorage>(TStorage? value, IMemoryConverter<TStorage, byte>? converter = null)
                 => AppendBytesImpl(value, converter ?? DefaultMemoryConverter<byte>.GetFor<TStorage>(Model));
 
             /// <summary>
@@ -641,7 +641,7 @@ namespace ProtoBuf
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
             [System.Diagnostics.CodeAnalysis.Experimental("PBN9002")]
-            public byte[] AppendRawBytes(byte[] value)
+            public byte[] AppendRawBytes(byte[]? value)
                 => AppendRawBytesCore(value, DefaultMemoryConverter<byte>.Instance);
 
             /// <inheritdoc cref="AppendRawBytes(byte[])"/>
@@ -662,7 +662,7 @@ namespace ProtoBuf
             public ArraySegment<byte> AppendRawBytes(ArraySegment<byte> value)
                 => AppendRawBytesCore(value, DefaultMemoryConverter<byte>.Instance);
 
-            private TStorage AppendBytesImpl<TStorage>(TStorage value, IMemoryConverter<TStorage, byte> converter)
+            private TStorage AppendBytesImpl<TStorage>(TStorage? value, IMemoryConverter<TStorage, byte> converter)
             {
                 switch (_wireType)
                 {
@@ -679,7 +679,7 @@ namespace ProtoBuf
                 }
             }
 
-            private TStorage AppendRawBytesCore<TStorage>(TStorage value, IMemoryConverter<TStorage, byte> converter)
+            private TStorage AppendRawBytesCore<TStorage>(TStorage? value, IMemoryConverter<TStorage, byte> converter)
             {
                 int len = (int)ReadUInt32Varint(Read32VarintMode.Signed);
                 if (len == 0) return converter.NonNull(value);
@@ -1111,8 +1111,11 @@ namespace ProtoBuf
             [MethodImpl(MethodImplOptions.NoInlining)]
             internal object? ReadTypedObject(object? value, Type type)
             {
-                var model = Model;
-                if (model is null) ThrowInvalidOperationException("Cannot deserialize sub-objects unless a model is provided");
+                if (Model is not { } model)
+                {
+                    ThrowInvalidOperationException("Cannot deserialize sub-objects unless a model is provided");
+                    return null;
+                }
 
                 if (DynamicStub.TryDeserialize(ObjectScope.WrappedMessage, type, model, ref this, ref value))
                     return value;
@@ -1391,7 +1394,9 @@ namespace ProtoBuf
             internal object? DeserializeRootFallback(object? value, Type? type)
             {
                 bool autoCreate = TypeModel.PrepareDeserialize(value, ref type);
-                object? obj = Model.DeserializeRootAny(ref this, type, value, autoCreate);
+                var model = Model;
+                ThrowHelper.ThrowIfNullReference(model); // with no model there is nothing to fall back to
+                object? obj = model.DeserializeRootAny(ref this, type, value, autoCreate);
                 CheckFullyConsumed();
                 return obj;
             }
@@ -1506,14 +1511,14 @@ namespace ProtoBuf
         /// </summary>
         internal sealed class StateContext : ISerializationContext
         {
-            private readonly TypeModel _model;
+            private readonly TypeModel? _model;
             private readonly object? _userState;
             internal StateContext(TypeModel? model, object? userState)
             {
                 _model = model;
                 _userState = userState;
             }
-            TypeModel ISerializationContext.Model => _model;
+            TypeModel? ISerializationContext.Model => _model;
             object? ISerializationContext.UserState => _userState;
         }
     }

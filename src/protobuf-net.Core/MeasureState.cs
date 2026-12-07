@@ -15,7 +15,7 @@ namespace ProtoBuf
     /// </summary>
     public struct MeasureState<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T> : IDisposable
     {
-        private readonly TypeModel _model;
+        private readonly TypeModel? _model;
         private readonly T _value;
         private readonly object? _userState;
         private ProtoWriter? _writer; // null once disposed, and in a default instance

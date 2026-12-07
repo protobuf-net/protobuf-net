@@ -144,7 +144,7 @@ public ref partial struct State
     // shim, and the lazy string interner. Class-typed or value fields only; State travels by
     // ref, so mutations flow, and struct copies share the class-typed instances.
 
-    internal global::ProtoBuf.Meta.TypeModel _model;
+    internal global::ProtoBuf.Meta.TypeModel? _model;
     internal ISerializationContext? _contextShim;
     internal object? _userState;
     internal bool _internStrings;
@@ -1420,7 +1420,7 @@ internal readonly struct ReaderSnapshot
     internal readonly int Depth, FieldNumber;
     internal readonly WireType WireTypeValue;
     internal readonly uint PendingTag;
-    internal readonly global::ProtoBuf.Meta.TypeModel Model;
+    internal readonly global::ProtoBuf.Meta.TypeModel? Model;
     internal readonly object? UserState;
     internal readonly bool InternStringsValue;
     internal readonly System.Collections.Generic.Dictionary<string, string>? Interner;

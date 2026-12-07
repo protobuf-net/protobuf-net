@@ -397,9 +397,10 @@ namespace ProtoBuf.Meta
             var serializer = TryGetSerializer<T>(state.Model);
             if (serializer is null)
             {
-                Debug.Assert(state.Model is not null, "Model is null");
+                var model = state.Model;
+                ThrowHelper.ThrowIfNullReference(model); // with no model there is nothing to fall back to
                 long position = state.GetPosition();
-                state.Model.SerializeRootFallback(ref state, value);
+                model.SerializeRootFallback(ref state, value);
                 return state.GetPosition() - position;
             }
             else

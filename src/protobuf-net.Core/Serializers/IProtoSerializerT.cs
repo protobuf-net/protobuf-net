@@ -424,11 +424,13 @@ namespace ProtoBuf.Serializers
             // this isn't especially efficient, but it should work
             static T Merge(ISerializationContext context, object value, T typed)
             {
+                var model = context.Model;
+                ThrowHelper.ThrowIfNullReference(model); // reached only through a model's sub-type serializer
                 using var ms = new MemoryStream();
                 // this <object> sneakily finds the correct base-type
-                context.Model.Serialize<object>(ms, value, context.UserState);
+                model.Serialize<object>(ms, value, context.UserState);
                 ms.Position = 0;
-                return context.Model.Deserialize<T>(ms, typed, context.UserState);
+                return model.Deserialize<T>(ms, typed, context.UserState);
             }
         }
 

@@ -555,7 +555,7 @@ namespace ProtoBuf
         /// <summary>
         /// Get the TypeModel associated with this writer
         /// </summary>
-        public TypeModel Model
+        public TypeModel? Model
         {
             get => model;
             internal set => model = value;

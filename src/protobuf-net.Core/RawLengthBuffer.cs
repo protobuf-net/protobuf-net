@@ -186,7 +186,7 @@ namespace ProtoBuf
         {
             internal readonly ISerializationContext Inner;
             internal MeasuringContext(ISerializationContext inner) => Inner = inner;
-            public TypeModel Model => Inner.Model;
+            public TypeModel? Model => Inner.Model;
             public object? UserState => Inner.UserState;
         }
 

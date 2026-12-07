@@ -267,7 +267,7 @@ namespace ProtoBuf
         /// <summary>
         /// Get the TypeModel associated with this reader
         /// </summary>
-        public TypeModel Model
+        public TypeModel? Model
         {
             get => _snapshot.Model;
         }
@@ -321,7 +321,7 @@ namespace ProtoBuf
         /// Reads a byte-sequence from the stream, appending them to an existing byte-sequence (which can be null); supported wire-types: String
         /// </summary>
         [MethodImpl(HotPath)]
-        public static byte[] AppendBytes(byte[] value, ProtoReader reader)
+        public static byte[] AppendBytes(byte[]? value, ProtoReader reader)
             { var s__ = reader.Liquify(); try { return s__.AppendBytes(value); } finally { reader.Resolidify(ref s__); } }
 
         //static byte[] ReadBytes(Stream stream, int length)
@@ -678,9 +678,12 @@ namespace ProtoBuf
         public static object? Merge(ProtoReader parent, object from, object to)
         {
             ThrowHelper.ThrowIfNull(parent, nameof(parent));
-            TypeModel model = parent.Model;
             var userState = parent.UserState;
-            if (model is null) ThrowHelper.ThrowInvalidOperationException("Types cannot be merged unless a type-model has been specified");
+            if (parent.Model is not { } model)
+            {
+                ThrowHelper.ThrowInvalidOperationException("Types cannot be merged unless a type-model has been specified");
+                return null;
+            }
             using var ms = new MemoryStream();
             var writeState = ProtoWriter.State.Create(ms, model, userState);
             try

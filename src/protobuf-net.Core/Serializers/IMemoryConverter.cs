@@ -18,12 +18,12 @@ namespace ProtoBuf.Serializers
         /// reference-types, the input should be null-coalesced against an
         /// empty value such as Array.Empty<typeparamref name="TStorage"/>().
         /// </summary>
-        TStorage NonNull(in TStorage value);
+        TStorage NonNull(in TStorage? value);
 
         /// <summary>
         /// Get the length (in terms of element count) of the provided storage.
         /// </summary>
-        int GetLength(in TStorage value);
+        int GetLength(in TStorage? value);
 
         /// <summary>
         /// Access a Memory<typeparamref name="TElement"/> that is the underlying
@@ -39,7 +39,7 @@ namespace ProtoBuf.Serializers
         /// The implementor may choose to recycle the old storage, if
         /// appropriate.
         /// </summary>
-        Memory<TElement> Expand(ISerializationContext context, ref TStorage value, int additionalCapacity);
+        Memory<TElement> Expand(ISerializationContext context, [System.Diagnostics.CodeAnalysis.NotNull] ref TStorage? value, int additionalCapacity);
     }
 
     /// <summary>
@@ -79,12 +79,12 @@ namespace ProtoBuf.Serializers
             = new DefaultMemoryConverter<T>();
         private DefaultMemoryConverter() { }
 
-        T[] IMemoryConverter<T[], T>.NonNull(in T[] value) => value ?? Array.Empty<T>();
-        int IMemoryConverter<T[], T>.GetLength(in T[] value) => value is null ? 0 : value.Length;
+        T[] IMemoryConverter<T[], T>.NonNull(in T[]? value) => value ?? Array.Empty<T>();
+        int IMemoryConverter<T[], T>.GetLength(in T[]? value) => value is null ? 0 : value.Length;
 
         Memory<T> IMemoryConverter<T[], T>.GetMemory(in T[] value) => new Memory<T>(value);
 
-        Memory<T> IMemoryConverter<T[], T>.Expand(ISerializationContext context, ref T[] value, int additionalCapacity)
+        Memory<T> IMemoryConverter<T[], T>.Expand(ISerializationContext context, [System.Diagnostics.CodeAnalysis.NotNull] ref T[]? value, int additionalCapacity)
         {
             int oldCapacity = value is null ? 0 : value.Length;
             Array.Resize<T>(ref value, oldCapacity + additionalCapacity);
