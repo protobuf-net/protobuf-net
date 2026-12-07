@@ -921,7 +921,7 @@ namespace ProtoBuf
                 AppendExtensionDataImpl(instance.GetExtensionObject(false));
             }
 
-            private void AppendExtensionDataImpl(IExtension extn)
+            private void AppendExtensionDataImpl(IExtension? extn)
             {
                 if (extn is object)
                 {

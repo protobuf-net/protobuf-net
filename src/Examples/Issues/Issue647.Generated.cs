@@ -24,7 +24,7 @@ namespace ProtoBuf.Issues.Issue647Types.Bar
     public partial class BarClass : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
     }
@@ -38,7 +38,7 @@ namespace ProtoBuf.Issues.Issue647Types.Baz
     public partial class BazClass : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
     }
@@ -52,7 +52,7 @@ namespace ProtoBuf.Issues.Issue647Types.Foo
     public partial class FooClass : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1)]

@@ -24,11 +24,11 @@ namespace ProtoBuf
         private IExtension? extensionObject;
 
 #pragma warning disable CS0618 // access to deprecated GetExtensionObject API
-        IExtension IExtensible.GetExtensionObject(bool createIfMissing)
+        IExtension? IExtensible.GetExtensionObject(bool createIfMissing)
             => GetExtensionObject(createIfMissing);
 
         // if the type requested is the object-type, use the virtual method - otherwise go direct to our private implementation
-        IExtension ITypedExtensible.GetExtensionObject(Type type, bool createIfMissing)
+        IExtension? ITypedExtensible.GetExtensionObject(Type type, bool createIfMissing)
             => ReferenceEquals(type, GetType()) ? GetExtensionObject(createIfMissing) : GetExtensionObject(ref extensionObject, type, createIfMissing);
 #pragma warning restore CS0618 // access to deprecated GetExtensionObject API
 

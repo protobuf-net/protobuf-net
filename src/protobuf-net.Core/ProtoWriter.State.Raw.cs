@@ -503,7 +503,7 @@ namespace ProtoBuf
             public static long MeasureRawExtensionData(ITypedExtensible instance, Type type)
                 => MeasureRawExtensionDataImpl(instance.GetExtensionObject(type, false));
 
-            private static long MeasureRawExtensionDataImpl(IExtension extn)
+            private static long MeasureRawExtensionDataImpl(IExtension? extn)
             {
                 if (extn is null) return 0;
                 var source = extn.BeginQuery();

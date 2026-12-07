@@ -1062,8 +1062,11 @@ public ref partial struct State
     public void AppendExtensionData(uint tag, ITypedExtensible instance, Type type)
         => AppendExtensionDataCore(tag, instance.GetExtensionObject(type, createIfMissing: true));
 
-    private void AppendExtensionDataCore(uint tag, IExtension extension)
+    private void AppendExtensionDataCore(uint tag, IExtension? extension)
     {
+        // asked with createIfMissing: true, so only a custom IExtensible that declines can get here
+        // with null - and that has always been a NullReferenceException, from BeginAppend
+        Internal.ThrowHelper.ThrowIfNullReference(extension);
         var dest = extension.BeginAppend();
         try
         {
