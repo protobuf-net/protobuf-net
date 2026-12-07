@@ -79,10 +79,11 @@ namespace ProtoBuf.Meta
         internal const int DefaultMaxDepth = 512;
 
         /// <summary>
-        /// Gets a cached serializer for a type, as offered by a given provider
+        /// Gets a cached serializer for a type, as offered by a given provider; null if the provider
+        /// does not serialize <typeparamref name="T"/>
         /// </summary>
         [MethodImpl(ProtoReader.HotPath)]
-        protected static ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        protected static ISerializer<T>? GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
             where TProvider : class
             => SerializerCache<TProvider, T>.InstanceField;
 
@@ -1465,7 +1466,7 @@ namespace ProtoBuf.Meta
                 [MethodImpl(MethodImplOptions.NoInlining)]
                 get => s_Singleton;
             }
-            protected override ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>() => null;
+            protected override ISerializer<T>? GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>() => null;
         }
 
         /// <summary>
@@ -1537,12 +1538,12 @@ namespace ProtoBuf.Meta
         internal bool IsDefined([NotNullWhen(true)] Type? type, CompatibilityLevel ambient) => type is not null && DynamicStub.IsKnownType(type, this, ambient);
 
         /// <summary>
-        /// Get a typed serializer for <typeparamref name="T"/>
+        /// Get a typed serializer for <typeparamref name="T"/>, or null if this model has none
         /// </summary>
-        protected virtual ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        protected virtual ISerializer<T>? GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
             => this as ISerializer<T>;
 
-        internal virtual ISerializer<T> GetSerializerCore<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(CompatibilityLevel ambient)
+        internal virtual ISerializer<T>? GetSerializerCore<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(CompatibilityLevel ambient)
             => GetSerializer<T>();
 
         [MethodImpl(MethodImplOptions.NoInlining)]

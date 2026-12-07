@@ -153,7 +153,7 @@ namespace ProtoBuf.Serializers
         /// through here, so this is the annotation that matters for them.
         /// </remarks>
         [MethodImpl(ProtoReader.HotPath)]
-        public static ISerializer<T> Get<
+        public static ISerializer<T>? Get<
             [DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider,
             [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
             where TProvider : class

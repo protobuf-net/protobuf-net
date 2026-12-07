@@ -5946,11 +5946,16 @@ because it is the record of what each decision was worth; it over-counted both.
 
 | group | sites | what decides it |
 | --- | ---: | --- |
-| `GetSerializer<T>()` returning null (`this as ISerializer<T>`, `NullModel`, `GetSerializer<TProvider, T>()`, `SerializerCache.Get`) | 4 | the `GetSerializer<T>()` widen |
 | a null **root value** handed to the writer (`DynamicStub` x3, `TypeModel.SerializeImpl`) | 4 | the write side's own `T value` |
 | `TypeModel.InputOutput.cs`: the CS0453 blocker | 3 | unexplained; repro above |
 | `SerializeType` answering null into `WriteString`/`GetByteCount` | 2 | coalesce, throw, or annotate through |
 | `(T)DeserializeRootFallback(...)`: the untyped fallback answers `object?` | 2 | what a typed root read returns for "nothing" |
+
+**`GetSerializer<T>()` taken next: 15 -> 11.** The protected virtual, its `TProvider` sibling,
+`SerializerCache.Get` and the internal `GetSerializerCore` all return `ISerializer<T>?`, which is
+what they always did - `this as ISerializer<T>`, `NullModel`'s `=> null`, and a provider cache whose
+`InstanceField` is null for a type the provider does not serialize. Every internal caller already
+coalesced (`?? NoSerializer`). Generated overrides are in `#nullable disable` output and unaffected.
 
 **A miss worth recording: count every NRT-enabled project, not only the one being worked on.**
 Making `IExtensible.GetExtensionObject` return `IExtension?` left two `CS8602`s in
