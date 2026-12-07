@@ -5914,6 +5914,50 @@ the `IExtensible` fix below went in, which took its own 2 and added none):
 | `TypeModel.InputOutput.cs`: the CS0453 blocker (explicit interface implementations only) | 3 | unexplained; repro above |
 | `SerializeType` can answer null (`AssemblyQualifiedName` is null for a generic parameter) and `WriteString`/`GetByteCount` take a non-null string | 2 | coalesce, throw, or annotate through |
 
+**Two of those decided the same day (Marc), and done: 57 -> 15.** The table above is kept as it was,
+because it is the record of what each decision was worth; it over-counted both.
+
+- **Merge seeds: `T?`, and "we don't care about implementors".** `ISerializer<T>.Read`'s `value` is
+  the existing instance to merge into and is routinely `default`; a message serializer creates the
+  instance when it is null, which is why zero bytes still materialise an object. So the *input* is
+  `T?` and the *return* stays `T`. Carried through every layer that forwards the seed - `ReadMessage`,
+  `ReadWrapped`, `ReadAsRoot`, `FillBuffer`, `IRepeatedSerializer.ReadRepeated`, `ReadMap`,
+  `SubTypeState.Create`, `IValueChecker.IsNull`, `AppendBytes`/`AppendRawBytes`, and
+  `IMemoryConverter`'s `NonNull`/`GetLength`/`Expand` (the last as `[NotNull] ref TStorage?`). The
+  `Initialize` row went with it rather than separately: it is the same seed one call further down.
+  A hand-written serializer declaring `T value` now sees a nullability-mismatch warning, which is
+  the annotation being right. **Where a null really does come back, it is a scoped `CS8603` with
+  the reason** - a null-wrapped value whose wrapper says null (`ReadWrapped`, the KVP serializer),
+  `ReadFieldOne`'s `Nullable<T>` with nothing read, the base `Initialize` (a no-op; every concrete
+  serializer overrides it), and the null-wrapped collection read's `needInit` branch. `Uri`'s
+  empty-string-reads-as-null predates all of this and was already one.
+- **`Model`: `TypeModel?`.** Asked as a question first - *don't we default it on the way in?* - and
+  the answer was no: `ProtoReader.State.Create`/`ProtoWriter.State.Create` are public and store what
+  they are given, and everything downstream treats null as a supported state (inbuilt serializers
+  only, default `MaxDepth`/`BufferSize`/options, and its own "no model" errors). Only the three
+  `ExtensibleUtil` entry points coalesce, to `DefaultModel`. Coalescing at the reader/writer instead
+  would have been a behaviour change, not an annotation: to `DefaultModel`, a no-model read starts
+  resolving contracts reflectively once anything has touched `RuntimeTypeModel.Default`; to
+  `NullModel.Singleton`, the explicit "no model" throws stop firing. The dereferences keep their
+  exceptions exactly - `InvalidOperationException` guards move the test onto the value, and the
+  paths that would NRE (root fallbacks, sub-type merge) now do it through `ThrowIfNullReference`.
+
+**What the 15 wait on:**
+
+| group | sites | what decides it |
+| --- | ---: | --- |
+| `GetSerializer<T>()` returning null (`this as ISerializer<T>`, `NullModel`, `GetSerializer<TProvider, T>()`, `SerializerCache.Get`) | 4 | the `GetSerializer<T>()` widen |
+| a null **root value** handed to the writer (`DynamicStub` x3, `TypeModel.SerializeImpl`) | 4 | the write side's own `T value` |
+| `TypeModel.InputOutput.cs`: the CS0453 blocker | 3 | unexplained; repro above |
+| `SerializeType` answering null into `WriteString`/`GetByteCount` | 2 | coalesce, throw, or annotate through |
+| `(T)DeserializeRootFallback(...)`: the untyped fallback answers `object?` | 2 | what a typed root read returns for "nothing" |
+
+**A miss worth recording: count every NRT-enabled project, not only the one being worked on.**
+Making `IExtensible.GetExtensionObject` return `IExtension?` left two `CS8602`s in
+protobuf-net.Reflection (`Parsers.cs`, both `GetExtensionObject(true)`), and they went unseen for two
+commits because the measuring loop built Core alone. The full traversal build shows them; grep its
+`CS86` lines by project after any change to a public annotation.
+
 **A regression this branch introduced, found by reading the BuildTools count rather than skipping
 it - FIXED the same day:** protogen emits, under `#nullable enable`,
 `global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing) =>
