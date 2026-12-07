@@ -5888,6 +5888,69 @@ Gates at 182: traversal 0 errors; `dotnet test Build.csproj` **5504 / 0 failed**
 3137 compared, 100% match; `AotGrpcMetadataDiff` 0 failing; `AotSmoke`, `AotNodaTimeSmoke` and
 `AotGrpcSmoke` all passed; Release packing build with package validation clean.
 
+#### Stage 4, continued (2026-12-07): 182 -> 59, and every remaining site is waiting on a decision
+
+Picked up after merging `v4` (the 3.4.51 line, #1398), which cost **zero** sites - measured by
+building Core clean on both sides of the merge. Two commits, `182 -> 104` and `104 -> 59`; the
+commit messages list the shapes. Gates at 59: traversal 0 errors; `dotnet test Build.csproj` **8511
+total, 0 failed** (Windows, so the net472 legs are in that number); `AotDifferential` **3141
+compared, 100% match**. `AotSmoke`'s win-x64 native publish was re-run against `v4` on the same
+machine before any of this: **6 IL warnings, identical text on both branches, +512 bytes** - so the
+throw-helper shape B48 measured is intact.
+
+**Measuring: count by owning project.** A Core build reports BuildTools' warnings too (BuildTools is
+Core's analyzer, and compiles Reflection's sources in), so a flat count of `CS86xx` lines read 227
+where Core's own was 182. Dedupe by file/line/column/code and split on the `[...csproj]` suffix.
+
+**What the remaining 59 are, by the decision each waits on:**
+
+| group | sites | what decides it |
+| --- | ---: | --- |
+| merge seeds: a `T?` seed handed to `ISerializer<T>.Read`, or to the public `ReadMessage`/`ReadWrapped`/`ReadAsRoot`/`ReadRepeated`/`WriteAny`, which forward it | 25 | the `ISerializer<T>.Read` widen above |
+| `Model`: the reader declares `_model`/`Model` non-null and every `State.Create` stores a `TypeModel?`; likewise `MeasureState`, `StateContext`, the writer's `Model` getter | 20 | the `ISerializationContext.Model` question above - it is ~3x what was recorded |
+| `GetSerializer<T>()` and the two members whose usual caller is a hand-written override of it (`GetSerializer<TProvider, T>()`, `SerializerCache.Get`) | 4 | the `GetSerializer<T>()` widen above |
+| `Initialize(TCollection values, ...)`: called with `default` to create the collection, so its parameter is nullable in practice - but it is a protected virtual with 26 overrides, value-type ones among them | 3 | widen an extensibility point, or not |
+| `IExtensible.GetExtensionObject`: see below | 2 | the protogen fix below |
+| `TypeModel.InputOutput.cs`: the CS0453 blocker (explicit interface implementations only) | 3 | unexplained; repro above |
+| `SerializeType` can answer null (`AssemblyQualifiedName` is null for a generic parameter) and `WriteString`/`GetByteCount` take a non-null string | 2 | coalesce, throw, or annotate through |
+
+**A regression this branch introduced, found by reading the BuildTools count rather than skipping
+it:** protogen emits, under `#nullable enable`,
+`global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing) =>
+global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);` - and stage
+4 made that static honestly `IExtension?`. So **every protogen-generated extensible message reports
+CS8603 in the consumer's build**: all 34 of `Descriptor.cs`'s warnings and 8 of `CustomOptions.cs`'s.
+Neither is released (protogen's NRT emission is on `v4` only). The interface's own doc says it
+returns null when there is no extension object, so the fix is in three places at once:
+`IExtensible`/`ITypedExtensible.GetExtensionObject` -> `IExtension?` (implementers returning non-null
+stay warning-free), the C# emitter writing `IExtension?`, and regenerating the checked-in output.
+
+**Two things found in passing, deliberately not fixed here:**
+
+- `BufferExtension.EndAppend` builds `new ArraySegment<byte>(existing, _buffer.Offset, oldEnd +
+  segment.Count)`, and `oldEnd` already includes `_buffer.Offset` - so the count is too large whenever
+  the offset is non-zero. Harmless while `TryGetBuffer` hands back origin-0 buffers; pre-existing;
+- `AotRefGen` output depends on the **configuration** it is run in. `GetInbuiltSerializer` has a
+  `#if DEBUG` signature with no optional parameters, so a Debug run (the default for `dotnet run`)
+  decompiles call sites with `DataFormat.Default` spelled out, where the checked-in references were
+  generated against Release. Re-running it today rewrites 71 references on `v4` exactly as on this
+  branch; this explains one of the three diff shapes, not all of them.
+
+**Tools that kept paying, beyond the five recorded on 2026-09-11:**
+
+- **move the test onto the thing being dereferenced.** `ArraySegment.Array` is null exactly when the
+  segment is empty, so `Count != 0 && Array is { } a` says what `Count != 0` meant, in a form the
+  compiler follows - no `!`, no pragma, no behaviour change;
+- **"every caller passes `this`" is a declaration, not a coincidence** - `TryDeepClone`,
+  `DoCheckLists`, `DeserializeItemsIterator`: annotate the parameter non-null and the doubt goes away
+  everywhere inside;
+- **follow a nullable serializer to the bottom of its chain.** The item/key/value serializers through
+  the null-wrapped helpers and `WriteMessage` were declared non-null at every intermediate layer and
+  resolved with `??=` only at the last; one `?` per layer is the truth;
+- **a null-guarded dead branch is a finding.** `TryDeserializeList` built a list instance mid-loop on
+  a condition that could never hold; picking the target once, before the loop, removed both the
+  branch and the warning.
+
 #### Sequencing
 
 1. ~~pilot on a small library~~ — **done**, ServiceModel;

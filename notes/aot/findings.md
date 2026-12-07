@@ -6,7 +6,7 @@ about the generator. Kept here so they can become issues rather than being lost 
 Each was found by deriving the generator's expected output from ref-emit (`src/AotRefGen`) or by the
 native-AOT smoke test (`src/AotSmoke`) — i.e. by comparison, not by reading the code and guessing.
 
-## Handover — **current as of 2026-09-11**; read this first on a cold start
+## Handover — **current as of 2026-12-07**; read this first on a cold start
 
 **A branch IS in flight: `nrt-core`**, carrying gap B51 **stage 4** - NRT on `protobuf-net.Core`.
 Pushed, **unfinished but green**: the solution builds with 0 errors and every gate passes, but Core
@@ -16,12 +16,12 @@ working document** - read it before touching Core; it has the file-by-file break
 technique, and three traps that have already produced wrong annotations. `AGENTS.md`'s notes table
 has its "current on" column restored for the duration.
 
-**Where the work is.** The stack lives on **`v4`**, and **no branch is in flight** — `nrt-reflection`
-merged as #1332, so `AGENTS.md`'s notes table has its "current on" column dropped again, per its own
-rule. `v4` last took `main` on **2026-09-11** (the 3.4.21 line, ten commits); five of those had
-already been cherry-picked as part of #1339, so every merge conflict was v4's adapted copy against
-main's original and every one resolved to v4's. The merge commit records which and why — read it
-rather than re-deriving, since "take ours" was a *judgement* in each case and not a policy.
+**Where the work is.** The stack lives on **`v4`**; `nrt-core` (PR #1360) is the branch in flight,
+as above. `v4` last took `main` on **2026-12-07** (#1398, the 3.4.51 line), and `nrt-core` took that
+`v4` the same day with no conflicts and no change in the NRT count. The 2026-09-11 merge of the
+3.4.21 line is the one whose conflicts were judgements rather than policy: five of its commits had
+already been cherry-picked as part of #1339, and its merge commit records which way each went and
+why — read it rather than re-deriving.
 
 **What `main` is, relative to this.** `main` is the released 3.4.x line, and it is where the AOT
 generator reached feature parity and shipped. Nothing on it is ahead of `v4` any more. If a fix has
@@ -75,7 +75,10 @@ closed on 2026-09-11**. The live ones:
 
 - **B51 (NRT)** - ServiceModel and `protobuf-net.Reflection` are **done and merged**, and protogen
   now EMITS annotations (C# only; VB has no NRT). **Stage 4, `protobuf-net.Core`, is IN FLIGHT on
-  `nrt-core` and is the live task: 573 -> 182 sites.** The recorded sizing in that entry was ~4x too
+  `nrt-core` and is the live task: 573 -> 59 sites, and all 59 now wait on a decision rather than on
+reading** - B51's "Stage 4, continued (2026-12-07)" section has them grouped by which decision, and
+records a regression this branch introduced into protogen-generated code (CS8603 on every
+extensible message's `GetExtensionObject`) that has to be fixed before it merges. The recorded sizing in that entry was ~4x too
   high and has been corrected by measurement - the whole remaining rollout is ~1,250 sites, not
   5,125. What is left is per-site and semantic; the sweepable phase is over.
 
