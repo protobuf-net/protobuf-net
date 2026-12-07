@@ -10,7 +10,7 @@ namespace ProtoBuf.Internal
 {
     internal static class TypeHelper
     {
-        internal static string NormalizeName(this Type type)
+        internal static string NormalizeName(this Type? type)
         {
             return type?.ToString() ?? "(null)";
             //if (type is null) return null;

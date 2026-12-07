@@ -614,7 +614,7 @@ namespace ProtoBuf
             }
         }
 
-        internal Type DeserializeType(string value)
+        internal Type? DeserializeType(string value)
         {
             return TypeModel.DeserializeType(Model, value);
         }
@@ -669,7 +669,7 @@ namespace ProtoBuf
         /// <summary>
         /// Reads a Type from the stream, using the model's DynamicTypeFormatting if appropriate; supported wire-types: String
         /// </summary>
-        public Type ReadType() { var s__ = Liquify(); try { return s__.ReadType(); } finally { Resolidify(ref s__); } }
+        public Type? ReadType() { var s__ = Liquify(); try { return s__.ReadType(); } finally { Resolidify(ref s__); } }
 
         /// <summary>
         /// Merge two objects using the details from the current reader; this is used to change the type

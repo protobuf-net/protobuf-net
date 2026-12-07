@@ -949,8 +949,7 @@ namespace ProtoBuf
                                 break;
                             default:
                                 category.ThrowInvalidCategory();
-                                element = default;
-                                break;
+                                return; // the B48 shape: a void helper plus an explicit return terminates in IL
                         }
                     }
                     values.Add(element);
@@ -1131,14 +1130,14 @@ namespace ProtoBuf
                 return value;
             }
 
-            internal readonly Type DeserializeType(string typeName)
+            internal readonly Type? DeserializeType(string typeName)
                 => TypeModel.DeserializeType(_model, typeName);
 
             /// <summary>
             /// Reads a Type from the stream, using the model's DynamicTypeFormatting if appropriate; supported wire-types: String
             /// </summary>
             [MethodImpl(HotPath)]
-            public Type ReadType() => TypeModel.DeserializeType(_model, ReadString());
+            public Type? ReadType() => TypeModel.DeserializeType(_model, ReadString());
 
             // ------------------------------------------------------------ extension data
 
@@ -1337,7 +1336,9 @@ namespace ProtoBuf
                         return ReadFieldOne(ref this, features, value, serializer);
                     default:
                         features.ThrowInvalidCategory();
+                        #pragma warning disable CS8603 // possible null reference return
                         return default;
+                        #pragma warning restore CS8603
                 }
 
                 static T ReadFieldOne(ref State state, SerializerFeatures features, T value, ISerializer<T> serializer)
@@ -1381,7 +1382,7 @@ namespace ProtoBuf
             internal object? DeserializeRootFallback(object? value, Type? type)
             {
                 bool autoCreate = TypeModel.PrepareDeserialize(value, ref type);
-                object obj = Model.DeserializeRootAny(ref this, type, value, autoCreate);
+                object? obj = Model.DeserializeRootAny(ref this, type, value, autoCreate);
                 CheckFullyConsumed();
                 return obj;
             }

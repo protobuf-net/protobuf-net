@@ -38,7 +38,9 @@ namespace ProtoBuf
                 _nullWriter.Init(model, userState, impactCount: false);
             }
 
-            private IBufferWriter<byte>? _writer;
+            // pooled: null only between Cleanup and the next rent, a window no member is reached in
+            // (the convention StreamProtoWriter.dest set), so the declaration says what every use sees
+            private IBufferWriter<byte> _writer = null!;
 
             private BufferWriterProtoWriter()
             {
@@ -61,7 +63,7 @@ namespace ProtoBuf
             {
                 base.Cleanup();
                 _nullWriter.Cleanup();
-                _writer = default;
+                _writer = null!; // dead until the next rent
                 // the latch is per-destination, so it must not survive into the next use of a
                 // pooled writer - a friendly destination would otherwise inherit the penalty
                 if (_ownedLease is not null) BufferPool.ReleaseBufferToPool(ref _ownedLease);
@@ -316,7 +318,7 @@ namespace ProtoBuf
                 {
                     case WireType.String:
                     case WireType.Fixed32:
-                        PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null);
+                        PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null);
                         WriteWithLengthPrefix<T>(ref state, value, serializer, style);
                         PostSubItem(ref state);
                         return;
@@ -364,7 +366,7 @@ namespace ProtoBuf
                 }
             }
 
-            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem>? valueSerializer)
             {
                 switch (WireType)
                 {
@@ -401,7 +403,7 @@ namespace ProtoBuf
                 }
             }
 
-            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
             {
                 switch (WireType)
                 {

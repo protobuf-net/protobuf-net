@@ -355,7 +355,11 @@ namespace ProtoBuf.Internal
         void ISerializer<double?>.Write(ref ProtoWriter.State state, double? value) => ((ISerializer<double>)this).Write(ref state, value.Value);
         double? ISerializer<double?>.Read(ref ProtoReader.State state, double? value) => ((ISerializer<double>)this).Read(ref state, value.GetValueOrDefault());
 
+        // a name that does not resolve reads as null, as it always has; ISerializer<T>'s T return
+        // cannot say so for T = Type, and the null is real rather than something to coalesce away
+        #pragma warning disable CS8603 // possible null reference return
         Type ISerializer<Type>.Read(ref ProtoReader.State state, Type value) => state.ReadType();
+        #pragma warning restore CS8603
         void ISerializer<Type>.Write(ref ProtoWriter.State state, Type value) => state.WriteType(value);
         SerializerFeatures ISerializer<Type>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<Type>.Measure(ISerializationContext context, WireType wireType, Type value)

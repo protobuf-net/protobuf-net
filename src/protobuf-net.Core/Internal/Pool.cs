@@ -8,7 +8,7 @@ namespace ProtoBuf.Internal
         [ThreadStatic]
         private static T? ts_local;
 
-        internal static T TryGet()
+        internal static T? TryGet()
         {
             var tmp = ts_local;
             if (tmp is object)
@@ -18,7 +18,7 @@ namespace ProtoBuf.Internal
             }
             return GetShared();
         }
-        internal static void Put(T obj)
+        internal static void Put(T? obj)
         {
             if (obj is object)
             {

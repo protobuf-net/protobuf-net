@@ -107,7 +107,10 @@ namespace ProtoBuf.Serializers
 
         /// <summary>Reverses a range of values</summary>
         [MethodImpl(ProtoReader.HotPath)] // note: not "in" because ArraySegment<T> isn't "readonly" on all TFMs
+        // Array is null only for default(ArraySegment); every segment here wraps a ReadBuffer's array
+        #pragma warning disable CS8604 // possible null reference argument
         internal static void ReverseInPlace<T>(this ref ArraySegment<T> values) => Array.Reverse(values.Array, values.Offset, values.Count);
+        #pragma warning restore CS8604
         [MethodImpl(ProtoReader.HotPath)]
         /// <remarks>
         /// <c>ref T</c>, not <c>ref T?</c>: the storage is a <c>T[]</c>, so that is what the ref
@@ -143,13 +146,15 @@ namespace ProtoBuf.Serializers
         TCollection ISerializer<TCollection>.Read(ref ProtoReader.State state, TCollection value)
         {
             ThrowHelper.ThrowInvalidOperationException("Should have used " + nameof(IRepeatedSerializer<TCollection>.ReadRepeated));
+            #pragma warning disable CS8603 // possible null reference return
             return default;
+            #pragma warning restore CS8603
         }
 
         void ISerializer<TCollection>.Write(ref ProtoWriter.State state, TCollection value)
             => ThrowHelper.ThrowInvalidOperationException("Should have used " + nameof(IRepeatedSerializer<TCollection>.WriteRepeated));
 
-        private void WriteNullWrapped(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer)
+        private void WriteNullWrapped(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values, ISerializer<TItem>? serializer)
         {
             Debug.Assert(features.IsRepeated(), "repeated feature expected");
             Debug.Assert(features.HasAny(SerializerFeatures.OptionWrappedCollection), "wrapped collection handling expected");
@@ -342,7 +347,7 @@ namespace ProtoBuf.Serializers
             }
         }
 
-        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer)
+        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, ISerializer<TItem>? serializer)
         {
             features &= ~(SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup);
             int fieldNumber;
@@ -588,7 +593,10 @@ namespace ProtoBuf.Serializers
         {
             var arr = new T[values.Length + newValues.Count];
             Array.Copy(values, 0, arr, 0, values.Length);
+            // Array is null only for default(ArraySegment); every segment here wraps a ReadBuffer's array
+            #pragma warning disable CS8604 // possible null reference argument
             Array.Copy(newValues.Array, newValues.Offset, arr, values.Length, newValues.Count);
+            #pragma warning restore CS8604
             return arr;
         }
         protected override int TryGetCount(T[] values) => values is null ? 0 : values.Length;
@@ -624,7 +632,7 @@ namespace ProtoBuf.Serializers
             }
             public readonly T Current => _array[_index];
 
-            readonly object IEnumerator.Current => _array[_index];
+            readonly object? IEnumerator.Current => _array[_index];
             public bool MoveNext() => ++_index < _array.Length;
             public readonly void Dispose() { }
         }

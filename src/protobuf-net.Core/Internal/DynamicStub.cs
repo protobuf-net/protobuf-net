@@ -47,11 +47,11 @@ namespace ProtoBuf.Internal
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryDeserialize(ObjectScope scope, Type type, TypeModel? model, ref ProtoReader.State state, ref object value)
+        internal static bool TryDeserialize(ObjectScope scope, Type type, TypeModel? model, ref ProtoReader.State state, ref object? value)
             => Get(type).TryDeserialize(scope, model, ref state, ref value);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TrySerializeAny(int fieldNumber, SerializerFeatures features, Type type, TypeModel? model, ref ProtoWriter.State state, object value)
+        internal static bool TrySerializeAny(int fieldNumber, SerializerFeatures features, Type type, TypeModel? model, ref ProtoWriter.State state, object? value)
         {
             // the PARAMETER stays non-null; the walk is what becomes null at the top of the
             // hierarchy, so it gets its own local rather than widening the argument
@@ -69,7 +69,7 @@ namespace ProtoBuf.Internal
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal static bool TryDeepClone(Type type, TypeModel? model, ref object value)
+        internal static bool TryDeepClone(Type type, TypeModel model, ref object value)
         {
             // the PARAMETER stays non-null; the walk is what becomes null at the top of the
             // hierarchy, so it gets its own local rather than widening the argument
@@ -95,7 +95,7 @@ namespace ProtoBuf.Internal
             => Get(type).CanSerialize(model, out features);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static DynamicStub Get(Type type) => (DynamicStub)s_byType[type] ?? SlowGet(type);
+        private static DynamicStub Get(Type type) => (DynamicStub?)s_byType[type] ?? SlowGet(type);
 
         /// <summary>
         /// Pre-seed the stub for a known type, from a call site that names it concretely.
@@ -229,13 +229,13 @@ namespace ProtoBuf.Internal
             }
         }
 
-        protected abstract bool TryDeserializeRoot(TypeModel? model, ref ProtoReader.State state, ref object value, bool autoCreate);
-        protected abstract bool TryDeserialize(ObjectScope scope, TypeModel? model, ref ProtoReader.State state, ref object value);
+        protected abstract bool TryDeserializeRoot(TypeModel? model, ref ProtoReader.State state, ref object? value, bool autoCreate);
+        protected abstract bool TryDeserialize(ObjectScope scope, TypeModel? model, ref ProtoReader.State state, ref object? value);
 
         protected abstract bool TrySerializeRoot(TypeModel? model, ref ProtoWriter.State state, object value);
-        protected abstract bool TrySerializeAny(int fieldNumber, SerializerFeatures features, TypeModel? model, ref ProtoWriter.State state, object value);
+        protected abstract bool TrySerializeAny(int fieldNumber, SerializerFeatures features, TypeModel? model, ref ProtoWriter.State state, object? value);
 
-        protected abstract bool TryDeepClone(TypeModel? model, ref object value);
+        protected abstract bool TryDeepClone(TypeModel model, ref object value);
 
         protected abstract bool IsKnownType(TypeModel? model, CompatibilityLevel ambient);
 
@@ -246,16 +246,16 @@ namespace ProtoBuf.Internal
             protected NilStub() { }
             public static readonly NilStub Instance = new NilStub();
 
-            protected override bool TryDeserializeRoot(TypeModel? model, ref ProtoReader.State state, ref object value, bool autoCreate)
+            protected override bool TryDeserializeRoot(TypeModel? model, ref ProtoReader.State state, ref object? value, bool autoCreate)
                 => false;
-            protected override bool TryDeserialize(ObjectScope scope, TypeModel? model, ref ProtoReader.State state, ref object value)
+            protected override bool TryDeserialize(ObjectScope scope, TypeModel? model, ref ProtoReader.State state, ref object? value)
                 => false;
             protected override bool TrySerializeRoot(TypeModel? model, ref ProtoWriter.State state, object value)
                 => false;
-            protected override bool TrySerializeAny(int fieldNumber, SerializerFeatures features, TypeModel? model, ref ProtoWriter.State state, object value)
+            protected override bool TrySerializeAny(int fieldNumber, SerializerFeatures features, TypeModel? model, ref ProtoWriter.State state, object? value)
                 => false;
 
-            protected override bool TryDeepClone(TypeModel? model, ref object value)
+            protected override bool TryDeepClone(TypeModel model, ref object value)
                 => false;
 
             protected override bool IsKnownType(TypeModel? model, CompatibilityLevel ambient)
@@ -279,7 +279,7 @@ namespace ProtoBuf.Internal
             // unreachable from here, and the demand it carries is not ours to satisfy.
             [UnconditionalSuppressMessage("Trimming", "IL2091",
                 Justification = "The serializer is always supplied, so the annotated resolution inside SerializeRoot/DeserializeRoot is not reached; see gap B48.")]
-            protected override bool TryDeserializeRoot(TypeModel? model, ref ProtoReader.State state, ref object value, bool autoCreate)
+            protected override bool TryDeserializeRoot(TypeModel? model, ref ProtoReader.State state, ref object? value, bool autoCreate)
             {
                 var serializer = TypeModel.TryResolveSerializer<T>(model);
                 if (serializer is null) return false;
@@ -298,7 +298,7 @@ namespace ProtoBuf.Internal
             // unreachable from here, and the demand it carries is not ours to satisfy.
             [UnconditionalSuppressMessage("Trimming", "IL2091",
                 Justification = "The serializer is always supplied, so the annotated resolution inside SerializeRoot/DeserializeRoot is not reached; see gap B48.")]
-            protected override bool TryDeserialize(ObjectScope scope, TypeModel? model, ref ProtoReader.State state, ref object value)
+            protected override bool TryDeserialize(ObjectScope scope, TypeModel? model, ref ProtoReader.State state, ref object? value)
             {
                 var serializer = TypeModel.TryResolveSerializer<T>(model);
                 if (serializer is null) return false;
@@ -329,7 +329,7 @@ namespace ProtoBuf.Internal
 
             protected override bool CanSerialize(TypeModel? model, out SerializerFeatures features)
             {
-                ISerializer<T> ser;
+                ISerializer<T>? ser;
                 try
                 {
                     ser = TypeModel.TryResolveSerializer<T>(model);
@@ -369,7 +369,7 @@ namespace ProtoBuf.Internal
             // unreachable from here, and the demand it carries is not ours to satisfy.
             [UnconditionalSuppressMessage("Trimming", "IL2091",
                 Justification = "The serializer is always supplied, so the annotated resolution inside SerializeRoot/DeserializeRoot is not reached; see gap B48.")]
-            protected override bool TrySerializeAny(int fieldNumber, SerializerFeatures features, TypeModel? model, ref ProtoWriter.State state, object value)
+            protected override bool TrySerializeAny(int fieldNumber, SerializerFeatures features, TypeModel? model, ref ProtoWriter.State state, object? value)
             {
                 var serializer = TypeModel.TryResolveSerializer<T>(model);
                 if (serializer is null) return false;
@@ -396,12 +396,16 @@ namespace ProtoBuf.Internal
                 }
             }
 
-            protected override bool TryDeepClone(TypeModel? model, ref object value)
+            protected override bool TryDeepClone(TypeModel model, ref object value)
             {
                 // check feasability first (required because of sub-type skipping)
                 if (TypeModel.TryResolveSerializer<T>(model) is null) return false;
 
-                value = model.DeepClone<T>(TypeHelper<T>.FromObject(value));
+                // value is not null here - the only caller has already asked it for GetType() - so
+                // FromObject's null handling has nothing to do, and the cast keeps that visible
+                #pragma warning disable CS8601 // a non-null value clones to a non-null value; T is merely unconstrained
+                value = model.DeepClone<T>((T)value);
+                #pragma warning restore CS8601
                 return true;
             }
         }

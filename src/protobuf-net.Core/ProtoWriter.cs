@@ -142,7 +142,10 @@ namespace ProtoBuf
             }
             recursionStack.Add(instance);
         }
+        // only reached at a depth where PreSubItem pushed, which is where the stack is created
+        #pragma warning disable CS8602 // dereference of a possibly null reference
         private void PopRecursionStack() { recursionStack.RemoveAt(recursionStack.Count - 1); }
+        #pragma warning restore CS8602
 
         /// <summary>
         /// Indicates the end of a nested record.
@@ -396,13 +399,13 @@ namespace ProtoBuf
         protected internal virtual void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
         {
 #pragma warning disable CS0618 // StartSubItem/EndSubItem
-            var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null, style);
+            var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null, style);
             (serializer ?? TypeModel.ResolveSerializer<T>(model)).Write(ref state, value);
             state.EndSubItem(tok, style);
 #pragma warning restore CS0618
         }
 
-        internal virtual void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+        internal virtual void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem>? valueSerializer)
         {
 #pragma warning disable CS0618 // StartSubItem/EndSubItem
             var tok = state.StartSubItem(null);
@@ -411,7 +414,7 @@ namespace ProtoBuf
 #pragma warning restore CS0618
         }
 
-        internal virtual void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer) where TKey : notnull
+        internal virtual void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer) where TKey : notnull
         {
 #pragma warning disable CS0618 // StartSubItem/EndSubItem
             var tok = state.StartSubItem(null);
@@ -448,7 +451,7 @@ namespace ProtoBuf
         internal virtual void WriteWrappedItem<T>(ref State state, SerializerFeatures features, T value, ISerializer<T> serializer)
         {
 #pragma warning disable CS0618 // we don't want to use WriteMessage here; this is a pseudo message layer
-            var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & features.ApplyRecursionCheck() ? (object)value : null, PrefixStyle.Base128);
+            var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & features.ApplyRecursionCheck() ? (object?)value : null, PrefixStyle.Base128);
             state.WriteAny<T>(TypeModel.ListItemTag, features, value, serializer);
             state.EndSubItem(tok);
 #pragma warning restore CS0618
@@ -838,7 +841,7 @@ namespace ProtoBuf
             writer.Solidify(ref state);
         }
 
-        internal static long MeasureRepeated<TCollection, TItem>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+        internal static long MeasureRepeated<TCollection, TItem>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem>? valueSerializer)
         {
             long length;
             object? obj = default;
@@ -865,7 +868,7 @@ namespace ProtoBuf
             return length;
         }
 
-        internal static long MeasureMap<TCollection, TKey, TValue>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey,TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer) where TKey : notnull
+        internal static long MeasureMap<TCollection, TKey, TValue>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey,TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer) where TKey : notnull
         {
             long length;
             object? obj = default;

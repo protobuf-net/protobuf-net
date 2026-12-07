@@ -41,6 +41,16 @@ namespace ProtoBuf.Internal
         {
             if (value is null) ThrowArgumentNullException(paramName);
         }
+
+        /// <summary>
+        /// As <see cref="ThrowIfNull{T}(T, string)"/>, for a value that is not an argument - an
+        /// element met mid-walk, say - where <see cref="NullReferenceException"/> is what has always
+        /// been thrown and <see cref="ArgumentNullException"/> would name nothing.
+        /// </summary>
+        public static void ThrowIfNullReference<T>([NotNull] T? value)
+        {
+            if (value is null) ThrowNullReferenceException();
+        }
 #pragma warning restore CS8777
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -128,7 +138,7 @@ namespace ProtoBuf.Internal
             => throw new NotSupportedException("tracked objects and featured related to stream rewriting are not supported on " + obj.GetType().Name);
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void ThrowNestedDataNotSupported(Type declaringType)
+        internal static void ThrowNestedDataNotSupported(Type? declaringType)
             => throw new NotSupportedException($"Nested or jagged lists, arrays and maps are not supported: {declaringType.NormalizeName()}");
 
         [MethodImpl(MethodImplOptions.NoInlining)]

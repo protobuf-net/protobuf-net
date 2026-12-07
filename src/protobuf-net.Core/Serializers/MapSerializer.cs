@@ -56,7 +56,9 @@ namespace ProtoBuf.Serializers
         TCollection ISerializer<TCollection>.Read(ref ProtoReader.State state, TCollection value)
         {
             ThrowHelper.ThrowInvalidOperationException("Should have used " + nameof(IRepeatedSerializer<TCollection>.ReadRepeated));
+            #pragma warning disable CS8603 // possible null reference return
             return default;
+            #pragma warning restore CS8603
         }
 
         void ISerializer<TCollection>.Write(ref ProtoWriter.State state, TCollection value)
@@ -69,7 +71,7 @@ namespace ProtoBuf.Serializers
             => ReadMap(ref state, features, values, default, default, default, default);
 
         static KeyValuePairSerializer<TKey, TValue> GetSerializer(
-            TypeModel? model, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            TypeModel? model, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
         {
             keySerializer ??= TypeModel.ResolveSerializer<TKey>(model);
             valueSerializer ??= TypeModel.ResolveSerializer<TValue>(model);
@@ -100,7 +102,7 @@ namespace ProtoBuf.Serializers
         }
 
         private void WriteNullWrapped(ref ProtoWriter.State state, SerializerFeatures features, int fieldNumber, TCollection values,
-            SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
         {
             Debug.Assert(features.HasAny(SerializerFeatures.OptionWrappedCollection));
             state.WriteFieldHeader(fieldNumber, ProtoWriter.State.AssertWrappedAndGetWireType(ref features, out var _));
@@ -171,7 +173,7 @@ namespace ProtoBuf.Serializers
 
         }
 
-        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
         {
             features &= ~(SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup);
             int fieldNumber;
