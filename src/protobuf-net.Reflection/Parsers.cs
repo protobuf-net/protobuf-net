@@ -535,7 +535,8 @@ namespace Google.Protobuf.Reflection
         internal static void SetRawExtensionData(IExtensible obj, byte[]? data)
         {
             if (obj == null || data == null || data.Length == 0) return;
-            var ext = obj.GetExtensionObject(true);
+            // createIfMissing: true means a null here is a broken IExtensible, not an empty one
+            var ext = obj.GetExtensionObject(true) ?? throw new InvalidOperationException($"{obj.GetType().Name} returned no extension object");
             (ext as IExtensionResettable)?.Reset();
             var s = ext.BeginAppend();
             try
@@ -1812,7 +1813,8 @@ namespace Google.Protobuf.Reflection
         {
             if (uninterpreted.Count == 0) return;
 
-            var extension = target.GetExtensionObject(true);
+            // createIfMissing: true means a null here is a broken IExtensible, not an empty one
+            var extension = target.GetExtensionObject(true) ?? throw new InvalidOperationException($"{target.GetType().Name} returned no extension object");
             var buffer = extension.BeginAppend();
             try
             {
