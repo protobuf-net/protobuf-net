@@ -11,14 +11,14 @@ namespace ProtoBuf
 {
     public partial class ProtoWriter
     {
-        internal static State CreateNull(TypeModel model, object userState, long abortAfter)
+        internal static State CreateNull(TypeModel? model, object? userState, long abortAfter)
             => NullProtoWriter.CreateNullProtoWriter(model, userState, abortAfter);
 
         internal sealed class NullProtoWriter : ProtoWriter
         {
             protected internal override State DefaultState() => new State(this);
 
-            internal static State CreateNullProtoWriter(TypeModel model, object userState, long abortAfter)
+            internal static State CreateNullProtoWriter(TypeModel? model, object? userState, long abortAfter)
             {
                 var obj = Pool<NullProtoWriter>.TryGet() ?? new NullProtoWriter();
                 obj.Init(model, userState, true);
@@ -92,9 +92,9 @@ namespace ProtoBuf
             /// through StartSubItem, which does call PreSubItem - so the exposure has always been
             /// specific to the measure-first backends.
             /// </remarks>
-            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
+            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T>? serializer, PrefixStyle style, bool recursionCheck)
             {
-                PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null);
+                PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null);
                 var len = Measure<T>(this, value, serializer ?? TypeModel.ResolveSerializer<T>(Model));
                 AdvanceSubMessage(ref state, len, style); // leaves WireType = None, which PostSubItem demands
                 PostSubItem(ref state);
@@ -105,13 +105,13 @@ namespace ProtoBuf
                 var len = MeasureAny<T>(this, TypeModel.ListItemTag, features, value, serializer ?? TypeModel.ResolveSerializer<T>(Model));
                 AdvanceSubMessage(ref state, len, PrefixStyle.Base128); // only supported styles are group+varint
             }
-            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem>? valueSerializer)
             {
                 var len = MeasureRepeated<TCollection, TItem>(this, TypeModel.ListItemTag, features, values, serializer, valueSerializer ?? TypeModel.ResolveSerializer<TItem>(Model));
                 AdvanceSubMessage(ref state, len, PrefixStyle.Base128); // only supported styles are group+varint
             }
 
-            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
             {
                 var len = MeasureMap<TCollection, TKey, TValue>(this, TypeModel.ListItemTag, features, values, serializer, keyFeatures, valueFeatures, keySerializer, valueSerializer);
                 AdvanceSubMessage(ref state, len, PrefixStyle.Base128); // only supported styles are group+varint
@@ -170,7 +170,7 @@ namespace ProtoBuf
                 AdvanceSubMessage(ref state, len, PrefixStyle.Base128);
             }
 
-            private protected override SubItemToken ImplStartLengthPrefixedSubItem(ref State state, object instance, PrefixStyle style)
+            private protected override SubItemToken ImplStartLengthPrefixedSubItem(ref State state, object? instance, PrefixStyle style)
             {
                 WireType = WireType.None;
                 return new SubItemToken(_position64);

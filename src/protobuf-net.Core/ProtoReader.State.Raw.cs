@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
@@ -78,7 +78,7 @@ public ref partial struct State
     /// <see cref="ReadOnlySequence{T}"/> (one allocation per multi-segment reader, walked via
     /// <see cref="_nextPosition"/>), or null when the current segment is the last.
     /// </summary>
-    private object _source; // Stream, boxed ReadOnlySequence<byte>, or null (resident buffer)
+    private object? _source; // Stream, boxed ReadOnlySequence<byte>, or null (resident buffer)
 
     /// <summary>The walk cursor within a multi-segment sequence.</summary>
     private SequencePosition _nextPosition;
@@ -144,13 +144,15 @@ public ref partial struct State
     // shim, and the lazy string interner. Class-typed or value fields only; State travels by
     // ref, so mutations flow, and struct copies share the class-typed instances.
 
-    internal global::ProtoBuf.Meta.TypeModel _model;
-    internal ISerializationContext _contextShim;
-    internal object _userState;
+    internal global::ProtoBuf.Meta.TypeModel? _model;
+    internal ISerializationContext? _contextShim;
+    internal object? _userState;
     internal bool _internStrings;
-    private System.Collections.Generic.Dictionary<string, string> _stringInterner;
+    private System.Collections.Generic.Dictionary<string, string>? _stringInterner;
 
-    internal string Intern(string value)
+    /// <summary>Interns <paramref name="value"/>; null in, null out, and never null otherwise.</summary>
+    [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(value))]
+    internal string? Intern(string? value)
     {
         if (value is null) return null;
         if (value.Length == 0) return "";
@@ -1060,8 +1062,11 @@ public ref partial struct State
     public void AppendExtensionData(uint tag, ITypedExtensible instance, Type type)
         => AppendExtensionDataCore(tag, instance.GetExtensionObject(type, createIfMissing: true));
 
-    private void AppendExtensionDataCore(uint tag, IExtension extension)
+    private void AppendExtensionDataCore(uint tag, IExtension? extension)
     {
+        // asked with createIfMissing: true, so only a custom IExtensible that declines can get here
+        // with null - and that has always been a NullReferenceException, from BeginAppend
+        Internal.ThrowHelper.ThrowIfNullReference(extension);
         var dest = extension.BeginAppend();
         try
         {
@@ -1410,22 +1415,22 @@ internal readonly struct ReaderSnapshot
     internal readonly int SegmentStart, Offset, Count, EffectiveEnd;
     internal readonly bool Leased;
     internal readonly long PositionBase, Remaining, Scope;
-    internal readonly object Source;
+    internal readonly object? Source;
     internal readonly System.SequencePosition NextPosition;
     internal readonly int Depth, FieldNumber;
     internal readonly WireType WireTypeValue;
     internal readonly uint PendingTag;
-    internal readonly global::ProtoBuf.Meta.TypeModel Model;
-    internal readonly object UserState;
+    internal readonly global::ProtoBuf.Meta.TypeModel? Model;
+    internal readonly object? UserState;
     internal readonly bool InternStringsValue;
-    internal readonly System.Collections.Generic.Dictionary<string, string> Interner;
+    internal readonly System.Collections.Generic.Dictionary<string, string>? Interner;
 
     internal ReaderSnapshot(byte[] buffer, int segmentStart, int offset, int count,
         int effectiveEnd, bool leased, long positionBase, long remaining, long scope,
-        object source, System.SequencePosition nextPosition, int depth, int fieldNumber,
-        WireType wireType, uint pendingTag, global::ProtoBuf.Meta.TypeModel model,
-        object userState, bool internStrings,
-        System.Collections.Generic.Dictionary<string, string> interner)
+        object? source, System.SequencePosition nextPosition, int depth, int fieldNumber,
+        WireType wireType, uint pendingTag, global::ProtoBuf.Meta.TypeModel? model,
+        object? userState, bool internStrings,
+        System.Collections.Generic.Dictionary<string, string>? interner)
     {
         Buffer = buffer; SegmentStart = segmentStart; Offset = offset; Count = count;
         EffectiveEnd = effectiveEnd; Leased = leased; PositionBase = positionBase;

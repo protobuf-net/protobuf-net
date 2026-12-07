@@ -17,28 +17,30 @@ namespace ProtoBuf
             /// <summary>
             /// Create a new ProtoWriter that targets a buffer writer
             /// </summary>
-            public static State Create(IBufferWriter<byte> writer, TypeModel model, object userState = null)
+            public static State Create(IBufferWriter<byte> writer, TypeModel? model, object? userState = null)
                 => BufferWriterProtoWriter.CreateBufferWriterProtoWriter(writer, model, userState);
         }
 
         private sealed class BufferWriterProtoWriter : ProtoWriter
         {
-            internal static State CreateBufferWriterProtoWriter(IBufferWriter<byte> writer, TypeModel model, object userState)
+            internal static State CreateBufferWriterProtoWriter(IBufferWriter<byte> writer, TypeModel? model, object? userState)
             {
-                if (writer is null) ThrowHelper.ThrowArgumentNullException(nameof(writer));
+                ThrowHelper.ThrowIfNull(writer, nameof(writer));
                 var obj = Pool<BufferWriterProtoWriter>.TryGet() ?? new BufferWriterProtoWriter();
                 obj.Init(model, userState, true);
                 obj._writer = writer;
                 return new State(obj);
             }
 
-            internal override void Init(TypeModel model, object userState, bool impactCount)
+            internal override void Init(TypeModel? model, object? userState, bool impactCount)
             {
                 base.Init(model, userState, impactCount);
                 _nullWriter.Init(model, userState, impactCount: false);
             }
 
-            private IBufferWriter<byte> _writer;
+            // pooled: null only between Cleanup and the next rent, a window no member is reached in
+            // (the convention StreamProtoWriter.dest set), so the declaration says what every use sees
+            private IBufferWriter<byte> _writer = null!;
 
             private BufferWriterProtoWriter()
             {
@@ -61,7 +63,7 @@ namespace ProtoBuf
             {
                 base.Cleanup();
                 _nullWriter.Cleanup();
-                _writer = default;
+                _writer = null!; // dead until the next rent
                 // the latch is per-destination, so it must not survive into the next use of a
                 // pooled writer - a friendly destination would otherwise inherit the penalty
                 if (_ownedLease is not null) BufferPool.ReleaseBufferToPool(ref _ownedLease);
@@ -105,7 +107,7 @@ namespace ProtoBuf
             /// </summary>
             private const int UsableLease = 16;
 
-            private byte[] _ownedLease; // non-null once the destination proved unusable
+            private byte[]? _ownedLease; // non-null once the destination proved unusable
 
             private protected override bool TryFlush(ref State state)
             {
@@ -309,14 +311,14 @@ namespace ProtoBuf
                 return state.LocalWriteVarint64(value);
             }
 
-            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer,
+            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T>? serializer,
                 PrefixStyle style, bool recursionCheck)
             {
                 switch (WireType)
                 {
                     case WireType.String:
                     case WireType.Fixed32:
-                        PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null);
+                        PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null);
                         WriteWithLengthPrefix<T>(ref state, value, serializer, style);
                         PostSubItem(ref state);
                         return;
@@ -364,7 +366,7 @@ namespace ProtoBuf
                 }
             }
 
-            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem>? valueSerializer)
             {
                 switch (WireType)
                 {
@@ -401,7 +403,7 @@ namespace ProtoBuf
                 }
             }
 
-            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey>? keySerializer, ISerializer<TValue>? valueSerializer)
             {
                 switch (WireType)
                 {
@@ -453,7 +455,7 @@ namespace ProtoBuf
                 }
             }
 
-            private void WriteWithLengthPrefix<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style)
+            private void WriteWithLengthPrefix<T>(ref State state, T value, ISerializer<T>? serializer, PrefixStyle style)
                 => WriteMeasuredWithLengthPrefix<T>(_nullWriter, ref state, value, serializer, style);
 
             private void WriteWithLengthPrefix<T>(ref State state, T value, ISubTypeSerializer<T> serializer)
@@ -479,7 +481,7 @@ namespace ProtoBuf
             private protected override void ImplEndLengthPrefixedSubItem(ref State state, SubItemToken token, PrefixStyle style)
                 => ThrowHelper.ThrowNotSupportedException("You must use the WriteMessage API with this writer type");
 
-            private protected override SubItemToken ImplStartLengthPrefixedSubItem(ref State state, object instance, PrefixStyle style)
+            private protected override SubItemToken ImplStartLengthPrefixedSubItem(ref State state, object? instance, PrefixStyle style)
             {
                 ThrowHelper.ThrowNotSupportedException("You must use the WriteMessage API with this writer type");
                 return default;

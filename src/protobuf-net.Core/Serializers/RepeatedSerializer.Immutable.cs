@@ -113,7 +113,7 @@ namespace ProtoBuf.Serializers
             public Enumerator(ImmutableArray<T> array) => _iter = array.GetEnumerator();
             private ImmutableArray<T>.Enumerator _iter;
             public T Current => _iter.Current;
-            object IEnumerator.Current => _iter.Current;
+            object? IEnumerator.Current => _iter.Current;
             public bool MoveNext() => _iter.MoveNext();
             public readonly void Dispose() { }
         }
@@ -121,7 +121,7 @@ namespace ProtoBuf.Serializers
 
     sealed class ImmutableListSerializer<T> : RepeatedSerializer<ImmutableList<T>, T>
     {
-        protected override ImmutableList<T> Initialize(ImmutableList<T> values, ISerializationContext context)
+        protected override ImmutableList<T> Initialize(ImmutableList<T>? values, ISerializationContext context)
             => values ?? ImmutableList<T>.Empty;
         protected override ImmutableList<T> AddRange(ImmutableList<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
             => newValues.Count == 1 ? values.Add(newValues.Singleton()) : values.AddRange(newValues);
@@ -147,7 +147,7 @@ namespace ProtoBuf.Serializers
     }
     sealed class ImmutableIListSerializer<T> : RepeatedSerializer<IImmutableList<T>, T>
     {
-        protected override IImmutableList<T> Initialize(IImmutableList<T> values, ISerializationContext context)
+        protected override IImmutableList<T> Initialize(IImmutableList<T>? values, ISerializationContext context)
             => values ?? ImmutableList<T>.Empty;
         protected override IImmutableList<T> AddRange(IImmutableList<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
             => newValues.Count == 1 ? values.Add(newValues.Singleton()) : values.AddRange(newValues);
@@ -195,7 +195,7 @@ namespace ProtoBuf.Serializers
 
     sealed class ImmutableHashSetSerializer<T> : RepeatedSerializer<ImmutableHashSet<T>, T>
     {
-        protected override ImmutableHashSet<T> Initialize(ImmutableHashSet<T> values, ISerializationContext context)
+        protected override ImmutableHashSet<T> Initialize(ImmutableHashSet<T>? values, ISerializationContext context)
             => values ?? ImmutableHashSet<T>.Empty;
         protected override ImmutableHashSet<T> AddRange(ImmutableHashSet<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
             => newValues.Count == 1 ? values.Add(newValues.Singleton()) : values.Union(newValues);
@@ -221,7 +221,7 @@ namespace ProtoBuf.Serializers
     }
     sealed class ImmutableSortedSetSerializer<T> : RepeatedSerializer<ImmutableSortedSet<T>, T>
     {
-        protected override ImmutableSortedSet<T> Initialize(ImmutableSortedSet<T> values, ISerializationContext context)
+        protected override ImmutableSortedSet<T> Initialize(ImmutableSortedSet<T>? values, ISerializationContext context)
             => values ?? ImmutableSortedSet<T>.Empty;
         protected override ImmutableSortedSet<T> AddRange(ImmutableSortedSet<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
             => newValues.Count == 1 ? values.Add(newValues.Singleton()) : values.Union(newValues);
@@ -247,7 +247,7 @@ namespace ProtoBuf.Serializers
     }
     sealed class ImmutableISetSerializer<T> : RepeatedSerializer<IImmutableSet<T>, T>
     {
-        protected override IImmutableSet<T> Initialize(IImmutableSet<T> values, ISerializationContext context)
+        protected override IImmutableSet<T> Initialize(IImmutableSet<T>? values, ISerializationContext context)
             => values ?? ImmutableHashSet<T>.Empty;
         protected override IImmutableSet<T> AddRange(IImmutableSet<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
             => newValues.Count == 1 ? values.Add(newValues.Singleton()) : values.Union(newValues);
@@ -296,7 +296,7 @@ namespace ProtoBuf.Serializers
 
     sealed class ImmutableStackSerializer<T> : RepeatedSerializer<ImmutableStack<T>, T>
     {
-        protected override ImmutableStack<T> Initialize(ImmutableStack<T> values, ISerializationContext context)
+        protected override ImmutableStack<T> Initialize(ImmutableStack<T>? values, ISerializationContext context)
             => values ?? ImmutableStack<T>.Empty;
         protected override ImmutableStack<T> AddRange(ImmutableStack<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
         {
@@ -334,7 +334,7 @@ namespace ProtoBuf.Serializers
             public Enumerator(ImmutableStack<T> stack) => _iter = stack.GetEnumerator();
 
             T IEnumerator<T>.Current => _iter.Current;
-            object IEnumerator.Current => _iter.Current;
+            object? IEnumerator.Current => _iter.Current;
 
             readonly void IDisposable.Dispose() { }
 
@@ -345,7 +345,7 @@ namespace ProtoBuf.Serializers
     }
     sealed class ImmutableIStackSerializer<T> : RepeatedSerializer<IImmutableStack<T>, T>
     {
-        protected override IImmutableStack<T> Initialize(IImmutableStack<T> values, ISerializationContext context)
+        protected override IImmutableStack<T> Initialize(IImmutableStack<T>? values, ISerializationContext context)
             => values ?? ImmutableStack<T>.Empty;
         protected override IImmutableStack<T> AddRange(IImmutableStack<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
         {
@@ -410,7 +410,7 @@ namespace ProtoBuf.Serializers
 
     sealed class ImmutableQueueSerializer<T> : RepeatedSerializer<ImmutableQueue<T>, T>
     {
-        protected override ImmutableQueue<T> Initialize(ImmutableQueue<T> values, ISerializationContext context)
+        protected override ImmutableQueue<T> Initialize(ImmutableQueue<T>? values, ISerializationContext context)
             => values ?? ImmutableQueue<T>.Empty;
         protected override ImmutableQueue<T> AddRange(ImmutableQueue<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
         {
@@ -447,7 +447,7 @@ namespace ProtoBuf.Serializers
             public Enumerator(ImmutableQueue<T> queue) => _iter = queue.GetEnumerator();
 
             T IEnumerator<T>.Current => _iter.Current;
-            object IEnumerator.Current => _iter.Current;
+            object? IEnumerator.Current => _iter.Current;
 
             readonly void IDisposable.Dispose() { }
 
@@ -458,7 +458,7 @@ namespace ProtoBuf.Serializers
     }
     sealed class ImmutableIQueueSerializer<T> : RepeatedSerializer<IImmutableQueue<T>, T>
     {
-        protected override IImmutableQueue<T> Initialize(IImmutableQueue<T> values, ISerializationContext context)
+        protected override IImmutableQueue<T> Initialize(IImmutableQueue<T>? values, ISerializationContext context)
             => values ?? ImmutableQueue<T>.Empty;
         protected override IImmutableQueue<T> AddRange(IImmutableQueue<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
         {

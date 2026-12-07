@@ -81,7 +81,7 @@ namespace ProtoBuf.Internal
         IValueChecker<UIntPtr?>
 
     {
-        string ISerializer<string>.Read(ref ProtoReader.State state, string value) => state.ReadString();
+        string ISerializer<string>.Read(ref ProtoReader.State state, string? value) => state.ReadString();
         void ISerializer<string>.Write(ref ProtoWriter.State state, string value) => state.WriteString(value);
         SerializerFeatures ISerializer<string>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<string>.Measure(ISerializationContext context, WireType wireType, string value)
@@ -105,7 +105,7 @@ namespace ProtoBuf.Internal
             };
 
 
-        byte[] ISerializer<byte[]>.Read(ref ProtoReader.State state, byte[] value) => state.AppendBytes(value);
+        byte[] ISerializer<byte[]>.Read(ref ProtoReader.State state, byte[]? value) => state.AppendBytes(value);
         void ISerializer<byte[]>.Write(ref ProtoWriter.State state, byte[] value) => state.WriteBytes(value);
         SerializerFeatures ISerializer<byte[]>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<byte[]>.Measure(ISerializationContext context, WireType wireType, byte[] value)
@@ -269,11 +269,15 @@ namespace ProtoBuf.Internal
                 _ => -1,
             };
 
-        Uri ISerializer<Uri>.Read(ref ProtoReader.State state, Uri value)
+        // an empty string reads as null, as it always has; ISerializer<T>'s T return cannot say so
+        // for T = Uri, and the null is real rather than something to coalesce away
+        #pragma warning disable CS8603 // possible null reference return
+        Uri ISerializer<Uri>.Read(ref ProtoReader.State state, Uri? value)
         {
             var uri = state.ReadString();
             return string.IsNullOrEmpty(uri) ? null : new Uri(uri, UriKind.RelativeOrAbsolute);
         }
+        #pragma warning restore CS8603
         void ISerializer<Uri>.Write(ref ProtoWriter.State state, Uri value) => state.WriteString(value.OriginalString);
         SerializerFeatures ISerializer<Uri>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<Uri>.Measure(ISerializationContext context, WireType wireType, Uri value)
@@ -298,6 +302,15 @@ namespace ProtoBuf.Internal
 
         byte[] IFactory<byte[]>.Create(ISerializationContext context) => Array.Empty<byte>();
 
+        // The nullable-scalar Write and Measure overloads below are only reached when the value is
+        // PRESENT - the writer skips a member whose HasValue is false - so `.Value` throwing is the
+        // right answer for a case that cannot arise. Asserted rather than changed to
+        // GetValueOrDefault(), which would silently write a zero instead.
+        //
+        // The suppression runs to the end of the type: it previously closed part-way through, at
+        // char?, which left the identical shape warning for every kind after it (bool? onward, and
+        // the whole IMeasuringSerializer block) for no reason anyone had decided.
+#pragma warning disable CS8629 // nullable value type may be null
         SerializerFeatures ISerializer<int?>.Features => ((ISerializer<int>)this).Features;
         void ISerializer<int?>.Write(ref ProtoWriter.State state, int? value) => ((ISerializer<int>)this).Write(ref state, value.Value);
         int? ISerializer<int?>.Read(ref ProtoReader.State state, int? value) => ((ISerializer<int>)this).Read(ref state, value.GetValueOrDefault());
@@ -346,7 +359,11 @@ namespace ProtoBuf.Internal
         void ISerializer<double?>.Write(ref ProtoWriter.State state, double? value) => ((ISerializer<double>)this).Write(ref state, value.Value);
         double? ISerializer<double?>.Read(ref ProtoReader.State state, double? value) => ((ISerializer<double>)this).Read(ref state, value.GetValueOrDefault());
 
-        Type ISerializer<Type>.Read(ref ProtoReader.State state, Type value) => state.ReadType();
+        // a name that does not resolve reads as null, as it always has; ISerializer<T>'s T return
+        // cannot say so for T = Type, and the null is real rather than something to coalesce away
+        #pragma warning disable CS8603 // possible null reference return
+        Type ISerializer<Type>.Read(ref ProtoReader.State state, Type? value) => state.ReadType();
+        #pragma warning restore CS8603
         void ISerializer<Type>.Write(ref ProtoWriter.State state, Type value) => state.WriteType(value);
         SerializerFeatures ISerializer<Type>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<Type>.Measure(ISerializationContext context, WireType wireType, Type value)
@@ -385,10 +402,10 @@ namespace ProtoBuf.Internal
         bool IValueChecker<bool>.IsNull(bool value) => false;
         bool IValueChecker<float>.IsNull(float value) => false;
         bool IValueChecker<double>.IsNull(double value) => false;
-        bool IValueChecker<string>.IsNull(string value) => value is null;
-        bool IValueChecker<byte[]>.IsNull(byte[] value) => value is null;
-        bool IValueChecker<Uri>.IsNull(Uri value) => value is null;
-        bool IValueChecker<Type>.IsNull(Type value) => value is null;
+        bool IValueChecker<string>.IsNull(string? value) => value is null;
+        bool IValueChecker<byte[]>.IsNull(byte[]? value) => value is null;
+        bool IValueChecker<Uri>.IsNull(Uri? value) => value is null;
+        bool IValueChecker<Type>.IsNull(Type? value) => value is null;
 
         bool IValueChecker<int?>.HasNonTrivialValue(int? value) => value.GetValueOrDefault() != 0;
         bool IValueChecker<int?>.IsNull(int? value) => !value.HasValue;
@@ -478,6 +495,7 @@ namespace ProtoBuf.Internal
 
         bool IValueChecker<UIntPtr?>.HasNonTrivialValue(UIntPtr? value) => value.GetValueOrDefault() != UIntPtr.Zero;
         bool IValueChecker<UIntPtr?>.IsNull(UIntPtr? value) => !value.HasValue;
+#pragma warning restore CS8629
 
     }
 }

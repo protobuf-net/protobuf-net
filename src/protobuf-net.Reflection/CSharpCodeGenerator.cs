@@ -302,8 +302,11 @@ namespace ProtoBuf.Reflection
 
             if (extensible)
             {
-                ctx.WriteLine($"private global::ProtoBuf.IExtension{(UseNullableRefs(ctx) ? "?" : "")} {FieldPrefix}extensionData;")
-                    .WriteLine($"global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)");
+                // the field and the method share one annotation: the method returns the field, which is
+                // null until the first unknown field arrives (IExtensible's own contract says so)
+                var nullableExtension = UseNullableRefs(ctx) ? "?" : "";
+                ctx.WriteLine($"private global::ProtoBuf.IExtension{nullableExtension} {FieldPrefix}extensionData;")
+                    .WriteLine($"global::ProtoBuf.IExtension{nullableExtension} global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)");
 
                 if (ctx.Supports(CSharp6))
                 {

@@ -15,12 +15,12 @@ namespace ProtoBuf
     /// </summary>
     public struct MeasureState<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T> : IDisposable
     {
-        private readonly TypeModel _model;
+        private readonly TypeModel? _model;
         private readonly T _value;
-        private readonly object _userState;
-        private ProtoWriter _writer;
+        private readonly object? _userState;
+        private ProtoWriter? _writer; // null once disposed, and in a default instance
 
-        internal MeasureState(TypeModel model, in T value, object userState, long abortAfter)
+        internal MeasureState(TypeModel? model, in T value, object? userState, long abortAfter)
         {
             _model = model;
             _value = value;
@@ -87,7 +87,11 @@ namespace ProtoBuf
             }
         }
 
-        internal readonly int GetLengthHits(out int misses) => _writer.GetLengthHits(out misses);
+        internal readonly int GetLengthHits(out int misses)
+        {
+            var writer = _writer ?? throw new ObjectDisposedException(nameof(MeasureState<T>));
+            return writer.GetLengthHits(out misses);
+        }
 
         /// <summary>
         /// Perform the calculated serialization operation against the provided target stream. If the object state changes between the

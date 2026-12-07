@@ -9,8 +9,8 @@ namespace ProtoBuf.Serializers
     internal static class SerializerCache<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider>
              where TProvider : class
     {
-        internal static readonly TProvider InstanceField = (TProvider)Activator.CreateInstance(typeof(TProvider), nonPublic: true);
-        public static ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        internal static readonly TProvider InstanceField = (TProvider)Activator.CreateInstance(typeof(TProvider), nonPublic: true)!; // null only for Nullable<T>, and TProvider is a class
+        public static ISerializer<T>? GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
             => SerializerCache<TProvider, T>.InstanceField;
     }
 
@@ -23,13 +23,14 @@ namespace ProtoBuf.Serializers
     internal static class SerializerCache<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>
          where TProvider : class
     {
-        internal static readonly ISerializer<T> InstanceField
+        // null when the provider supplies nothing for T - which every reader of it relies on
+        internal static readonly ISerializer<T>? InstanceField
             = SerializerCache.Verify(
                 SerializerCache<TProvider>.InstanceField as ISerializer<T>
                 ?? (SerializerCache<TProvider>.InstanceField as ISerializerProxy<T>)?.Serializer);
                 // ?? SerializerCache.TryGetSecondary<ISerializer<T>>(SerializerCache<TProvider>.InstanceField, typeof(TProvider), typeof(T)));
 
-        public static ISerializer<T> Instance
+        public static ISerializer<T>? Instance
         {
             [MethodImpl(ProtoReader.HotPath)]
             get => InstanceField;
@@ -50,7 +51,7 @@ namespace ProtoBuf.Serializers
         //    => SerializerSingleton<TSerializer, T>.InstanceField;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static void ThrowInvalidSerializer<T>(ISerializer<T> serializer, string message, Exception innerException = null)
+        static void ThrowInvalidSerializer<T>(ISerializer<T> serializer, string message, Exception? innerException = null)
         {
             var tName = typeof(T).NormalizeName();
             var sName = serializer.GetType().NormalizeName();
@@ -70,7 +71,7 @@ namespace ProtoBuf.Serializers
         }
 
         // check a few things that should be true for valid serializers
-        internal static ISerializer<T> Verify<T>(ISerializer<T> serializer)
+        internal static ISerializer<T>? Verify<T>(ISerializer<T>? serializer)
         {
             if (serializer is null) return null;
 
@@ -152,18 +153,18 @@ namespace ProtoBuf.Serializers
         /// through here, so this is the annotation that matters for them.
         /// </remarks>
         [MethodImpl(ProtoReader.HotPath)]
-        public static ISerializer<T> Get<
+        public static ISerializer<T>? Get<
             [DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider,
             [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
             where TProvider : class
             => SerializerCache<TProvider, T>.InstanceField;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static object GetInstance(Type providerType, Type type)
+        internal static object? GetInstance(Type providerType, Type type)
             => typeof(SerializerCache<,>).MakeGenericType(providerType, type)
                     .GetField(nameof(SerializerCache<PrimaryTypeProvider, string>.InstanceField),
                         BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-                    .GetValue(null);
+                    ?.GetValue(null);
 
         //// this T is the entire interface, not the message-type; because we don't need a ton of
         //// versions of the IL for each value-type
