@@ -354,7 +354,7 @@ namespace ProtoBuf
         /// </para>
         /// </remarks>
         private protected void WriteMeasuredWithLengthPrefix<T>(NullProtoWriter measureWriter,
-            ref State state, T value, ISerializer<T> serializer, PrefixStyle style)
+            ref State state, T value, ISerializer<T>? serializer, PrefixStyle style)
         {
             serializer ??= TypeModel.ResolveSerializer<T>(model);
             long calculatedLength = Measure<T>(measureWriter, value, serializer);
@@ -396,7 +396,7 @@ namespace ProtoBuf
         /// <summary>
         /// Writes a sub-item to the input writer
         /// </summary>
-        protected internal virtual void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
+        protected internal virtual void WriteMessage<T>(ref State state, T value, ISerializer<T>? serializer, PrefixStyle style, bool recursionCheck)
         {
 #pragma warning disable CS0618 // StartSubItem/EndSubItem
             var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null, style);

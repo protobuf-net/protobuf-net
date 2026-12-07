@@ -311,7 +311,7 @@ namespace ProtoBuf
                 return state.LocalWriteVarint64(value);
             }
 
-            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer,
+            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T>? serializer,
                 PrefixStyle style, bool recursionCheck)
             {
                 switch (WireType)
@@ -455,7 +455,7 @@ namespace ProtoBuf
                 }
             }
 
-            private void WriteWithLengthPrefix<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style)
+            private void WriteWithLengthPrefix<T>(ref State state, T value, ISerializer<T>? serializer, PrefixStyle style)
                 => WriteMeasuredWithLengthPrefix<T>(_nullWriter, ref state, value, serializer, style);
 
             private void WriteWithLengthPrefix<T>(ref State state, T value, ISubTypeSerializer<T> serializer)

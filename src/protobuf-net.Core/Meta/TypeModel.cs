@@ -1679,12 +1679,12 @@ namespace ProtoBuf.Meta
         /// Returns null if there is no defined inbuilt serializer.
         /// </summary>
 #if DEBUG   // I always want these explicitly specified in the library code; so: enforce that
-        public static ISerializer<T> GetInbuiltSerializer<T>(CompatibilityLevel compatibilityLevel, DataFormat dataFormat)
+        public static ISerializer<T>? GetInbuiltSerializer<T>(CompatibilityLevel compatibilityLevel, DataFormat dataFormat)
 #else
-        public static ISerializer<T> GetInbuiltSerializer<T>(CompatibilityLevel compatibilityLevel = default, DataFormat dataFormat = DataFormat.Default)
+        public static ISerializer<T>? GetInbuiltSerializer<T>(CompatibilityLevel compatibilityLevel = default, DataFormat dataFormat = DataFormat.Default)
 #endif
         {
-            ISerializer<T> serializer;
+            ISerializer<T>? serializer;
             if (compatibilityLevel >= CompatibilityLevel.Level300)
             {
                 if (dataFormat == DataFormat.FixedSize)

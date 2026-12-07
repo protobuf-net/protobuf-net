@@ -339,7 +339,7 @@ namespace ProtoBuf.Serializers
         private readonly ISerializationContext _context;
         private readonly Func<ISerializationContext, object> _ctor;
         private object _value;
-        private Action<T, ISerializationContext> _onBeforeDeserialize;
+        private Action<T, ISerializationContext>? _onBeforeDeserialize;
 
         /// <summary>
         /// Create a new value, using the provided concrete type if a new instance is required
@@ -349,7 +349,7 @@ namespace ProtoBuf.Serializers
             => new SubTypeState<T>(context, TypeHelperConstruct<TValue>.Factory, value, null);
 
         private SubTypeState(ISerializationContext context, Func<ISerializationContext, object> ctor,
-            object value, Action<T, ISerializationContext> onBeforeDeserialize)
+            object value, Action<T, ISerializationContext>? onBeforeDeserialize)
         {
             _context = context;
             _ctor = ctor;

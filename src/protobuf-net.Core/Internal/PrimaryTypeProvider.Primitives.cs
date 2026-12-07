@@ -269,11 +269,15 @@ namespace ProtoBuf.Internal
                 _ => -1,
             };
 
+        // an empty string reads as null, as it always has; ISerializer<T>'s T return cannot say so
+        // for T = Uri, and the null is real rather than something to coalesce away
+        #pragma warning disable CS8603 // possible null reference return
         Uri ISerializer<Uri>.Read(ref ProtoReader.State state, Uri value)
         {
             var uri = state.ReadString();
             return string.IsNullOrEmpty(uri) ? null : new Uri(uri, UriKind.RelativeOrAbsolute);
         }
+        #pragma warning restore CS8603
         void ISerializer<Uri>.Write(ref ProtoWriter.State state, Uri value) => state.WriteString(value.OriginalString);
         SerializerFeatures ISerializer<Uri>.Features => SerializerFeatures.WireTypeString | SerializerFeatures.CategoryScalar;
         int IMeasuringSerializer<Uri>.Measure(ISerializationContext context, WireType wireType, Uri value)

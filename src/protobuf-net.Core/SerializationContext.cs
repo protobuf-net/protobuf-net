@@ -15,7 +15,7 @@ namespace ProtoBuf
         /// <summary>
         /// Gets or sets a user-defined object containing additional information about this serialization/deserialization operation.
         /// </summary>
-        public object Context
+        public object? Context
         {
             get { return context; }
             set { if (context != value) { ThrowIfFrozen(); context = value; } }

@@ -55,9 +55,9 @@ namespace ProtoBuf
                 // the MemoryStream unwrap, with full legacy parity: reflection fallback for
                 // non-exposable buffers, position respected, length cap applied, and the source
                 // SEEKED past the consumed data
-                if (TryConsumeSegmentRespectingPosition(source, out var segment, length))
+                if (TryConsumeSegmentRespectingPosition(source, out var segment, length) && segment.Array is { } array)
                 {
-                    var state = new State(segment.Array, segment.Offset, segment.Count);
+                    var state = new State(array, segment.Offset, segment.Count);
                     state._model = model;
                     state._userState = userState;
                     return state;

@@ -100,7 +100,7 @@ namespace ProtoBuf
             ExtensibleUtil.AppendExtendValue(model, GetExtension(instance, type, true, ref model), tag, format, valueObject);
         }
 
-        private static IExtension GetExtension(ITypedExtensible instance, Type type, bool createIfMissing, ref TypeModel? model)
+        private static IExtension GetExtension(ITypedExtensible instance, Type? type, bool createIfMissing, ref TypeModel? model)
         {
             ThrowHelper.ThrowIfNull(instance, nameof(instance));
 

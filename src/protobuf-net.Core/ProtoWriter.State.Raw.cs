@@ -437,7 +437,7 @@ namespace ProtoBuf
             /// </summary>
             [System.Diagnostics.CodeAnalysis.Experimental("PBN9002")]
             public static bool TryMeasureRaw(ISerializationContext context, out int depthBudget,
-                out System.Collections.Generic.Dictionary<object, long> lengths)
+                [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out System.Collections.Generic.Dictionary<object, long>? lengths)
             {
                 if (context is ProtoWriter writer)
                 {
@@ -464,7 +464,7 @@ namespace ProtoBuf
             /// </remarks>
             [System.Diagnostics.CodeAnalysis.Experimental("PBN9002")]
             public static bool TryMeasureRawSlots(ISerializationContext context, out int depthBudget,
-                out RawLengthBuffer slots)
+                [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out RawLengthBuffer? slots)
             {
                 if (context is ProtoWriter writer)
                 {

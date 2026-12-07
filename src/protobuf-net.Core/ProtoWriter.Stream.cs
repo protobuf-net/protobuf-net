@@ -74,7 +74,7 @@ namespace ProtoBuf
             /// identical path it always did, and a generated measurable contract skips the
             /// reserve, the flushLock and the back-fill shuffle.
             /// </remarks>
-            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer,
+            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T>? serializer,
                 PrefixStyle style, bool recursionCheck)
             {
                 switch (WireType)
@@ -85,7 +85,7 @@ namespace ProtoBuf
                         if (resolved is IMeasuringSerializer<T>
                             && resolved.Features.HasFlag(SerializerFeatures.OptionTrySkipWritingWhenMeasuring))
                         {
-                            PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null);
+                            PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null);
                             WriteMeasuredWithLengthPrefix<T>(_nullWriter, ref state, value, resolved, style);
                             PostSubItem(ref state);
                             return;

@@ -104,9 +104,9 @@ namespace ProtoBuf.Serializers
             // so: allocate an entire array
             int oldCount = value.Count;
             var arr = new T[oldCount + additionalCapacity];
-            if (oldCount != 0)
+            if (oldCount != 0 && value.Array is { } source) // Array is null only for an empty segment
             {
-                Array.Copy(value.Array, value.Offset, arr, 0, oldCount);
+                Array.Copy(source, value.Offset, arr, 0, oldCount);
             }
             value = new ArraySegment<T>(arr);
             return new Memory<T>(arr, oldCount, additionalCapacity);

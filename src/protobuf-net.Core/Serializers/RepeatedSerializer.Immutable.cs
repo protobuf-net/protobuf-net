@@ -113,7 +113,7 @@ namespace ProtoBuf.Serializers
             public Enumerator(ImmutableArray<T> array) => _iter = array.GetEnumerator();
             private ImmutableArray<T>.Enumerator _iter;
             public T Current => _iter.Current;
-            object IEnumerator.Current => _iter.Current;
+            object? IEnumerator.Current => _iter.Current;
             public bool MoveNext() => _iter.MoveNext();
             public readonly void Dispose() { }
         }
@@ -334,7 +334,7 @@ namespace ProtoBuf.Serializers
             public Enumerator(ImmutableStack<T> stack) => _iter = stack.GetEnumerator();
 
             T IEnumerator<T>.Current => _iter.Current;
-            object IEnumerator.Current => _iter.Current;
+            object? IEnumerator.Current => _iter.Current;
 
             readonly void IDisposable.Dispose() { }
 
@@ -447,7 +447,7 @@ namespace ProtoBuf.Serializers
             public Enumerator(ImmutableQueue<T> queue) => _iter = queue.GetEnumerator();
 
             T IEnumerator<T>.Current => _iter.Current;
-            object IEnumerator.Current => _iter.Current;
+            object? IEnumerator.Current => _iter.Current;
 
             readonly void IDisposable.Dispose() { }
 

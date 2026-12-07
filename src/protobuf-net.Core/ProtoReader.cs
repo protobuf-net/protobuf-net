@@ -229,7 +229,7 @@ namespace ProtoBuf
         /// parsing the message in accordance with the model associated with the reader
         /// </summary>
         [MethodImpl(HotPath)]
-        public static object ReadObject(object value, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type type, ProtoReader reader)
+        public static object? ReadObject(object? value, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type type, ProtoReader reader)
             { var s__ = reader.Liquify(); try { return s__.ReadObject(value, type); } finally { reader.Resolidify(ref s__); } }
 
         /// <summary>

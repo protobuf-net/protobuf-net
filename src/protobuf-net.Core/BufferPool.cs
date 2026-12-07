@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Buffers;
 using System.Diagnostics;
 
@@ -25,7 +25,6 @@ namespace ProtoBuf
 
         internal static void ResizeAndFlushLeft(ref byte[] buffer, int toFitAtLeastBytes, int copyFromIndex, int copyBytes)
         {
-            Debug.Assert(buffer is not null);
             Debug.Assert(toFitAtLeastBytes > buffer.Length);
             Debug.Assert(copyFromIndex >= 0);
             Debug.Assert(copyBytes >= 0);

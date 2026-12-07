@@ -21,7 +21,7 @@ namespace ProtoBuf
         /// <param name="length">The number of bytes to read, or -1 to read until the end of the stream</param>
         [Obsolete(PreferStateAPI, false)]
         public static ProtoReader Create(Stream source, TypeModel? model, SerializationContext? context = null, long length = TO_EOF)
-            => Create(source, model, (object)context, length);
+            => Create(source, model, (object?)context, length);
 
         // GetField answers null when the runtime does not have those private fields under those
         // names; every use is already guarded by the `is not null` test in ReflectionTryGetBuffer

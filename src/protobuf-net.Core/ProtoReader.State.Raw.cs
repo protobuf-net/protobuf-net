@@ -1412,7 +1412,7 @@ internal readonly struct ReaderSnapshot
     internal readonly int SegmentStart, Offset, Count, EffectiveEnd;
     internal readonly bool Leased;
     internal readonly long PositionBase, Remaining, Scope;
-    internal readonly object Source;
+    internal readonly object? Source;
     internal readonly System.SequencePosition NextPosition;
     internal readonly int Depth, FieldNumber;
     internal readonly WireType WireTypeValue;
@@ -1420,14 +1420,14 @@ internal readonly struct ReaderSnapshot
     internal readonly global::ProtoBuf.Meta.TypeModel Model;
     internal readonly object? UserState;
     internal readonly bool InternStringsValue;
-    internal readonly System.Collections.Generic.Dictionary<string, string> Interner;
+    internal readonly System.Collections.Generic.Dictionary<string, string>? Interner;
 
     internal ReaderSnapshot(byte[] buffer, int segmentStart, int offset, int count,
         int effectiveEnd, bool leased, long positionBase, long remaining, long scope,
-        object source, System.SequencePosition nextPosition, int depth, int fieldNumber,
+        object? source, System.SequencePosition nextPosition, int depth, int fieldNumber,
         WireType wireType, uint pendingTag, global::ProtoBuf.Meta.TypeModel? model,
         object? userState, bool internStrings,
-        System.Collections.Generic.Dictionary<string, string> interner)
+        System.Collections.Generic.Dictionary<string, string>? interner)
     {
         Buffer = buffer; SegmentStart = segmentStart; Offset = offset; Count = count;
         EffectiveEnd = effectiveEnd; Leased = leased; PositionBase = positionBase;

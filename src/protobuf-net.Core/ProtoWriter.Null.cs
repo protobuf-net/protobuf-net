@@ -92,7 +92,7 @@ namespace ProtoBuf
             /// through StartSubItem, which does call PreSubItem - so the exposure has always been
             /// specific to the measure-first backends.
             /// </remarks>
-            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
+            protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T>? serializer, PrefixStyle style, bool recursionCheck)
             {
                 PreSubItem(ref state, TypeHelper<T>.IsReferenceType & recursionCheck ? (object?)value : null);
                 var len = Measure<T>(this, value, serializer ?? TypeModel.ResolveSerializer<T>(Model));

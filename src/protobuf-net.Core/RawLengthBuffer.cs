@@ -187,7 +187,7 @@ namespace ProtoBuf
             internal readonly ISerializationContext Inner;
             internal MeasuringContext(ISerializationContext inner) => Inner = inner;
             public TypeModel Model => Inner.Model;
-            public object UserState => Inner.UserState;
+            public object? UserState => Inner.UserState;
         }
 
         /// <summary>Whether the write pass consumed exactly what the measure pass produced.</summary>

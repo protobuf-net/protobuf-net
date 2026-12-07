@@ -21,7 +21,7 @@ namespace ProtoBuf
         /// <param name="tag">The unique index (within the type) that will identify this data.</param>
         /// <param name="knownType">The additional type to serialize/deserialize.</param>
         public ProtoIncludeAttribute(int tag, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type knownType)
-            : this(tag, knownType is null ? "" : knownType.AssemblyQualifiedName) { }
+            : this(tag, knownType?.AssemblyQualifiedName ?? "") { } // either null ends in the 'cannot be blank' throw
 
         /// <summary>
         /// Creates a new instance of the ProtoIncludeAttribute.

@@ -130,8 +130,8 @@ namespace ProtoBuf.Internal
 
             if (type.IsArray)
             {
-                t = type.GetElementType();
-                return type == t.MakeArrayType(); // rules out multi-dimensional etc
+                t = type.GetElementType(); // never null for an array; the test lets the compiler see it
+                return t is not null && type == t.MakeArrayType(); // rules out multi-dimensional etc
             }
 
             bool haveMatch = false;
@@ -160,7 +160,7 @@ namespace ProtoBuf.Internal
             }
             catch { }
 
-            if (haveMatch) return true;
+            if (haveMatch && t is not null) return true; // haveMatch is only ever set alongside t
 
             // if it isn't a good fit; don't use "map"
             t = null;
@@ -224,8 +224,9 @@ namespace ProtoBuf.Internal
     /// </remarks>
     internal static class TypeHelperWrappedDefault<T>
     {
-        public static readonly T NonTrivialDefault
-            = TypeHelper<T>.Default ?? (T)TypeHelper.CreateNonTrivialDefault(typeof(T));
+        // null for any reference type other than string and byte[] - see CreateNonTrivialDefault
+        public static readonly T? NonTrivialDefault
+            = TypeHelper<T>.Default ?? (T?)TypeHelper.CreateNonTrivialDefault(typeof(T));
     }
 
     // gap B48: do NOT annotate this class's T. It was tried with the narrowest useful demand

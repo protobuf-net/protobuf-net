@@ -13,7 +13,7 @@ namespace ProtoBuf
         internal Type? Type { get; private set; }
         internal BufferExtension? Tail { get; private set; }
 
-        internal void SetTail(Type type, BufferExtension tail)
+        internal void SetTail(Type type, BufferExtension? tail)
         {
             Type = type;
             Tail = tail;
@@ -38,27 +38,29 @@ namespace ProtoBuf
         {
             using (stream)
             {
-                if (commit && stream is MemoryStream ms && ms.TryGetBuffer(out var segment) && segment.Count != 0)
+                // an ArraySegment's Array is null only when it is empty, so testing the array rather
+                // than the count says the same thing in a form the compiler can follow
+                if (commit && stream is MemoryStream ms && ms.TryGetBuffer(out var segment) && segment.Count != 0 && segment.Array is { } incoming)
                 {
-                    if (_buffer.Count == 0)
+                    if (_buffer.Count == 0 || _buffer.Array is not { } existing)
                     {   // just assign
                         _buffer = segment;
                     }
                     else
                     {
                         int oldEnd = _buffer.Offset + _buffer.Count;
-                        int space = _buffer.Array.Length - oldEnd;
+                        int space = existing.Length - oldEnd;
                         if (space >= segment.Count)
                         {
                             // we can fit it into the current buffer
-                            Buffer.BlockCopy(segment.Array, segment.Offset, _buffer.Array, oldEnd, segment.Count);
-                            _buffer = new ArraySegment<byte>(_buffer.Array, _buffer.Offset, oldEnd + segment.Count);
+                            Buffer.BlockCopy(incoming, segment.Offset, existing, oldEnd, segment.Count);
+                            _buffer = new ArraySegment<byte>(existing, _buffer.Offset, oldEnd + segment.Count);
                         }
                         else
                         {
                             byte[] tmp = new byte[_buffer.Count + segment.Count];
-                            Buffer.BlockCopy(_buffer.Array, _buffer.Offset, tmp, 0, _buffer.Count);
-                            Buffer.BlockCopy(segment.Array, segment.Offset, tmp, _buffer.Count, segment.Count);
+                            Buffer.BlockCopy(existing, _buffer.Offset, tmp, 0, _buffer.Count);
+                            Buffer.BlockCopy(incoming, segment.Offset, tmp, _buffer.Count, segment.Count);
                             _buffer = new ArraySegment<byte>(tmp, 0, _buffer.Count + segment.Count);
                         }
                     }
@@ -68,7 +70,7 @@ namespace ProtoBuf
 
         Stream IExtension.BeginQuery()
         {
-            return _buffer.Count == 0 ? Stream.Null : new MemoryStream(_buffer.Array, _buffer.Offset, _buffer.Count, false, true);
+            return _buffer.Count == 0 || _buffer.Array is not { } array ? Stream.Null : new MemoryStream(array, _buffer.Offset, _buffer.Count, false, true);
         }
 
         void IExtension.EndQuery(Stream stream)

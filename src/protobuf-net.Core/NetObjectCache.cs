@@ -337,7 +337,7 @@ namespace ProtoBuf
         /// object identity, and a length is a length whoever computed it.
         /// </para>
         /// </remarks>
-        internal void InitializeFrom(NetObjectCache obj)
+        internal void InitializeFrom(NetObjectCache? obj)
         {
             if (obj is not null)
             {
@@ -357,7 +357,7 @@ namespace ProtoBuf
             }
         }
 
-        internal void CopyBack(NetObjectCache obj)
+        internal void CopyBack(NetObjectCache? obj)
         {
             if (obj is not null)
             {
