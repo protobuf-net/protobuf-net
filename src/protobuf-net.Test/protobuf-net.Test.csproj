@@ -65,6 +65,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(WithSpans)'=='true'">
     <PackageReference Include="Pipelines.Sockets.Unofficial" />
+    <PackageReference Include="System.IO.Pipelines" />
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
   </ItemGroup>
 </Project>

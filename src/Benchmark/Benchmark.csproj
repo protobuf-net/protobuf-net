@@ -20,6 +20,11 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="11.0.1" />
+    <PackageReference Include="System.CodeDom" VersionOverride="11.0.1" />
+    <PackageReference Include="System.IO.Pipelines" />
     <ProjectReference Include="..\protobuf-net\protobuf-net.csproj" />
     <!-- the compile-time model generator, for DelimitedEncodingBenchmarks; in the shipped package
          this arrives inside protobuf-net.Core, but a ProjectReference carries no analyzer assets -->
