@@ -15,6 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="System.Reflection.Metadata" />
     <ProjectReference Include="../protobuf-net/protobuf-net.csproj" />
     <PackageReference Include="ICSharpCode.Decompiler" />
   </ItemGroup>

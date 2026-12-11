@@ -54,9 +54,14 @@
     <Reference Include="WindowsBase" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="System.Configuration.ConfigurationManager" />
+    <PackageReference Include="System.IO.Pipelines" />
     <PackageReference Include="System.Runtime.Serialization.Formatters" />
     <PackageReference Include="System.Runtime.Serialization.Primitives" />
+    <PackageReference Include="System.Threading.Channels" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Tools\nwind.proto.bin" CopyToOutputDirectory="PreserveNewest" />

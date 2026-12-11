@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
     <PackageReference Include="NodaTime" />
     <PackageReference Include="NodaTime.Serialization.Protobuf" />
     <PackageReference Include="xunit.v3" />
