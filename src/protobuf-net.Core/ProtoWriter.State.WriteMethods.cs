@@ -346,13 +346,15 @@ namespace ProtoBuf
             /// Writes a sub-item to the writer
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public void WriteMessage<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T>? serializer = null)
+            public void WriteMessage<T>(int fieldNumber, SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 Debug.Assert(!features.HasAny(SerializerFeatures.OptionWrappedValue), "wrapped value handling has not been processed correctly");
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
                     WriteFieldHeader(fieldNumber, features.IsGroup() ? WireType.StartGroup : WireType.String);
+#pragma warning disable CS8604 // the null test above is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                     _writer.WriteMessage<T>(ref this, value, serializer, PrefixStyle.Base128, features.ApplyRecursionCheck());
+#pragma warning restore CS8604
                 }
             }
 
@@ -404,7 +406,7 @@ namespace ProtoBuf
             /// <summary>
             /// Write a value or sub-item with an additional level of message wrapping, that can be used to express <c>null</c> values of arbitrary types (as field 1)
             /// </summary>
-            public void WriteWrapped<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T>? serializer = null)
+            public void WriteWrapped<T>(int fieldNumber, SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 features.InheritFrom(serializer.Features);
@@ -418,6 +420,7 @@ namespace ProtoBuf
                 }
                 WriteFieldHeader(fieldNumber, wrapperFormat);
 
+#pragma warning disable CS8604 // isNull excludes null below; the compiler cannot correlate it with TypeHelper<T>
                 if (!isNull && (fieldPresence || TypeHelper<T>.ValueChecker.HasNonTrivialValue(value)))
                 {   // only write the field if it has a meaningful value (note: we already remove the relevant wrap options,
                     // so: not recursive); if we're using field-presence, we write any non-null value; otherwise,
@@ -425,6 +428,7 @@ namespace ProtoBuf
 
                     Debug.Assert(!features.HasAny(SerializerFeatures.OptionWrappedValue), "should not be wrapped");
                     GetWriter().WriteWrappedItem<T>(ref this, features, value, serializer);
+#pragma warning restore CS8604
                 }
                 else
                 {
@@ -435,7 +439,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a value or sub-item to the writer
             /// </summary>
-            public void WriteAny<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T>? serializer = null)
+            public void WriteAny<T>(int fieldNumber, SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 features.InheritFrom(serializer.Features);
@@ -447,6 +451,7 @@ namespace ProtoBuf
                 }
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
+#pragma warning disable CS8604 // the null test above is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                     switch (features.GetCategory())
                     {
                         case SerializerFeatures.CategoryRepeated:
@@ -466,6 +471,7 @@ namespace ProtoBuf
                             features.ThrowInvalidCategory();
                             break;
                     }
+#pragma warning restore CS8604
                 }
             }
 
@@ -628,7 +634,7 @@ namespace ProtoBuf
             /// object is determined to be a scalar, it is written as though it were
             /// part of a message with field-number 1
             /// </summary>
-            public long SerializeRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISerializer<T>? serializer = null)
+            public long SerializeRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T? value, ISerializer<T>? serializer = null)
             {
                 try
                 {
@@ -656,7 +662,7 @@ namespace ProtoBuf
                 }
             }
 
-            internal void WriteAsRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISerializer<T> serializer)
+            internal void WriteAsRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T? value, ISerializer<T> serializer)
             {
                 var features = serializer.Features;
                 var category = features.GetCategory();
@@ -672,6 +678,7 @@ namespace ProtoBuf
                 }
                 else
                 {
+#pragma warning disable CS8604 // the null test above is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                     switch (category)
                     {
                         case SerializerFeatures.CategoryScalar:
@@ -690,6 +697,7 @@ namespace ProtoBuf
                             features.ThrowInvalidCategory();
                             break;
                     }
+#pragma warning restore CS8604
                 }
             }
 

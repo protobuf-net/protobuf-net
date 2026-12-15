@@ -6018,6 +6018,44 @@ annotated interface does not disturb.
   a condition that could never hold; picking the target once, before the loop, removed both the
   branch and the warning.
 
+#### Stage 4, finished (2026-12-15): 11 -> 0
+
+Picked up after merging current `v4` (the GHSA-89pw-vwfh-4v8r schema-parser fix, from `main`), which
+cost **zero** sites. The last four groups, each decided by Marc the same day:
+
+- **A null root value into the writer: the write side takes `T?` too.** `SerializeRoot`,
+  `WriteAsRoot` and `WriteAny` take `T? value`, and so do `WriteWrapped` and `WriteMessage(int, ...)`,
+  which receive the same value - all five already skip a null with
+  `TypeHelper<T>.CanBeNull && ValueChecker.IsNull(value)`. That test is a JIT constant on the hot
+  path, so it is **not** reshaped: a scoped `CS8604` sits under each one instead, saying the test
+  above is what excludes null. `TypeModel.SerializeImpl` gets the same. Widening a public parameter
+  costs callers nothing.
+- **`SerializeType` returns `string`, and throws where it used to answer null.** Null comes only from
+  `Type.AssemblyQualifiedName`, i.e. a generic parameter or something constructed over one - not from
+  a `DynamicTypeFormatting` handler, whose null or empty answer falls through to the default. Before,
+  the two paths disagreed: writing passed the null to `WriteString`, which wrote `""` silently (and
+  `""` cannot be resolved on the way back in), while measuring threw `ArgumentNullException` from
+  `GetByteCount`. Both now throw `InvalidOperationException` naming the type. This is a behaviour
+  change, deliberately; `TypeSerializedHow` pins both paths. `string.IsNullOrEmpty` in the same method
+  became `is { Length: > 0 }`, since the old TFMs' BCL carries no `[NotNullWhen]` on it.
+- **`(T)DeserializeRootFallback(...)`: a documented pragma.** Probed rather than assumed: with
+  `RuntimeTypeModel` and an empty payload, the only root types that reach the untyped fallback *and*
+  come back null are `Nullable<contract struct>` - where null is the right answer and the cast is
+  fine. A reference `T` could get null only from a hand-written `TypeModel` breaking its own
+  contract, and whether a reference `T` is nullable is compile-time only, so there is nothing to test.
+  Returning `T?` from the public `Deserialize<T>` instead would warn at every caller.
+- **The CS0453 "blocker" was a missed signature, and is not a mystery any more.** The three explicit
+  `IProtoInput<Stream / ArraySegment<byte> / byte[]>.Deserialize<T>` implementations still declared
+  `T value` after the interface became `T? value`. In an explicit implementation (or override) of an
+  unconstrained generic, `T?` means `Nullable<T>` unless the method says `where T : default` - that
+  is the C# 9 rule, and it is the CS0453. With `where T : default` it compiles in Core *and* in
+  BuildTools (which compiles Core's sources in), on every TFM.
+
+**Gates at 0** (Windows, so the net472 legs are in the numbers): traversal 0 errors, and `CS86` by
+project is Core 0, protobuf-net 0, Reflection 0 - the remaining lines are the pre-existing harness
+and `ProtoModelGenerator` ones. `protobuf-net.BuildTools.Legacy` builds. `dotnet test Build.csproj`
+**8544 total, 0 failed, 26 skipped**. `AotDifferential` **3141 compared, 100% match**.
+
 #### Sequencing
 
 1. ~~pilot on a small library~~ — **done**, ServiceModel;

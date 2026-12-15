@@ -15,13 +15,13 @@ namespace ProtoBuf.Meta
         IMeasuredProtoOutput<Stream>,
         IMeasuredProtoOutput<IBufferWriter<byte>>
     {
-        T IProtoInput<Stream>.Deserialize<T>(Stream source, T value, object? userState)
+        T IProtoInput<Stream>.Deserialize<T>(Stream source, T? value, object? userState) where T : default
             => Deserialize<T>(source, value, userState);
 
-        T IProtoInput<ArraySegment<byte>>.Deserialize<T>(ArraySegment<byte> source, T value, object? userState)
+        T IProtoInput<ArraySegment<byte>>.Deserialize<T>(ArraySegment<byte> source, T? value, object? userState) where T : default
             => Deserialize<T>(new ReadOnlyMemory<byte>(source.Array, source.Offset, source.Count), value, userState);
 
-        T IProtoInput<byte[]>.Deserialize<T>(byte[] source, T value, object? userState)
+        T IProtoInput<byte[]>.Deserialize<T>(byte[] source, T? value, object? userState) where T : default
             => Deserialize<T>(new ReadOnlyMemory<byte>(source), value, userState);
 
         void IProtoOutput<Stream>.Serialize<T>(Stream destination, T value, object? userState)

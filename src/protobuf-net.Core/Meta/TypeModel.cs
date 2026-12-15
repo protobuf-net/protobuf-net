@@ -401,7 +401,9 @@ namespace ProtoBuf.Meta
                 var model = state.Model;
                 ThrowHelper.ThrowIfNullReference(model); // with no model there is nothing to fall back to
                 long position = state.GetPosition();
+#pragma warning disable CS8604 // the null test at the top of this method is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                 model.SerializeRootFallback(ref state, value);
+#pragma warning restore CS8604
                 return state.GetPosition() - position;
             }
             else
@@ -2021,7 +2023,7 @@ namespace ProtoBuf.Meta
             ThrowHelper.ThrowProtoException("No parameterless constructor found for " + (type?.FullName ?? "(null)"), inner);
         }
 
-        internal static string? SerializeType(TypeModel? model, System.Type type)
+        internal static string SerializeType(TypeModel? model, System.Type type)
         {
             if (model is not null)
             {
@@ -2030,11 +2032,17 @@ namespace ProtoBuf.Meta
                 {
                     TypeFormatEventArgs args = new TypeFormatEventArgs(type);
                     handler(model, args);
-                    if (!string.IsNullOrEmpty(args.FormattedName)) return args.FormattedName;
+                    if (args.FormattedName is { Length: > 0 } name) return name;
                 }
             }
-            return type.AssemblyQualifiedName;
+            // null only for a type that is not a real closed type - a generic parameter, or something
+            // constructed over one - which could never be resolved by name on the way back in
+            return type.AssemblyQualifiedName ?? ThrowTypeHasNoName(type);
         }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static string ThrowTypeHasNoName(Type type)
+            => throw new InvalidOperationException($"The type '{type}' has no assembly-qualified name, so cannot be serialized; it may be an open generic parameter.");
 
         internal static Type? DeserializeType(TypeModel? model, string value)
         {

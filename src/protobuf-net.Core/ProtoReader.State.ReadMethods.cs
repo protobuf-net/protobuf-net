@@ -1406,7 +1406,12 @@ namespace ProtoBuf
                 var serializer = TypeModel.TryGetSerializer<T>(Model);
                 if (serializer is null)
                 {
+                    // the fallback returns null only where T is Nullable<> (a contract struct, read from
+                    // nothing), and then null is the right answer; whether a reference T is nullable is
+                    // compile-time only, so there is nothing to test here
+#pragma warning disable CS8600, CS8603
                     return (T)DeserializeRootFallback(value, typeof(T));
+#pragma warning restore CS8600, CS8603
                 }
                 else
                 {

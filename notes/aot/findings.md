@@ -6,19 +6,18 @@ about the generator. Kept here so they can become issues rather than being lost 
 Each was found by deriving the generator's expected output from ref-emit (`src/AotRefGen`) or by the
 native-AOT smoke test (`src/AotSmoke`) — i.e. by comparison, not by reading the code and guessing.
 
-## Handover — **current as of 2026-12-07**; read this first on a cold start
+## Handover — **current as of 2026-12-15**; read this first on a cold start
 
 **A branch IS in flight: `nrt-core`**, carrying gap B51 **stage 4** - NRT on `protobuf-net.Core`.
-Pushed, **unfinished but green**: the solution builds with 0 errors and every gate passes, but Core
-still reports NRT warnings. It is committed in that state deliberately, so the structural decisions
-are reviewable apart from the per-site grind. **`notes/gaps.md` B51's "Stage 4" section is the
+Pushed and **finished pending review**: Core reports **0** NRT warnings as of 2026-12-15, the
+solution builds with 0 errors and every gate passes. **`notes/gaps.md` B51's "Stage 4" section is the
 working document** - read it before touching Core; it has the file-by-file breakdown, the sweep
 technique, and three traps that have already produced wrong annotations. `AGENTS.md`'s notes table
 has its "current on" column restored for the duration.
 
 **Where the work is.** The stack lives on **`v4`**; `nrt-core` (PR #1360) is the branch in flight,
-as above. `v4` last took `main` on **2026-12-07** (#1398, the 3.4.51 line), and `nrt-core` took that
-`v4` the same day with no conflicts and no change in the NRT count. The 2026-09-11 merge of the
+as above. `v4` last took `main` on **2026-12-15** (#1405, the 3.4.52 security fix), and `nrt-core`
+took that `v4` the same day with no conflicts and no change in the NRT count. The 2026-09-11 merge of the
 3.4.21 line is the one whose conflicts were judgements rather than policy: five of its commits had
 already been cherry-picked as part of #1339, and its merge commit records which way each went and
 why — read it rather than re-deriving.
@@ -75,16 +74,18 @@ closed on 2026-09-11**. The live ones:
 
 - **B51 (NRT)** - ServiceModel and `protobuf-net.Reflection` are **done and merged**, and protogen
   now EMITS annotations (C# only; VB has no NRT). **Stage 4, `protobuf-net.Core`, is IN FLIGHT on
-  `nrt-core` and is the live task: 573 -> 15 sites, and all 15 wait on a decision rather than on
-reading** - B51's "Stage 4, continued (2026-12-07)" section has them grouped by which decision, and
-records the two taken that day (merge seeds are `T?`; the model is `TypeModel?`). It
+  `nrt-core` and is the live task: 573 -> 0 sites, awaiting review as #1360** - B51's "Stage 4,
+continued (2026-12-07)" section records the decisions (merge seeds are `T?`; the model is
+`TypeModel?`; `GetSerializer<T>()` returns `ISerializer<T>?`), and "Stage 4, finished (2026-12-15)"
+the last four. It
 also records a regression this branch introduced into protogen-generated code (CS8603 on every
 extensible message's `GetExtensionObject`), fixed the same day with a test that now guards it. The recorded sizing in that entry was ~4x too
   high and has been corrected by measurement - the whole remaining rollout is ~1,250 sites, not
   5,125. What is left is per-site and semantic; the sweepable phase is over.
 
   **Two things from 2026-09-11 change the plan**, both in B51's "Stage 4, continued" section.
-  **`T?` on an unconstrained type parameter fails CS0453 in BuildTools and compiles in Core, on the
+  **RESOLVED 2026-12-15, see "Stage 4, finished": the fix is `where T : default` on the explicit
+  implementation.** As first recorded: **`T?` on an unconstrained type parameter fails CS0453 in BuildTools and compiles in Core, on the
   identical source, and nobody knows why yet** - `/nullable:enable /langversion:latest` in both, no
   directives, one interface definition. It hits only EXPLICIT INTERFACE IMPLEMENTATIONS, not T? generally, so it blocks far less than first thought - the collection families were never blocked by it and are now done.
   The nullable context was the obvious culprit and has been ruled out by test; BuildTools is in an
