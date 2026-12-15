@@ -18,12 +18,12 @@ namespace ProtoBuf.Serializers
         /// reference-types, the input should be null-coalesced against an
         /// empty value such as Array.Empty<typeparamref name="TStorage"/>().
         /// </summary>
-        TStorage NonNull(in TStorage value);
+        TStorage NonNull(in TStorage? value);
 
         /// <summary>
         /// Get the length (in terms of element count) of the provided storage.
         /// </summary>
-        int GetLength(in TStorage value);
+        int GetLength(in TStorage? value);
 
         /// <summary>
         /// Access a Memory<typeparamref name="TElement"/> that is the underlying
@@ -39,7 +39,7 @@ namespace ProtoBuf.Serializers
         /// The implementor may choose to recycle the old storage, if
         /// appropriate.
         /// </summary>
-        Memory<TElement> Expand(ISerializationContext context, ref TStorage value, int additionalCapacity);
+        Memory<TElement> Expand(ISerializationContext context, [System.Diagnostics.CodeAnalysis.NotNull] ref TStorage? value, int additionalCapacity);
     }
 
     /// <summary>
@@ -52,16 +52,23 @@ namespace ProtoBuf.Serializers
         IMemoryConverter<ReadOnlyMemory<T>, T>
     {
         [MethodImpl(ProtoReader.HotPath)]
-        internal static IMemoryConverter<TStorage, T> GetFor<TStorage>(TypeModel model)
+        internal static IMemoryConverter<TStorage, T> GetFor<TStorage>(TypeModel? model)
             => model?.GetSerializerCore<TStorage>(default) as IMemoryConverter<TStorage, T>
             ?? Instance as IMemoryConverter<TStorage, T> ?? NotSupported<TStorage>();
 
         [MethodImpl(MethodImplOptions.NoInlining)]
+        // the null-return below is unreachable: the helper above always throws. It is written as a
+        // void helper + explicit return DELIBERATELY - see the note in TypeModel.cs on gap B48: that
+        // shape terminates in IL, which is what lets ILC drop the rest of the method, and
+        // [DoesNotReturn] does NOT (it is flow analysis only, and measured 12 warnings / 3.89MB
+        // against 8 / 3.84MB). So the annotation is asserted here rather than changed.
         private static IMemoryConverter<TStorage, T> NotSupported<TStorage>()
         {
             ThrowHelper.ThrowInvalidOperationException(
                 $"No memory-converter is available for storage {typeof(TStorage).NormalizeName()} with element-type {typeof(T).NormalizeName()}.");
+            #pragma warning disable CS8603 // possible null reference return
             return default;
+            #pragma warning restore CS8603
         }
 
 
@@ -72,12 +79,12 @@ namespace ProtoBuf.Serializers
             = new DefaultMemoryConverter<T>();
         private DefaultMemoryConverter() { }
 
-        T[] IMemoryConverter<T[], T>.NonNull(in T[] value) => value ?? Array.Empty<T>();
-        int IMemoryConverter<T[], T>.GetLength(in T[] value) => value is null ? 0 : value.Length;
+        T[] IMemoryConverter<T[], T>.NonNull(in T[]? value) => value ?? Array.Empty<T>();
+        int IMemoryConverter<T[], T>.GetLength(in T[]? value) => value is null ? 0 : value.Length;
 
         Memory<T> IMemoryConverter<T[], T>.GetMemory(in T[] value) => new Memory<T>(value);
 
-        Memory<T> IMemoryConverter<T[], T>.Expand(ISerializationContext context, ref T[] value, int additionalCapacity)
+        Memory<T> IMemoryConverter<T[], T>.Expand(ISerializationContext context, [System.Diagnostics.CodeAnalysis.NotNull] ref T[]? value, int additionalCapacity)
         {
             int oldCapacity = value is null ? 0 : value.Length;
             Array.Resize<T>(ref value, oldCapacity + additionalCapacity);
@@ -97,9 +104,9 @@ namespace ProtoBuf.Serializers
             // so: allocate an entire array
             int oldCount = value.Count;
             var arr = new T[oldCount + additionalCapacity];
-            if (oldCount != 0)
+            if (oldCount != 0 && value.Array is { } source) // Array is null only for an empty segment
             {
-                Array.Copy(value.Array, value.Offset, arr, 0, oldCount);
+                Array.Copy(source, value.Offset, arr, 0, oldCount);
             }
             value = new ArraySegment<T>(arr);
             return new Memory<T>(arr, oldCount, additionalCapacity);

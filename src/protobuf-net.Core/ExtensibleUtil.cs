@@ -21,7 +21,7 @@ namespace ProtoBuf
         /// this ensures that we don't get issues with subclasses declaring conflicting types -
         /// the caller must respect the fields defined for the type they pass in.
         /// </summary>
-        internal static IEnumerable<TValue> GetExtendedValues<TValue>(TypeModel model, IExtensible instance, int tag, DataFormat format, bool singleton, bool allowDefinedTag)
+        internal static IEnumerable<TValue> GetExtendedValues<TValue>(TypeModel? model, IExtensible instance, int tag, DataFormat format, bool singleton, bool allowDefinedTag)
         {
             // the typed path where the format selects nothing, so that reading back what
             // AppendValue wrote does not need reflection either; see TryGetExtendedValuesTyped.
@@ -30,7 +30,7 @@ namespace ProtoBuf
             // does them, and going straight to the extension object bypassed them - which
             // Examples.Extensibility's invalid-tag tests caught, since they expect
             // ArgumentOutOfRangeException and were getting an empty result instead.
-            if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
+            ThrowHelper.ThrowIfNull(instance, nameof(instance));
             if (tag <= 0) ThrowHelper.ThrowArgumentOutOfRangeException(nameof(tag));
             if (format == DataFormat.Default)
             {
@@ -58,10 +58,10 @@ namespace ProtoBuf
         /// this ensures that we don't get issues with subclasses declaring conflicting types -
         /// the caller must respect the fields defined for the type they pass in.
         /// </summary>
-        internal static IEnumerable GetExtendedValues(TypeModel model, Type type, IExtensible instance, int tag, DataFormat format, bool singleton, bool allowDefinedTag)
+        internal static IEnumerable GetExtendedValues(TypeModel? model, Type type, IExtensible instance, int tag, DataFormat format, bool singleton, bool allowDefinedTag)
 #pragma warning restore RCS1163, IDE0060 // Unused parameter.
         {
-            if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
+            ThrowHelper.ThrowIfNull(instance, nameof(instance));
             if (tag <= 0) ThrowHelper.ThrowArgumentOutOfRangeException(nameof(tag));
             return GetExtendedValues(model, type, instance.GetExtensionObject(false), tag, format, singleton);
         }
@@ -99,7 +99,7 @@ namespace ProtoBuf
         /// an API you can append to but not read back from would be worse than one that refuses.
         /// Returns false when there is no typed serializer, so the caller can fall back.
         /// </remarks>
-        internal static bool TryGetExtendedValuesTyped<TValue>(TypeModel model, IExtension extn, int tag,
+        internal static bool TryGetExtendedValuesTyped<TValue>(TypeModel? model, IExtension? extn, int tag,
             bool singleton, List<TValue> results)
         {
             model ??= TypeModel.DefaultModel;
@@ -124,10 +124,10 @@ namespace ProtoBuf
                 var state = ProtoReader.State.Create(stream, model, new SerializationContext(), ProtoReader.TO_EOF);
                 try
                 {
-                    TValue current = default;
+                    TValue? current = default;
                     var any = false;
                     int field;
-                    List<TValue> packed = null;
+                    List<TValue>? packed = null;
                     while ((field = state.ReadFieldHeader()) > 0)
                     {
                         if (field != tag)
@@ -168,7 +168,11 @@ namespace ProtoBuf
                             current = default;
                         }
                     }
+                    // any means current was last assigned a value read (ReadAny answers T) or a
+                    // packed element, never the default it started from
+                    #pragma warning disable CS8604 // possible null reference argument
                     if (singleton && any) results.Add(current);
+                    #pragma warning restore CS8604
                 }
                 finally
                 {
@@ -182,7 +186,7 @@ namespace ProtoBuf
             return true;
         }
 
-        internal static IEnumerable GetExtendedValues(TypeModel model, Type type, IExtension extn, int tag, DataFormat format, bool singleton)
+        internal static IEnumerable GetExtendedValues(TypeModel? model, Type type, IExtension? extn, int tag, DataFormat format, bool singleton)
         {
             model ??= TypeModel.DefaultModel;
 
@@ -194,7 +198,7 @@ namespace ProtoBuf
             Stream stream = extn.BeginQuery();
             try
             {
-                object value = null;
+                object? value = null;
                 SerializationContext ctx = new SerializationContext();
                 var state = ProtoReader.State.Create(stream, model, ctx, ProtoReader.TO_EOF).Solidify();
                 try
@@ -203,7 +207,7 @@ namespace ProtoBuf
                     // a single field header, and the one-value-per-call loop below cannot straddle one
                     if (TypeHelper.CanBePacked(type))
                     {
-                        var all = new List<object>();
+                        var all = new List<object?>();
                         model.ReadAuxValues(ref state, format, tag, type, all);
                         if (singleton)
                         {
@@ -242,10 +246,10 @@ namespace ProtoBuf
             }
         }
 
-        internal static void AppendExtendValue<TValue>(TypeModel model, IExtensible instance, int tag, DataFormat format, TValue value)
+        internal static void AppendExtendValue<TValue>(TypeModel? model, IExtensible instance, int tag, DataFormat format, TValue value)
         {
-            if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
-            if (value is null) ThrowHelper.ThrowArgumentNullException(nameof(value));
+            ThrowHelper.ThrowIfNull(instance, nameof(instance));
+            ThrowHelper.ThrowIfNull(value, nameof(value));
             // obtain the extension object and prepare to write
             AppendExtendValue<TValue>(model, instance.GetExtensionObject(true), tag, format, value);
         }
@@ -254,11 +258,15 @@ namespace ProtoBuf
         // shape boxed to `object` here and then asked TrySerializeAuxiliaryType to work the type out
         // again by reflection, which is precisely what native AOT cannot do. Keeping TValue means a
         // contract the model knows is resolved without reflection.
-        internal static void AppendExtendValue<TValue>(TypeModel model, IExtension extn, int tag, DataFormat format, TValue value)
+        internal static void AppendExtendValue<TValue>(TypeModel? model, IExtension? extn, int tag, DataFormat format, TValue value)
         {
             model ??= TypeModel.DefaultModel;
             
-            if (extn is null) ThrowHelper.ThrowInvalidOperationException("No extension object available; appended data would be lost.");
+            if (extn is null)
+            {
+                ThrowHelper.ThrowInvalidOperationException("No extension object available; appended data would be lost.");
+                return; // the B48 shape: a void helper plus an explicit return terminates in IL
+            }
             bool commit = false;
             Stream stream = extn.BeginAppend();
             try
@@ -293,7 +301,7 @@ namespace ProtoBuf
                     if (!model.TrySerializeAuxiliaryType(ref state, null, format, tag, value, false, null, isRoot: false))
                     {
                         ThrowHelper.ThrowInvalidOperationException(
-                            $"Unable to append a value of type {value.GetType().NormalizeName()}: no serializer "
+                            $"Unable to append a value of type {value?.GetType().NormalizeName()}: no serializer "
                             + "could be resolved for it. This API resolves serializers by reflection, so it does "
                             + "not work under native AOT or aggressive trimming.");
                     }

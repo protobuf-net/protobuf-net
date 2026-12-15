@@ -24,7 +24,7 @@ namespace Google.Protobuf.Reflection
     public partial class FileDescriptorSet : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"file")]
@@ -36,7 +36,7 @@ namespace Google.Protobuf.Reflection
     public partial class FileDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -122,7 +122,7 @@ namespace Google.Protobuf.Reflection
     public partial class DescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -179,7 +179,7 @@ namespace Google.Protobuf.Reflection
         public partial class ExtensionRange : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"start")]
@@ -211,7 +211,7 @@ namespace Google.Protobuf.Reflection
         public partial class ReservedRange : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"start")]
@@ -242,7 +242,7 @@ namespace Google.Protobuf.Reflection
     public partial class ExtensionRangeOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(999, Name = @"uninterpreted_option")]
@@ -269,7 +269,7 @@ namespace Google.Protobuf.Reflection
         public partial class Declaration : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"number")]
@@ -343,7 +343,7 @@ namespace Google.Protobuf.Reflection
     public partial class FieldDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -519,7 +519,7 @@ namespace Google.Protobuf.Reflection
     public partial class OneofDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -543,7 +543,7 @@ namespace Google.Protobuf.Reflection
     public partial class EnumDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -585,7 +585,7 @@ namespace Google.Protobuf.Reflection
         public partial class EnumReservedRange : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"start")]
@@ -616,7 +616,7 @@ namespace Google.Protobuf.Reflection
     public partial class EnumValueDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -650,7 +650,7 @@ namespace Google.Protobuf.Reflection
     public partial class ServiceDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -677,7 +677,7 @@ namespace Google.Protobuf.Reflection
     public partial class MethodDescriptorProto : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -747,7 +747,7 @@ namespace Google.Protobuf.Reflection
     public partial class FileOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"java_package")]
@@ -992,7 +992,7 @@ namespace Google.Protobuf.Reflection
     public partial class MessageOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"message_set_wire_format")]
@@ -1061,7 +1061,7 @@ namespace Google.Protobuf.Reflection
     public partial class FieldOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"ctype")]
@@ -1182,7 +1182,7 @@ namespace Google.Protobuf.Reflection
         public partial class EditionDefault : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(3, Name = @"edition")]
@@ -1214,7 +1214,7 @@ namespace Google.Protobuf.Reflection
         public partial class FeatureSupport : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"edition_introduced")]
@@ -1340,7 +1340,7 @@ namespace Google.Protobuf.Reflection
     public partial class OneofOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"features")]
@@ -1355,7 +1355,7 @@ namespace Google.Protobuf.Reflection
     public partial class EnumOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(2, Name = @"allow_alias")]
@@ -1402,7 +1402,7 @@ namespace Google.Protobuf.Reflection
     public partial class EnumValueOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"deprecated")]
@@ -1442,7 +1442,7 @@ namespace Google.Protobuf.Reflection
     public partial class ServiceOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(34, Name = @"features")]
@@ -1468,7 +1468,7 @@ namespace Google.Protobuf.Reflection
     public partial class MethodOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(33, Name = @"deprecated")]
@@ -1516,7 +1516,7 @@ namespace Google.Protobuf.Reflection
     public partial class UninterpretedOption : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(2, Name = @"name")]
@@ -1591,7 +1591,7 @@ namespace Google.Protobuf.Reflection
         public partial class NamePart : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, IsRequired = true)]
@@ -1608,7 +1608,7 @@ namespace Google.Protobuf.Reflection
     public partial class FeatureSet : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1)]
@@ -1703,7 +1703,7 @@ namespace Google.Protobuf.Reflection
         public partial class VisibilityFeature : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoContract()]
@@ -1810,7 +1810,7 @@ namespace Google.Protobuf.Reflection
     public partial class FeatureSetDefaults : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"defaults")]
@@ -1842,7 +1842,7 @@ namespace Google.Protobuf.Reflection
         public partial class FeatureSetEditionDefault : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(3, Name = @"edition")]
@@ -1870,7 +1870,7 @@ namespace Google.Protobuf.Reflection
     public partial class SourceCodeInfo : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"location")]
@@ -1880,7 +1880,7 @@ namespace Google.Protobuf.Reflection
         public partial class Location : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"path", IsPacked = true)]
@@ -1924,7 +1924,7 @@ namespace Google.Protobuf.Reflection
     public partial class GeneratedCodeInfo : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"annotation")]
@@ -1934,7 +1934,7 @@ namespace Google.Protobuf.Reflection
         public partial class Annotation : global::ProtoBuf.IExtensible
         {
             private global::ProtoBuf.IExtension? __pbn__extensionData;
-            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                 => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
             [global::ProtoBuf.ProtoMember(1, Name = @"path", IsPacked = true)]

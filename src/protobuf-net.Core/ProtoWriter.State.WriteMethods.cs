@@ -16,7 +16,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a string to the stream
             /// </summary>
-            public void WriteString(int fieldNumber, string value, StringMap map = null)
+            public void WriteString(int fieldNumber, string value, StringMap? map = null)
             {
                 if (value is not null)
                 {
@@ -26,7 +26,7 @@ namespace ProtoBuf
             }
 
 #pragma warning disable IDE0060 // map isn't implemented yet, but we definitely want it
-            private void WriteStringWithLengthPrefix(string value, StringMap map)
+            private void WriteStringWithLengthPrefix(string value, StringMap? map)
 #pragma warning restore IDE0060
             {
                 var writer = _writer;
@@ -46,7 +46,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a string to the stream; supported wire-types: String
             /// </summary>
-            public void WriteString(string value, StringMap map = null)
+            public void WriteString(string value, StringMap? map = null)
             {
                 switch (_writer.WireType)
                 {
@@ -339,27 +339,29 @@ namespace ProtoBuf
             /// Writes a sub-item to the writer
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public void WriteMessage<T>(SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteMessage<T>(SerializerFeatures features, T value, ISerializer<T>? serializer = null)
                 => _writer.WriteMessage<T>(ref this, value, serializer, PrefixStyle.Base128, features.ApplyRecursionCheck());
 
             /// <summary>
             /// Writes a sub-item to the writer
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public void WriteMessage<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteMessage<T>(int fieldNumber, SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 Debug.Assert(!features.HasAny(SerializerFeatures.OptionWrappedValue), "wrapped value handling has not been processed correctly");
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
                     WriteFieldHeader(fieldNumber, features.IsGroup() ? WireType.StartGroup : WireType.String);
+#pragma warning disable CS8604 // the null test above is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                     _writer.WriteMessage<T>(ref this, value, serializer, PrefixStyle.Base128, features.ApplyRecursionCheck());
+#pragma warning restore CS8604
                 }
             }
 
             /// <summary>
             /// Writes a sub-item to the writer
             /// </summary>
-            public void WriteGroup<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteGroup<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T>? serializer = null)
             {
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
@@ -371,7 +373,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a value or sub-item to the writer
             /// </summary>
-            public void WriteAny<T>(int fieldNumber, T value, ISerializer<T> serializer = null)
+            public void WriteAny<T>(int fieldNumber, T value, ISerializer<T>? serializer = null)
             {
                 serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 WriteAny<T>(fieldNumber, serializer.Features, value, serializer);
@@ -404,7 +406,7 @@ namespace ProtoBuf
             /// <summary>
             /// Write a value or sub-item with an additional level of message wrapping, that can be used to express <c>null</c> values of arbitrary types (as field 1)
             /// </summary>
-            public void WriteWrapped<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteWrapped<T>(int fieldNumber, SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 features.InheritFrom(serializer.Features);
@@ -418,6 +420,7 @@ namespace ProtoBuf
                 }
                 WriteFieldHeader(fieldNumber, wrapperFormat);
 
+#pragma warning disable CS8604 // isNull excludes null below; the compiler cannot correlate it with TypeHelper<T>
                 if (!isNull && (fieldPresence || TypeHelper<T>.ValueChecker.HasNonTrivialValue(value)))
                 {   // only write the field if it has a meaningful value (note: we already remove the relevant wrap options,
                     // so: not recursive); if we're using field-presence, we write any non-null value; otherwise,
@@ -425,6 +428,7 @@ namespace ProtoBuf
 
                     Debug.Assert(!features.HasAny(SerializerFeatures.OptionWrappedValue), "should not be wrapped");
                     GetWriter().WriteWrappedItem<T>(ref this, features, value, serializer);
+#pragma warning restore CS8604
                 }
                 else
                 {
@@ -435,7 +439,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a value or sub-item to the writer
             /// </summary>
-            public void WriteAny<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteAny<T>(int fieldNumber, SerializerFeatures features, T? value, ISerializer<T>? serializer = null)
             {
                 serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 features.InheritFrom(serializer.Features);
@@ -447,6 +451,7 @@ namespace ProtoBuf
                 }
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
+#pragma warning disable CS8604 // the null test above is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                     switch (features.GetCategory())
                     {
                         case SerializerFeatures.CategoryRepeated:
@@ -466,13 +471,14 @@ namespace ProtoBuf
                             features.ThrowInvalidCategory();
                             break;
                     }
+#pragma warning restore CS8604
                 }
             }
 
             /// <summary>
             /// Writes a sub-type to the input writer
             /// </summary>
-            public void WriteSubType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISubTypeSerializer<T> serializer = null) where T : class
+            public void WriteSubType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISubTypeSerializer<T>? serializer = null) where T : class
             {
                 _writer.WriteSubType<T>(ref this, value, serializer ?? TypeModel.GetSubTypeSerializer<T>(Model));
             }
@@ -480,7 +486,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a sub-type to the input writer
             /// </summary>
-            public void WriteSubType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(int fieldNumber, T value, ISubTypeSerializer<T> serializer = null) where T : class
+            public void WriteSubType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(int fieldNumber, T value, ISubTypeSerializer<T>? serializer = null) where T : class
             {
                 WriteFieldHeader(fieldNumber, WireType.String);
                 _writer.WriteSubType<T>(ref this, value, serializer ?? TypeModel.GetSubTypeSerializer<T>(Model));
@@ -491,10 +497,10 @@ namespace ProtoBuf
             /// </summary>
             // the annotation belongs on the generic parameter, not on 'value': applied to a parameter
             // whose type is neither Type nor string it does nothing at all, and reports IL2098
-            public void WriteBaseType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISubTypeSerializer<T> serializer = null) where T : class
+            public void WriteBaseType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISubTypeSerializer<T>? serializer = null) where T : class
                 => (serializer ?? TypeModel.GetSubTypeSerializer<T>(Model)).WriteSubType(ref this, value);
 
-            internal readonly TypeModel Model => _writer?.Model;
+            internal readonly TypeModel? Model => _writer?.Model;
 
             /// <summary>
             /// Gets the serializer associated with a specific type
@@ -574,7 +580,7 @@ namespace ProtoBuf
             /// Writes a binary chunk to the stream; supported wire-types: String
             /// </summary>
             [MethodImpl(HotPath)]
-            public void WriteBytes<TStorage>(TStorage value, IMemoryConverter<TStorage, byte> converter = null)
+            public void WriteBytes<TStorage>(TStorage value, IMemoryConverter<TStorage, byte>? converter = null)
                 => WriteBytes((ReadOnlyMemory<byte>)(
                     converter ?? DefaultMemoryConverter<byte>.GetFor<TStorage>(Model)
                     ).GetMemory(value));
@@ -628,7 +634,7 @@ namespace ProtoBuf
             /// object is determined to be a scalar, it is written as though it were
             /// part of a message with field-number 1
             /// </summary>
-            public long SerializeRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISerializer<T> serializer = null)
+            public long SerializeRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T? value, ISerializer<T>? serializer = null)
             {
                 try
                 {
@@ -656,7 +662,7 @@ namespace ProtoBuf
                 }
             }
 
-            internal void WriteAsRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISerializer<T> serializer)
+            internal void WriteAsRoot<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T? value, ISerializer<T> serializer)
             {
                 var features = serializer.Features;
                 var category = features.GetCategory();
@@ -672,6 +678,7 @@ namespace ProtoBuf
                 }
                 else
                 {
+#pragma warning disable CS8604 // the null test above is what excludes null here; the compiler cannot correlate it with TypeHelper<T>
                     switch (category)
                     {
                         case SerializerFeatures.CategoryScalar:
@@ -690,6 +697,7 @@ namespace ProtoBuf
                             features.ThrowInvalidCategory();
                             break;
                     }
+#pragma warning restore CS8604
                 }
             }
 
@@ -828,7 +836,7 @@ namespace ProtoBuf
             /// <param name="instance">The instance to write.</param>
             /// <returns>A token representing the state of the stream; this token is given to EndSubItem.</returns>
             [Obsolete(PreferWriteMessage, false)]
-            public SubItemToken StartSubItem(object instance) => StartSubItem(instance, PrefixStyle.Base128);
+            public SubItemToken StartSubItem(object? instance) => StartSubItem(instance, PrefixStyle.Base128);
 
             /// <summary>
             /// Releases any resources associated with this instance
@@ -841,7 +849,7 @@ namespace ProtoBuf
             }
 
             [Obsolete(PreferWriteMessage, false)]
-            internal SubItemToken StartSubItem(object instance, PrefixStyle style)
+            internal SubItemToken StartSubItem(object? instance, PrefixStyle style)
             {
                 _writer.PreSubItem(ref this, instance);
                 switch (WireType)
@@ -913,7 +921,7 @@ namespace ProtoBuf
             /// </summary>
             public void AppendExtensionData(IExtensible instance)
             {
-                if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
+                ThrowHelper.ThrowIfNull(instance, nameof(instance));
                 // we expect the writer to be raw here; the extension data will have the
                 // header detail, so we'll copy it implicitly
                 if (WireType != WireType.None) ThrowInvalidSerializationOperation();
@@ -921,7 +929,7 @@ namespace ProtoBuf
                 AppendExtensionDataImpl(instance.GetExtensionObject(false));
             }
 
-            private void AppendExtensionDataImpl(IExtension extn)
+            private void AppendExtensionDataImpl(IExtension? extn)
             {
                 if (extn is object)
                 {
@@ -948,7 +956,7 @@ namespace ProtoBuf
             /// </summary>
             public void AppendExtensionData(ITypedExtensible instance, Type type)
             {
-                if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
+                ThrowHelper.ThrowIfNull(instance, nameof(instance));
                 // we expect the writer to be raw here; the extension data will have the
                 // header detail, so we'll copy it implicitly
                 if (WireType != WireType.None) ThrowInvalidSerializationOperation();

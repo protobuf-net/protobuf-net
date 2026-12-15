@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using ProtoBuf.Meta;
 using ProtoBuf.Serializers;
 using System;
@@ -71,8 +71,10 @@ namespace ProtoBuf.Internal
         static T CreateDefault<T>(ISerializationContext context, ISerializer<T> serializer, SerializerFeatures features)
         {
             if (features.HasAny(SerializerFeatures.OptionWrappedValue))
-            {   // no field? treat as null
+            {   // no field? treat as null - the value null-wrapping expresses, as in ReadWrapped
+                #pragma warning disable CS8603 // possible null reference return
                 return default;
+                #pragma warning restore CS8603
             }
             if (serializer is not null && serializer.Features.GetCategory() == SerializerFeatures.CategoryMessage)
             {

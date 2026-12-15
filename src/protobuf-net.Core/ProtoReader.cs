@@ -107,7 +107,7 @@ namespace ProtoBuf
         /// <summary>
         /// Additional information about this deserialization operation.
         /// </summary>
-        public object UserState => _snapshot.UserState;
+        public object? UserState => _snapshot.UserState;
 
         /// <summary>
         /// Additional information about this deserialization operation.
@@ -229,7 +229,7 @@ namespace ProtoBuf
         /// parsing the message in accordance with the model associated with the reader
         /// </summary>
         [MethodImpl(HotPath)]
-        public static object ReadObject(object value, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type type, ProtoReader reader)
+        public static object? ReadObject(object? value, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type type, ProtoReader reader)
             { var s__ = reader.Liquify(); try { return s__.ReadObject(value, type); } finally { reader.Resolidify(ref s__); } }
 
         /// <summary>
@@ -267,7 +267,7 @@ namespace ProtoBuf
         /// <summary>
         /// Get the TypeModel associated with this reader
         /// </summary>
-        public TypeModel Model
+        public TypeModel? Model
         {
             get => _snapshot.Model;
         }
@@ -321,7 +321,7 @@ namespace ProtoBuf
         /// Reads a byte-sequence from the stream, appending them to an existing byte-sequence (which can be null); supported wire-types: String
         /// </summary>
         [MethodImpl(HotPath)]
-        public static byte[] AppendBytes(byte[] value, ProtoReader reader)
+        public static byte[] AppendBytes(byte[]? value, ProtoReader reader)
             { var s__ = reader.Liquify(); try { return s__.AppendBytes(value); } finally { reader.Resolidify(ref s__); } }
 
         //static byte[] ReadBytes(Stream stream, int length)
@@ -390,7 +390,7 @@ namespace ProtoBuf
         public static void DirectReadBytes(Stream source, byte[] buffer, int offset, int count)
         {
             int read;
-            if (source is null) ThrowHelper.ThrowArgumentNullException(nameof(source));
+            ThrowHelper.ThrowIfNull(source, nameof(source));
             while (count > 0 && (read = source.Read(buffer, offset, count)) > 0)
             {
                 count -= read;
@@ -547,7 +547,7 @@ namespace ProtoBuf
             return default;
         }
 
-        internal static void Seek(Stream source, long count, byte[] buffer)
+        internal static void Seek(Stream source, long count, byte[]? buffer)
         {
             if (source.CanSeek)
             {
@@ -602,7 +602,7 @@ namespace ProtoBuf
         /// </summary>
         public static bool HasSubValue(ProtoBuf.WireType wireType, ProtoReader source)
         {
-            if (source is null) ThrowHelper.ThrowArgumentNullException(nameof(source));
+            ThrowHelper.ThrowIfNull(source, nameof(source));
             var s__ = source.Liquify();
             try
             {
@@ -614,7 +614,7 @@ namespace ProtoBuf
             }
         }
 
-        internal Type DeserializeType(string value)
+        internal Type? DeserializeType(string value)
         {
             return TypeModel.DeserializeType(Model, value);
         }
@@ -643,7 +643,7 @@ namespace ProtoBuf
         /// </summary>
         public static void NoteObject(object value, ProtoReader reader)
         {
-            if (reader is null) ThrowHelper.ThrowArgumentNullException(nameof(reader));
+            ThrowHelper.ThrowIfNull(reader, nameof(reader));
             if (reader.trapCount != 0)
             {
                 reader.netCache.RegisterTrappedObject(value);
@@ -669,18 +669,21 @@ namespace ProtoBuf
         /// <summary>
         /// Reads a Type from the stream, using the model's DynamicTypeFormatting if appropriate; supported wire-types: String
         /// </summary>
-        public Type ReadType() { var s__ = Liquify(); try { return s__.ReadType(); } finally { Resolidify(ref s__); } }
+        public Type? ReadType() { var s__ = Liquify(); try { return s__.ReadType(); } finally { Resolidify(ref s__); } }
 
         /// <summary>
         /// Merge two objects using the details from the current reader; this is used to change the type
         /// of objects when an inheritance relationship is discovered later than usual during deserilazation.
         /// </summary>
-        public static object Merge(ProtoReader parent, object from, object to)
+        public static object? Merge(ProtoReader parent, object from, object to)
         {
-            if (parent is null) ThrowHelper.ThrowArgumentNullException(nameof(parent));
-            TypeModel model = parent.Model;
+            ThrowHelper.ThrowIfNull(parent, nameof(parent));
             var userState = parent.UserState;
-            if (model is null) ThrowHelper.ThrowInvalidOperationException("Types cannot be merged unless a type-model has been specified");
+            if (parent.Model is not { } model)
+            {
+                ThrowHelper.ThrowInvalidOperationException("Types cannot be merged unless a type-model has been specified");
+                return null;
+            }
             using var ms = new MemoryStream();
             var writeState = ProtoWriter.State.Create(ms, model, userState);
             try
@@ -710,10 +713,10 @@ namespace ProtoBuf
         // internal, exactly as the pre-swap shape: the public museum overload takes
         // SerializationContext (see ProtoReader.Stream.cs), so adding a public object-taking
         // sibling would make historical call sites ambiguous
-        internal static ProtoReader Create(Stream source, TypeModel model, object userState, long length)
+        internal static ProtoReader Create(Stream source, TypeModel? model, object? userState, long length)
             => new SnapshotProtoReader(State.Create(source, model, userState, length).Snapshot());
 
-        internal static ProtoReader Create(ReadOnlyMemory<byte> source, TypeModel model, object userState = null)
+        internal static ProtoReader Create(ReadOnlyMemory<byte> source, TypeModel? model, object? userState = null)
             => new SnapshotProtoReader(State.Create(source, model, userState).Snapshot());
     }
 }

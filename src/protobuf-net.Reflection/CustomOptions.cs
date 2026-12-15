@@ -22,7 +22,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenFileOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"namespace")]
@@ -56,7 +56,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenMessageOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -83,7 +83,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenFieldOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -105,7 +105,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenEnumOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -125,7 +125,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenEnumValueOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -138,7 +138,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenServiceOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -154,7 +154,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenMethodOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]
@@ -167,7 +167,7 @@ namespace ProtoBuf.Reflection
     public partial class ProtogenOneofOptions : global::ProtoBuf.IExtensible
     {
         private global::ProtoBuf.IExtension? __pbn__extensionData;
-        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
             => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
         [global::ProtoBuf.ProtoMember(1, Name = @"name")]

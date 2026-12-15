@@ -36,6 +36,25 @@ namespace ProtoBuf.Issues
             Assert.Equal(typeof(Uri).AssemblyQualifiedName, clone.SomeType);
         }
 
+        // a generic parameter has no assembly-qualified name, so there is nothing to write that could be
+        // resolved on the way back in; this used to write "" silently, and throw ArgumentNullException
+        // when measured
+        [Fact]
+        public void GenericParameterCannotBeSerialized()
+        {
+            var obj = new ModelWithTypeMember { Id = 123, SomeType = typeof(List<>).GetGenericArguments()[0] };
+            var ex = Assert.Throws<InvalidOperationException>(() => Serializer.Serialize(new System.IO.MemoryStream(), obj));
+            Assert.Contains("no assembly-qualified name", ex.Message);
+        }
+
+        [Fact]
+        public void GenericParameterCannotBeMeasured()
+        {
+            var obj = new ModelWithTypeMember { Id = 123, SomeType = typeof(List<>).GetGenericArguments()[0] };
+            var ex = Assert.Throws<InvalidOperationException>(() => Serializer.Measure(obj).Dispose());
+            Assert.Contains("no assembly-qualified name", ex.Message);
+        }
+
         [Fact]
         public void TypeGeneratesProto()
         {

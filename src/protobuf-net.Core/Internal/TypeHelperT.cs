@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using ProtoBuf.Meta;
 using ProtoBuf.Serializers;
 using System;
@@ -10,7 +10,7 @@ namespace ProtoBuf.Internal
 {
     internal static class TypeHelper
     {
-        internal static string NormalizeName(this Type type)
+        internal static string NormalizeName(this Type? type)
         {
             return type?.ToString() ?? "(null)";
             //if (type is null) return null;
@@ -89,9 +89,14 @@ namespace ProtoBuf.Internal
         }
 
         [Obsolete("Prefer list provider")]
-        internal static bool ResolveUniqueEnumerableT(Type type, out Type t)
+        /// <remarks>
+        /// The out parameter is set only when this returns true, which is what
+        /// <c>[NotNullWhen(true)]</c> says - without it every caller has to re-test a value the
+        /// method's own contract already decided.
+        /// </remarks>
+        internal static bool ResolveUniqueEnumerableT(Type type, [NotNullWhen(true)] out Type? t)
         {
-            static bool IsEnumerableT(Type type, out Type t)
+            static bool IsEnumerableT(Type type, [NotNullWhen(true)] out Type? t)
             {
                 if (type.IsInterface && type.IsGenericType
                     && type.GetGenericTypeDefinition() == typeof(IEnumerable<>))
@@ -125,8 +130,8 @@ namespace ProtoBuf.Internal
 
             if (type.IsArray)
             {
-                t = type.GetElementType();
-                return type == t.MakeArrayType(); // rules out multi-dimensional etc
+                t = type.GetElementType(); // never null for an array; the test lets the compiler see it
+                return t is not null && type == t.MakeArrayType(); // rules out multi-dimensional etc
             }
 
             bool haveMatch = false;
@@ -155,14 +160,14 @@ namespace ProtoBuf.Internal
             }
             catch { }
 
-            if (haveMatch) return true;
+            if (haveMatch && t is not null) return true; // haveMatch is only ever set alongside t
 
             // if it isn't a good fit; don't use "map"
             t = null;
             return false;
         }
 
-        internal static object CreateNonTrivialDefault(Type type)
+        internal static object? CreateNonTrivialDefault(Type type)
         {
             if (type.IsValueType) return Activator.CreateInstance(Nullable.GetUnderlyingType(type) ?? type);
             if (type == typeof(string)) return "";
@@ -219,8 +224,9 @@ namespace ProtoBuf.Internal
     /// </remarks>
     internal static class TypeHelperWrappedDefault<T>
     {
-        public static readonly T NonTrivialDefault
-            = TypeHelper<T>.Default ?? (T)TypeHelper.CreateNonTrivialDefault(typeof(T));
+        // null for any reference type other than string and byte[] - see CreateNonTrivialDefault
+        public static readonly T? NonTrivialDefault
+            = TypeHelper<T>.Default ?? (T?)TypeHelper.CreateNonTrivialDefault(typeof(T));
     }
 
     // gap B48: do NOT annotate this class's T. It was tried with the narrowest useful demand
@@ -248,13 +254,13 @@ namespace ProtoBuf.Internal
 
         public static readonly bool CanBePacked = !IsReferenceType && TypeHelper.CanBePacked(typeof(T));
 
-        public static readonly T Default = typeof(T) == typeof(string) ? (T)(object)"" : default;
+        public static readonly T? Default = typeof(T) == typeof(string) ? (T)(object)"" : default;
 
         // NonTrivialDefault and Factory moved to TypeHelperConstruct<T> - see the note there.
 
         // make sure we don't cast null value-types to NREs
         [MethodImpl(ProtoReader.HotPath)]
-        public static T FromObject(object value) => value is null ? default : (T)value;
+        public static T? FromObject(object? value) => value is null ? default : (T)value;
 
 
     }
@@ -262,7 +268,7 @@ namespace ProtoBuf.Internal
     internal interface IValueChecker<in T>
     {
         bool HasNonTrivialValue(T value);
-        bool IsNull(T value);
+        bool IsNull(T? value);
     }
     internal sealed class ReferenceValueChecker : IValueChecker<object>
     {
@@ -276,7 +282,7 @@ namespace ProtoBuf.Internal
         /// <summary>
         /// Indicates whether a value is null
         /// </summary>
-        bool IValueChecker<object>.IsNull(object value) => value is null;
+        bool IValueChecker<object>.IsNull(object? value) => value is null;
     }
     /// <summary>
     /// The checker for a non-nullable value type, where both answers are constants.
@@ -290,7 +296,7 @@ namespace ProtoBuf.Internal
         private NonNullValueChecker() { }
         public static readonly NonNullValueChecker<T> Instance = new NonNullValueChecker<T>();
         bool IValueChecker<T>.HasNonTrivialValue(T value) => true;
-        bool IValueChecker<T>.IsNull(T value) => false;
+        bool IValueChecker<T>.IsNull(T? value) => false;
     }
 
     /// <summary>
@@ -308,6 +314,6 @@ namespace ProtoBuf.Internal
         private NullableValueChecker() { }
         public static readonly NullableValueChecker<T> Instance = new NullableValueChecker<T>();
         bool IValueChecker<T>.HasNonTrivialValue(T value) => value is not null;
-        bool IValueChecker<T>.IsNull(T value) => value is null;
+        bool IValueChecker<T>.IsNull(T? value) => value is null;
     }
 }

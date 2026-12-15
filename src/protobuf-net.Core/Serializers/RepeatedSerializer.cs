@@ -20,10 +20,17 @@ namespace ProtoBuf.Serializers
         /// <summary>Create a serializer that indicates that a scenario is not supported</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         [Obsolete("Since this isn't supported, you probably shouldn't be doing it...", false)]
+        // the null-return below is unreachable: the helper above always throws. It is written as a
+        // void helper + explicit return DELIBERATELY - see the note in TypeModel.cs on gap B48: that
+        // shape terminates in IL, which is what lets ILC drop the rest of the method, and
+        // [DoesNotReturn] does NOT (it is flow analysis only, and measured 12 warnings / 3.89MB
+        // against 8 / 3.84MB). So the annotation is asserted here rather than changed.
         public static RepeatedSerializer<TCollection, T> CreateNestedDataNotSupported<TCollection, T>()
         {
             ThrowHelper.ThrowNestedDataNotSupported(typeof(TCollection));
+            #pragma warning disable CS8603 // possible null reference return
             return default;
+            #pragma warning restore CS8603
         }
 
         /// <summary>Create a serializer that indicates that a scenario is not supported</summary>
@@ -32,7 +39,9 @@ namespace ProtoBuf.Serializers
         public static RepeatedSerializer<TCollection, T> CreateNotSupported<TCollection, T>()
         {
             ThrowHelper.ThrowNotSupportedException($"Repeated data of type {typeof(TCollection)} is not supported");
+            #pragma warning disable CS8603 // possible null reference return
             return default;
+            #pragma warning restore CS8603
         }
 
         /// <summary>Create a serializer that operates on lists</summary>
@@ -98,9 +107,19 @@ namespace ProtoBuf.Serializers
 
         /// <summary>Reverses a range of values</summary>
         [MethodImpl(ProtoReader.HotPath)] // note: not "in" because ArraySegment<T> isn't "readonly" on all TFMs
+        // Array is null only for default(ArraySegment); every segment here wraps a ReadBuffer's array
+        #pragma warning disable CS8604 // possible null reference argument
         internal static void ReverseInPlace<T>(this ref ArraySegment<T> values) => Array.Reverse(values.Array, values.Offset, values.Count);
+        #pragma warning restore CS8604
         [MethodImpl(ProtoReader.HotPath)]
-        internal static ref T Singleton<T>(this ref ArraySegment<T> values) => ref values.Array[values.Offset];
+        /// <remarks>
+        /// <c>ref T</c>, not <c>ref T?</c>: the storage is a <c>T[]</c>, so that is what the ref
+        /// aliases - and protobuf-net rejects null elements inside a collection outright
+        /// (<c>ThrowNullRepeatedContents</c>), so a null element is not a state this can be in.
+        /// The `!` is on Array, which ArraySegment declares nullable and which every caller here
+        /// has already sized.
+        /// </remarks>
+        internal static ref T Singleton<T>(this ref ArraySegment<T> values) => ref values.Array![values.Offset];
     }
 
 
@@ -122,18 +141,20 @@ namespace ProtoBuf.Serializers
 
         void IRepeatedSerializer<TCollection>.WriteRepeated(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values) => WriteRepeated(ref state, fieldNumber, features, values, default);
 
-        TCollection IRepeatedSerializer<TCollection>.ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection values) => ReadRepeated(ref state, features, values, default);
+        TCollection IRepeatedSerializer<TCollection>.ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection? values) => ReadRepeated(ref state, features, values, default);
 
-        TCollection ISerializer<TCollection>.Read(ref ProtoReader.State state, TCollection value)
+        TCollection ISerializer<TCollection>.Read(ref ProtoReader.State state, TCollection? value)
         {
             ThrowHelper.ThrowInvalidOperationException("Should have used " + nameof(IRepeatedSerializer<TCollection>.ReadRepeated));
+            #pragma warning disable CS8603 // possible null reference return
             return default;
+            #pragma warning restore CS8603
         }
 
         void ISerializer<TCollection>.Write(ref ProtoWriter.State state, TCollection value)
             => ThrowHelper.ThrowInvalidOperationException("Should have used " + nameof(IRepeatedSerializer<TCollection>.WriteRepeated));
 
-        private void WriteNullWrapped(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer)
+        private void WriteNullWrapped(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values, ISerializer<TItem>? serializer)
         {
             Debug.Assert(features.IsRepeated(), "repeated feature expected");
             Debug.Assert(features.HasAny(SerializerFeatures.OptionWrappedCollection), "wrapped collection handling expected");
@@ -150,7 +171,7 @@ namespace ProtoBuf.Serializers
         /// <summary>
         /// Serialize a sequence of values to the supplied writer
         /// </summary>
-        public void WriteRepeated(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer = null)
+        public void WriteRepeated(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures features, TCollection values, ISerializer<TItem>? serializer = null)
         {
             if (features.HasAny(SerializerFeatures.OptionWrappedCollection))
             {
@@ -326,7 +347,7 @@ namespace ProtoBuf.Serializers
             }
         }
 
-        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer)
+        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection? values, ISerializer<TItem>? serializer)
         {
             features &= ~(SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup);
             int fieldNumber;
@@ -349,13 +370,17 @@ namespace ProtoBuf.Serializers
             {
                 values = Initialize(values, state.Context);
             }
+            // either branch above assigned a collection (the read, or Initialize), but the compiler
+            // cannot tie that to needInit for an unconstrained TCollection
+            #pragma warning disable CS8603 // possible null reference return
             return values;
+            #pragma warning restore CS8603
         }
 
         /// <summary>
         /// Deserializes a sequence of values from the supplied reader
         /// </summary>
-        public TCollection ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer = null)
+        public TCollection ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection? values, ISerializer<TItem>? serializer = null)
         {
             if (features.HasAny(SerializerFeatures.OptionWrappedCollection))
             {
@@ -381,7 +406,11 @@ namespace ProtoBuf.Serializers
 
 
         /// <summary>Ensure that the collection is not nil, if required</summary>
-        protected virtual TCollection Initialize(TCollection values, ISerializationContext context) => values;
+        // the base does nothing, so a null seed comes back null; every concrete serializer here overrides
+        // this to create the collection, and a subclass that does not is choosing to receive null
+        #pragma warning disable CS8603 // possible null reference return
+        protected virtual TCollection Initialize(TCollection? values, ISerializationContext context) => values;
+        #pragma warning restore CS8603
 
         /// <summary>Remove any existing contents from the collection</summary>
         protected abstract TCollection Clear(TCollection values, ISerializationContext context);
@@ -394,7 +423,7 @@ namespace ProtoBuf.Serializers
     sealed class StackSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
         where TCollection : Stack<T>
     {
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             => values ?? TypeModel.ActivatorCreate<TCollection>();
         protected override TCollection Clear(TCollection values, ISerializationContext context)
         {
@@ -432,13 +461,13 @@ namespace ProtoBuf.Serializers
 
     sealed class ListSerializer<T> : ListSerializer<List<T>, T>
     {
-        protected override List<T> Initialize(List<T> values, ISerializationContext context)
+        protected override List<T> Initialize(List<T>? values, ISerializationContext context)
             => values ?? new List<T>();
     }
     class ListSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TList, T> : RepeatedSerializer<TList, T>
         where TList : List<T>
     {
-        protected override TList Initialize(TList values, ISerializationContext context)
+        protected override TList Initialize(TList? values, ISerializationContext context)
             // note: don't call TypeModel.CreateInstance: *we are the factory*
             => values ?? TypeModel.ActivatorCreate<TList>();
 
@@ -476,7 +505,7 @@ namespace ProtoBuf.Serializers
         where TCollection : class, IEnumerable<T>
         where TCreate : TCollection
     {
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             // note: don't call TypeModel.CreateInstance: *we are the factory*
             => values ?? (typeof(TCreate).IsInterface ? (TCollection)(object)new List<T>() : TypeModel.ActivatorCreate<TCreate>());
 
@@ -564,7 +593,7 @@ namespace ProtoBuf.Serializers
 
     sealed class VectorSerializer<T> : RepeatedSerializer<T[], T>
     {
-        protected override T[] Initialize(T[] values, ISerializationContext context)
+        protected override T[] Initialize(T[]? values, ISerializationContext context)
             => values ?? Array.Empty<T>();
         protected override T[] Clear(T[] values, ISerializationContext context)
             => Array.Empty<T>();
@@ -572,7 +601,10 @@ namespace ProtoBuf.Serializers
         {
             var arr = new T[values.Length + newValues.Count];
             Array.Copy(values, 0, arr, 0, values.Length);
+            // Array is null only for default(ArraySegment); every segment here wraps a ReadBuffer's array
+            #pragma warning disable CS8604 // possible null reference argument
             Array.Copy(newValues.Array, newValues.Offset, arr, values.Length, newValues.Count);
+            #pragma warning restore CS8604
             return arr;
         }
         protected override int TryGetCount(T[] values) => values is null ? 0 : values.Length;
@@ -608,7 +640,7 @@ namespace ProtoBuf.Serializers
             }
             public readonly T Current => _array[_index];
 
-            readonly object IEnumerator.Current => _array[_index];
+            readonly object? IEnumerator.Current => _array[_index];
             public bool MoveNext() => ++_index < _array.Length;
             public readonly void Dispose() { }
         }
@@ -617,7 +649,7 @@ namespace ProtoBuf.Serializers
     sealed class QueueSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
         where TCollection : Queue<T>
     {
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             => values ?? TypeModel.ActivatorCreate<TCollection>();
         protected override TCollection Clear(TCollection values, ISerializationContext context)
         {
@@ -654,7 +686,7 @@ namespace ProtoBuf.Serializers
     sealed class SetSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
         where TCollection : ISet<T>
     {
-        protected override TCollection Initialize(TCollection values, ISerializationContext context) =>
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context) =>
             values ?? (typeof(TCollection).IsInterface ? (TCollection)(object)new HashSet<T>() : TypeModel.ActivatorCreate<TCollection>());
 
         protected override TCollection Clear(TCollection values, ISerializationContext context)
@@ -693,7 +725,7 @@ namespace ProtoBuf.Serializers
 #if NET6_0_OR_GREATER
     sealed class ReadOnlySetSerializer<T> : RepeatedSerializer<IReadOnlySet<T>, T>
     {
-        protected override IReadOnlySet<T> Initialize(IReadOnlySet<T> values, ISerializationContext context) => values ?? new HashSet<T>();
+        protected override IReadOnlySet<T> Initialize(IReadOnlySet<T>? values, ISerializationContext context) => values ?? new HashSet<T>();
 
         protected override IReadOnlySet<T> Clear(IReadOnlySet<T> values, ISerializationContext context)
         {

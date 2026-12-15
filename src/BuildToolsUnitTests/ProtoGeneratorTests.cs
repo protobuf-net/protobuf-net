@@ -178,6 +178,36 @@ message Bar {}", new[] { ("IncludeInOutput", "") }
             Assert.Contains("global::ProtoBuf.IExtensible", code);
         }
 
+        /// <summary>
+        /// The generated output is <c>#nullable enable</c>, so it has to agree with Core's annotations
+        /// as well as compile against them. <c>IExtensible.GetExtensionObject</c> returns the extension
+        /// field, which is null until an unknown field arrives; when Core declared the static it
+        /// forwards to as <c>IExtension?</c> and the emitted method still said <c>IExtension</c>, every
+        /// extensible message reported CS8603 in the consumer's build - and nothing here compiled the
+        /// output with warnings visible, so it was found by counting BuildTools' own warnings.
+        /// </summary>
+        [Fact]
+        public async Task ExtensibleOutputHasNoNullableWarnings()
+        {
+            // the generator annotates only for a project that has nullable on, as a consumer would
+            static Project Nullable(Project p) => p.WithCompilationOptions(
+                ((Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions)p.CompilationOptions!)
+                    .WithNullableContextOptions(NullableContextOptions.Enable));
+            (var result, var diagnostics) = await GenerateAsync(Text("test.proto",
+                @"syntax = ""proto2""; message Foo { optional string name = 1; extensions 100 to 200; }"),
+                projectModifier: Nullable);
+            Assert.Empty(diagnostics);
+            var tree = Assert.Single(result.GeneratedTrees);
+            Assert.Contains("#nullable enable", tree.ToString());
+            Assert.Contains("global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject", tree.ToString());
+
+            (_, var compilation) = await ObtainProjectAndCompilationAsync(Nullable);
+            var nullable = compilation.AddSyntaxTrees(tree).GetDiagnostics()
+                .Where(d => d.Id.StartsWith("CS86", StringComparison.Ordinal) || d.Severity == DiagnosticSeverity.Error)
+                .Select(d => $"{d.Id}: {d.GetMessage()}"); // as strings, so a failure names each one
+            Assert.Empty(nullable);
+        }
+
         [Fact]
         public async Task CanOptOutOfUnknownFieldPreservation()
         {

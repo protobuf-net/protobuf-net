@@ -20,7 +20,7 @@ namespace ProtoBuf
         /// if the extension object does not exist or is not available.</returns>
         /// <remarks>The <c>createIfMissing</c> argument is false during serialization,
         /// and true during deserialization upon encountering unexpected fields.</remarks>
-        IExtension GetExtensionObject(bool createIfMissing);
+        IExtension? GetExtensionObject(bool createIfMissing);
     }
 
     /// <summary>
@@ -41,6 +41,6 @@ namespace ProtoBuf
         /// if the extension object does not exist or is not available.</returns>
         /// <remarks>The <c>createIfMissing</c> argument is false during serialization,
         /// and true during deserialization upon encountering unexpected fields.</remarks>
-        IExtension GetExtensionObject(Type type, bool createIfMissing);
+        IExtension? GetExtensionObject(Type type, bool createIfMissing);
     }
 }

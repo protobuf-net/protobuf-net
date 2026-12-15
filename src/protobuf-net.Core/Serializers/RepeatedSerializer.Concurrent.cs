@@ -1,4 +1,4 @@
-using ProtoBuf.Internal;
+﻿using ProtoBuf.Internal;
 using ProtoBuf.Meta;
 using System;
 using System.Collections.Concurrent;
@@ -57,7 +57,7 @@ namespace ProtoBuf.Serializers
             return values;
         }
 
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             => values ?? TypeModel.ActivatorCreate<TCollection>(); // we *are* the factory
 
         protected override int TryGetCount(TCollection values) => TryGetCountDefault(values);
@@ -149,7 +149,10 @@ namespace ProtoBuf.Serializers
         protected override TCollection AddRange(TCollection values, ref ArraySegment<T> newValues, ISerializationContext context)
         {
             newValues.ReverseInPlace();
+            // Array is null only for default(ArraySegment); every segment here wraps a ReadBuffer's array
+            #pragma warning disable CS8604 // possible null reference argument
             values.PushRange(newValues.Array, newValues.Offset, newValues.Count);
+            #pragma warning restore CS8604
             return values;
         }
     }

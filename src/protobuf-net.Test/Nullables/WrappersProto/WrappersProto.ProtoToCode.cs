@@ -92,7 +92,7 @@ namespace ProtoBuf.Test.Nullables.WrappersProto
             public partial class WrappedTest : global::ProtoBuf.IExtensible
             {{
                 private global::ProtoBuf.IExtension? __pbn__extensionData;
-                global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+                global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
                     => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
 
                 {protoMemberAttributeValue}

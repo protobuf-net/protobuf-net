@@ -13,11 +13,13 @@ namespace ProtoBuf.Serializers
         /// <summary>Create a map serializer that operates on concurrent dictionaries</summary>
         [MethodImpl(ProtoReader.HotPath)]
         public static MapSerializer<TCollection, TKey, TValue> CreateConcurrentDictionary<TCollection, TKey, TValue>()
+            where TKey : notnull
             where TCollection : ConcurrentDictionary<TKey, TValue>
             => SerializerCache<ConcurrentDictionarySerializer<TCollection, TKey, TValue>>.InstanceField;
     }
 
     sealed class ConcurrentDictionarySerializer<TCollection, TKey, TValue> : MapSerializer<TCollection, TKey, TValue>
+        where TKey : notnull
         where TCollection : ConcurrentDictionary<TKey, TValue>
     {
         protected override TCollection Clear(TCollection values, ISerializationContext context)
@@ -25,7 +27,7 @@ namespace ProtoBuf.Serializers
             values.Clear();
             return values;
         }
-        protected override TCollection Initialize(TCollection values, ISerializationContext context)
+        protected override TCollection Initialize(TCollection? values, ISerializationContext context)
             => values ?? TypeModel.ActivatorCreate<TCollection>(); // we *are* the factory
 
         protected override TCollection AddRange(TCollection values, ref ArraySegment<KeyValuePair<TKey, TValue>> newValues, ISerializationContext context)

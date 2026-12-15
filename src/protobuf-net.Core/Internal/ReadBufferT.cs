@@ -33,11 +33,11 @@ namespace ProtoBuf.Internal
         public T[] ToArray(T[] prepend)
         {
             // nothing to prepend?
-            int oldLen = prepend is null ? 0 : prepend.Length;
-            if (oldLen == 0) return ToArray();
+            if (prepend is null || prepend.Length == 0) return ToArray();
+            int oldLen = prepend.Length;
 
             // nothing to append?
-            if (_count == 0) return prepend ?? Array.Empty<T>();
+            if (_count == 0) return prepend;
 
             var arr = new T[oldLen + _count];
             Array.Copy(prepend, 0, arr, 0, oldLen);
@@ -87,7 +87,7 @@ namespace ProtoBuf.Internal
                 bool clearArray = !typeof(T).IsValueType; // yes, this could still leave refs in the buffer; tough
 #endif
                 ArrayPool<T>.Shared.Return(array, clearArray);
-                array = null;
+                array = null!; // dead until the next rent: the null window the convention describes
             }
         }
 

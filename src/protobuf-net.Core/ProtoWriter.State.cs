@@ -230,9 +230,9 @@ namespace ProtoBuf
             internal int ReadFrom(Stream source)
             {
                 int bytes;
-                if (MemoryMarshal.TryGetArray<byte>(_memory, out var segment))
+                if (MemoryMarshal.TryGetArray<byte>(_memory, out var segment) && segment.Array is { } array)
                 {
-                    bytes = source.Read(segment.Array, segment.Offset + OffsetInCurrent, RemainingInCurrent);
+                    bytes = source.Read(array, segment.Offset + OffsetInCurrent, RemainingInCurrent);
                 }
                 else
                 {
