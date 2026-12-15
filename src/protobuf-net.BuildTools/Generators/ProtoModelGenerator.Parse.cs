@@ -337,8 +337,12 @@ namespace ProtoBuf.BuildTools.Generators
             // a tuple is commonly a closed generic, which they would otherwise reject
             if (declaredSurrogate is null && !HasContractFamily(type))
             {
+                var reported = diagnostics.Count;
                 if (ParseTuple(compilation, type, diagnostics, out reachable, cancellationToken) is { } tuple) return tuple;
                 reachable = new List<INamedTypeSymbol>();
+                // a tuple that was recognised and then refused has already said why; "is not a
+                // tuple" would contradict it
+                if (diagnostics.Count != reported) return null;
                 return Contract(diagnostics, at, name,
                     "it is not marked [ProtoContract], [DataContract] or [XmlType] and is not a tuple, so protobuf-net "
                     + "has no serializer for it either: \"No serializer defined for type\"");
