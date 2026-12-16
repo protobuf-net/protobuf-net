@@ -1378,36 +1378,51 @@ namespace Google.Protobuf.Reflection
                 if (TryResolveFromFile(this, extendee, extension, out field, true, false)) return true;
                 if (TryResolveFromFile(this, extendee, extension, out field, false, false)) return true;
             }
-            if (allowImports)
+            // a file already being searched further up this lookup is part of an import cycle
+            // (public imports that lead back here, or a file that imports itself); searching
+            // it again would recurse until the stack is gone, and cannot find anything new
+            if (allowImports && !_searchingImportsForExtension)
             {
-                foreach (var import in _imports)
+                _searchingImportsForExtension = true;
+                try
                 {
-                    var file = Parent?.GetFile(this, import.Path);
-                    if (file != null)
+                    foreach (var import in _imports)
                     {
-                        if (TryResolveFromFile(file, extendee, extension, out field, true, import.IsPublic))
+                        var file = Parent?.GetFile(this, import.Path);
+                        if (file != null)
                         {
-                            import.Used = true;
-                            return true;
+                            if (TryResolveFromFile(file, extendee, extension, out field, true, import.IsPublic))
+                            {
+                                import.Used = true;
+                                return true;
+                            }
+                        }
+                    }
+                    foreach (var import in _imports)
+                    {
+                        var file = Parent?.GetFile(this, import.Path);
+                        if (file != null)
+                        {
+                            if (TryResolveFromFile(file, extendee, extension, out field, false, import.IsPublic))
+                            {
+                                import.Used = true;
+                                return true;
+                            }
                         }
                     }
                 }
-                foreach (var import in _imports)
+                finally
                 {
-                    var file = Parent?.GetFile(this, import.Path);
-                    if (file != null)
-                    {
-                        if (TryResolveFromFile(file, extendee, extension, out field, false, import.IsPublic))
-                        {
-                            import.Used = true;
-                            return true;
-                        }
-                    }
+                    _searchingImportsForExtension = false;
                 }
             }
             field = null;
             return false;
         }
+
+        // set while this file's imports are being searched for a type or an extension; see the
+        // import loops in TryResolveType and TryResolveExtension
+        private bool _searchingImportsForType, _searchingImportsForExtension;
 
         bool TryResolveFromFile(FileDescriptorProto file, string tn, out IType tp, bool taap)
         {
@@ -1498,17 +1513,31 @@ namespace Google.Protobuf.Reflection
 
             if (checkOwnPackage && TryResolveFromFile(this, originalTypeName, out type, treatAllAsPublic)) return true;
 
-            // look at imports
-            foreach (var import in _imports)
+            // look at imports; a file whose imports are already being searched further up this
+            // lookup is part of an import cycle (public imports that lead back here, or a file
+            // that imports itself): searching it again would recurse until the stack is gone,
+            // and cannot find anything new
+            if (!_searchingImportsForType)
             {
-                if (allowImports || import.IsPublic || treatAllAsPublic)
+                _searchingImportsForType = true;
+                try
                 {
-                    var file = Parent?.GetFile(this, import.Path);
-                    if (TryResolveFromFile(file, originalTypeName, out type, treatAllAsPublic))
+                    foreach (var import in _imports)
                     {
-                        import.Used = true;
-                        return true;
+                        if (allowImports || import.IsPublic || treatAllAsPublic)
+                        {
+                            var file = Parent?.GetFile(this, import.Path);
+                            if (TryResolveFromFile(file, originalTypeName, out type, treatAllAsPublic))
+                            {
+                                import.Used = true;
+                                return true;
+                            }
+                        }
                     }
+                }
+                finally
+                {
+                    _searchingImportsForType = false;
                 }
             }
 
@@ -3596,6 +3625,14 @@ namespace ProtoBuf.Reflection
             (isBlock && tokens.Is(TokenType.Symbol, "{"))
             || tokens.ConsumeIf(TokenType.Symbol, isBlock ? ":" : "=")));
 
+            // Each name part becomes one level of the option hive, which is resolved recursively;
+            // a long dotted path such as `(x).r.r.r...` on a self-referencing message needs no
+            // braces at all, so the block-nesting limit alone does not bound it.
+            if (nameParts.Count > MaxOptionPathLength)
+            {
+                nameParts[nameParts.Count - 1].Token.Throw(ErrorCode.NestingTooDeep, $"option name path exceeds the maximum length of {MaxOptionPathLength} parts");
+            }
+
             if (tokens.ConsumeIf(TokenType.Symbol, "{"))
             {
                 // first-class message/aggregate-valued fields on the options types themselves;
@@ -3624,20 +3661,28 @@ namespace ProtoBuf.Reflection
                 }
 
                 obj ??= new T();
+                if (!TryEnterNested(tokens.Previous)) return;
                 bool any = false;
-                while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
+                try
                 {
-                    ReadOption(ref obj, parent, nameParts);
-                    any = true;
-
-                    // comma between elements is optional
-                    var consumedComma = tokens.ConsumeIf(TokenType.Symbol, ",");
-
-                    // alternatively, semicolons are also valid element separators
-                    if (!consumedComma)
+                    while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
                     {
-                        tokens.ConsumeIf(TokenType.Symbol, ";");
+                        ReadOption(ref obj, parent, nameParts);
+                        any = true;
+
+                        // comma between elements is optional
+                        var consumedComma = tokens.ConsumeIf(TokenType.Symbol, ",");
+
+                        // alternatively, semicolons are also valid element separators
+                        if (!consumedComma)
+                        {
+                            tokens.ConsumeIf(TokenType.Symbol, ";");
+                        }
                     }
+                }
+                finally
+                {
+                    nestingDepth--;
                 }
                 if (!any)
                 {
@@ -3661,17 +3706,29 @@ namespace ProtoBuf.Reflection
                     var elementParts = WithRepeatIndex(nameParts, nextRepeatIndex++);
                     if (tokens.ConsumeIf(TokenType.Symbol, "{"))
                     {
-                        bool anyElement = false;
-                        while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
+                        if (!TryEnterNested(tokens.Previous))
                         {
-                            ReadOption(ref obj, parent, elementParts);
-                            anyElement = true;
-
-                            // comma between elements is optional; semicolons work too
-                            if (!tokens.ConsumeIf(TokenType.Symbol, ","))
+                            tokens.ConsumeIf(TokenType.Symbol, ",");
+                            continue;
+                        }
+                        bool anyElement = false;
+                        try
+                        {
+                            while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
                             {
-                                tokens.ConsumeIf(TokenType.Symbol, ";");
+                                ReadOption(ref obj, parent, elementParts);
+                                anyElement = true;
+
+                                // comma between elements is optional; semicolons work too
+                                if (!tokens.ConsumeIf(TokenType.Symbol, ","))
+                                {
+                                    tokens.ConsumeIf(TokenType.Symbol, ";");
+                                }
                             }
+                        }
+                        finally
+                        {
+                            nestingDepth--;
                         }
                         if (!anyElement)
                         {
@@ -4051,12 +4108,20 @@ namespace ProtoBuf.Reflection
             try
             {
                 tokens.Consume(TokenType.Symbol, "{");
-                while (tokens.Peek(out var token) && !token.Is(TokenType.Symbol, "}"))
+                if (!TryEnterNested(tokens.Previous)) return false;
+                try
                 {
-                    if (!tokens.ConsumeIf(TokenType.Symbol, ";"))
+                    while (tokens.Peek(out var token) && !token.Is(TokenType.Symbol, "}"))
                     {
-                        ReadOne(obj);
+                        if (!tokens.ConsumeIf(TokenType.Symbol, ";"))
+                        {
+                            ReadOne(obj);
+                        }
                     }
+                }
+                finally
+                {
+                    nestingDepth--;
                 }
                 tokens.Consume(TokenType.Symbol, "}");
                 return true;
@@ -4067,6 +4132,45 @@ namespace ProtoBuf.Reflection
                 tokens.SkipToEndObject();
             }
             // obj = null;
+            return false;
+        }
+
+        /// <summary>
+        /// Maximum nesting of '{' blocks (message bodies, oneofs, services, option aggregates) in one
+        /// file. The parser recurses once per level, and a stack overflow cannot be caught, so deep
+        /// input must be refused before it reaches the stack limit.
+        /// </summary>
+        internal const int MaxNestingDepth = 100;
+
+        /// <summary>
+        /// Maximum number of parts in an option name, counting dotted parts and enclosing aggregate
+        /// blocks alike. Option resolution recurses once per part. This is deliberately larger than
+        /// <see cref="MaxNestingDepth"/>, so that a dotted name inside an aggregate nested to the
+        /// block limit is still accepted.
+        /// </summary>
+        internal const int MaxOptionPathLength = 2 * MaxNestingDepth;
+        private int nestingDepth;
+
+        /// <summary>
+        /// Called just after a '{' has been consumed. Returns true (and counts the level) when the
+        /// block may be parsed; otherwise reports an error, skips to the matching '}' and returns false.
+        /// </summary>
+        private bool TryEnterNested(Token openBrace)
+        {
+            if (nestingDepth < MaxNestingDepth)
+            {
+                nestingDepth++;
+                return true;
+            }
+            Errors.Error(openBrace, $"maximum nesting depth of {MaxNestingDepth} exceeded", ErrorCode.NestingTooDeep);
+            // skip the rest of this block without recursing; the opening '{' is already consumed
+            int open = 1;
+            while (open > 0 && Tokens.Peek(out var token))
+            {
+                Tokens.Consume();
+                if (token.Is(TokenType.Symbol, "{")) open++;
+                else if (token.Is(TokenType.Symbol, "}")) open--;
+            }
             return false;
         }
         public ParserContext(FileDescriptorProto file, Peekable<Token> tokens, List<Error> errors)

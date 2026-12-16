@@ -838,8 +838,14 @@ namespace ProtoBuf.BuildTools.Generators
             Line(sb, indent + 1, $"=> (({rootSub})this).WriteSubType(ref state, value);");
             sb.AppendLine();
 
+            // only the ROOT's callbacks fire on a hierarchy, in both directions, and they fire once
+            // around the whole chain. That is ref-emit's behaviour (TypeSerializer.Callback is gated
+            // on IsRootType), and it is the opposite of how members work - each layer writes its own
+            // members, but a derived layer's callbacks never run. Probed, not assumed.
+            var rootCallbacks = contract.TypeName == root;
             Line(sb, indent, $"void {sub}.WriteSubType(ref global::ProtoBuf.ProtoWriter.State state, {contract.TypeName} value)");
             Line(sb, indent, "{");
+            if (rootCallbacks) EmitCallback(sb, indent + 1, contract, "value", ProtoCallbackKind.BeforeSerialize);
             if (contract.SubTypes.Count != 0)
             {
                 // the runtime type decides which layer to nest; anything else is a type the model
@@ -881,15 +887,55 @@ namespace ProtoBuf.BuildTools.Generators
                 Line(sb, indent + 1, "global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);");
             }
             EmitWriteMembers(sb, indent + 1, contract);
+            if (rootCallbacks) EmitCallback(sb, indent + 1, contract, "value", ProtoCallbackKind.AfterSerialize);
             Line(sb, indent, "}");
             sb.AppendLine();
 
             Line(sb, indent, $"{contract.TypeName} {sub}.ReadSubType(ref global::ProtoBuf.ProtoReader.State state, "
                 + $"global::ProtoBuf.Serializers.SubTypeState<{contract.TypeName}> value)");
             Line(sb, indent, "{");
+            // the before-deserialize hook cannot be a statement in the loop: ref-emit fires it when
+            // the instance is MATERIALISED - already constructed as whichever sub-type the payload
+            // names, with the root's own fields not yet read - and the loop hoists value.Value per
+            // case, so there is no single point that corresponds. SubTypeState<T>.OnBeforeDeserialize
+            // is exactly that hook, and it is what TypeSerializer itself uses.
+            if (rootCallbacks
+                && CallbackCall(contract, ProtoCallbackKind.BeforeDeserialize, "obj", "ctx") is { } before)
+            {
+                Line(sb, indent + 1, $"value.OnBeforeDeserialize(static (obj, ctx) => {before});");
+            }
             EmitReadLoop(sb, indent + 1, contract, "obj", contract.SubTypes, fromSubTypeState: true);
-            Line(sb, indent + 1, "return value.Value;");
+            if (rootCallbacks
+                && CallbackCall(contract, ProtoCallbackKind.AfterDeserialize, "done", "state.Context") is { } after)
+            {
+                Line(sb, indent + 1, "var done = value.Value;");
+                Line(sb, indent + 1, after + ";");
+                Line(sb, indent + 1, "return done;");
+            }
+            else
+            {
+                Line(sb, indent + 1, "return value.Value;");
+            }
             Line(sb, indent, "}");
+        }
+
+        /// <summary>
+        /// A callback invocation against an arbitrary receiver and context, for the sites that cannot
+        /// use <see cref="EmitCallback"/>: the <c>OnBeforeDeserialize</c> lambda, whose parameters are
+        /// named by the delegate rather than in scope, and the after-hook on a value hoisted out of
+        /// <c>SubTypeState</c>.
+        /// </summary>
+        private static string? CallbackCall(ProtoContractPlan contract, ProtoCallbackKind kind,
+            string receiver, string context)
+        {
+            var callbacks = contract.Callbacks;
+            if (callbacks.Count <= (int)kind) return null;
+            var callback = callbacks[(int)kind];
+            if (callback.MethodName is not { } method) return null;
+            var argument = callback.TakesContext
+                ? $"global::ProtoBuf.SerializationContext.AsStreamingContext({context})"
+                : "";
+            return $"{receiver}.{method}({argument})";
         }
 
         /// <summary>

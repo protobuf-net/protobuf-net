@@ -60,5 +60,6 @@
         NamingStyle = 52,
         SymbolNotVisible = 53,
         FieldPresenceNotAllowed = 54,
+        NestingTooDeep = 55,
     }
 }
