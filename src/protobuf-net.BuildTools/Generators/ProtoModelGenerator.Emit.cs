@@ -509,6 +509,17 @@ namespace ProtoBuf.BuildTools.Generators
                             ? Assign(contract, member, instance, target, $"tmp{number}")
                             : $"if (tmp{number} != null) {Assign(contract, member, instance, target, $"tmp{number}")}");
                         break;
+                    // a nullable struct served by a hand-written serializer deals in T, not T?:
+                    // seed the serializer with the unwrapped current value and assign the result
+                    // straight back - the read cannot produce a null. ReadAny picks the framing
+                    // from the serializer's own Features, which covers both the known-scalar and
+                    // the run-time-decided cases
+                    case ProtoMemberKind.Message when member.IsNullable
+                        && (member.SubSerializerIsScalar || member.SubSerializerDynamic):
+                        Line(sb, indent + 3, $"var tmp{number} = {target}.GetValueOrDefault();");
+                        Line(sb, indent + 3, $"tmp{number} = state.ReadAny<{member.TypeName}>(default, tmp{number}, {SubSerializer(member)});");
+                        Line(sb, indent + 3, Assign(contract, member, instance, target, $"tmp{number}"));
+                        break;
                     // a scalar-category hand-written serializer: the member is not a sub-message at
                     // all, so it is read straight through the serializer with no ReadMessage framing
                     // ...and where the category could not be established at compile time, ReadAny
@@ -633,6 +644,19 @@ namespace ProtoBuf.BuildTools.Generators
                     Line(sb, indent, $"if (tmp{number} != null)");
                     Line(sb, indent, "{");
                     Line(sb, indent + 1, writeRepeated);
+                    Line(sb, indent, "}");
+                    goto written;
+                }
+
+                if (member.IsNullable && member.Kind == ProtoMemberKind.Message
+                    && (member.SubSerializerIsScalar || member.SubSerializerDynamic))
+                {
+                    // a nullable struct with a hand-written scalar (or run-time-decided) serializer:
+                    // presence decides, and the unwrapped value goes through WriteAny, which takes
+                    // the framing from the serializer's own Features rather than as a sub-message
+                    Line(sb, indent, $"if (tmp{number}.HasValue)");
+                    Line(sb, indent, "{");
+                    Line(sb, indent + 1, $"state.WriteAny<{member.TypeName}>({number}, tmp{number}.GetValueOrDefault(), {SubSerializer(member)});");
                     Line(sb, indent, "}");
                     goto written;
                 }

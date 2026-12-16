@@ -1,0 +1,5 @@
+Generator produced 2 diagnostics:
+Warning PBN3003 Aot/Data/Diagnostics/ScalarSerializerNullableMap.input.cs L38 C58
+Contract 'AotFixtures.ScalarSerializerNullableMap.MapValueHolder' is omitted from the AOT model: member 'ByName' whose element type is served by a CategoryScalar serializer; the unary form is emitted, but the element form needs the category baked into the collection's features and so cannot defer it is not supported yet.
+Warning PBN3003 Aot/Data/Diagnostics/ScalarSerializerNullableMap.input.cs L44 C58
+Contract 'AotFixtures.ScalarSerializerNullableMap.MapKeyHolder' is omitted from the AOT model: member 'ByQuantity' whose element type is served by a CategoryScalar serializer; the unary form is emitted, but the element form needs the category baked into the collection's features and so cannot defer it is not supported yet.

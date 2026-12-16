@@ -1312,6 +1312,27 @@ namespace ProtoBuf.BuildTools.Generators
                     // a map can reach a contract through its key *and* its value
                     foreach (var reached in shape.MapMessages!) reachable.Add(reached);
 
+                    // A map's key or value served by a hand-written scalar serializer - or by one
+                    // whose category cannot be established here - cannot defer its wire type the
+                    // way a collection does: the key and value features are separate arguments to
+                    // ReadMap/WriteMap, so the category has nowhere to go. Emitting the message
+                    // form regardless passed `this` as the element serializer, which the generated
+                    // services type does not implement for these types (CS1503), so refuse
+                    foreach (var reached in shape.MapMessages!)
+                    {
+                        var mapSubSerializer = GetSubSerializer(compilation, reached);
+                        if (mapSubSerializer is null || mapSubSerializer == "null") continue;
+                        var mapSubCategory = ResolveExternalScalar(compilation, reached);
+                        var mapSubScalar = mapSubCategory == true;
+                        if (!mapSubScalar && mapSubCategory is not null) continue;
+                        return Option(diagnostics, atMember, name,
+                            $"member '{symbol.Name}' whose element type is served by a "
+                            + (mapSubScalar ? "CategoryScalar serializer" : "hand-written serializer "
+                                + "whose category cannot be determined here")
+                            + "; the unary form is emitted, but the element form needs the category "
+                            + "baked into the collection's features and so cannot defer it");
+                    }
+
                     // note the order: validity is decided *with* the declared key format, and only
                     // then are the formats kept. MetaType applies [ProtoMap]'s KeyFormat/ValueFormat
                     // inside `if (mapEnabled && IsValidProtobufMap(...))`, so a shape that is not a
@@ -1349,25 +1370,9 @@ namespace ProtoBuf.BuildTools.Generators
                     // serializer's declaration is not in this compilation. Rather than refuse, defer
                     // the framing to WriteAny/ReadAny, which switch on it at run time
                     var subDynamic = hasExternal && subCategory is null && HasExternalSerializer(message!);
-                    // A *collection* element can defer its wire type after all - RepeatedFeatures
-                    // states none and WriteRepeated/ReadRepeated inherit it from the element
-                    // serializer. A map cannot yet: its key and value features are separate
-                    // arguments and are composed differently, so that shape is still refused.
-                    if ((subScalar || subDynamic) && shape.Map.Factory is not null)
-                    {
-                        // The unary form defers framing to WriteAny/ReadAny, which pick it from the
-                        // serializer at run time. An *element* cannot: the element's wire type goes
-                        // into the collection's features, which are baked into the call, so a
-                        // category that is scalar - or simply unknown - has nowhere to go. Emitting
-                        // the message form regardless is what produced "Invalid wire-type String"
-                        // on Issue1083's List<WrappingStruct>.
-                        return Option(diagnostics, atMember, name,
-                            $"member '{symbol.Name}' whose element type is served by a "
-                            + (subScalar ? "CategoryScalar serializer" : "hand-written serializer "
-                                + "whose category cannot be determined here")
-                            + "; the unary form is emitted, but the element form needs the category "
-                            + "baked into the collection's features and so cannot defer it");
-                    }
+                    // note that a *map* key or value served by such a serializer never reaches
+                    // here; the map branch above is where that shape is refused, because the map's
+                    // key and value features are baked into the ReadMap/WriteMap call
 
                     members.Add(new ProtoMemberPlan(fieldNumber.Value, symbol.Name, kind,
                         Qualified(compilation, message!),
