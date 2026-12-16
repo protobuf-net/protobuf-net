@@ -912,6 +912,25 @@ points and are honoured identically by `MetaType`. They differ only in that the
 Placement is ref-emit's: the "before" hook fires **after construction but before the field loop**,
 and the "after" hook after it — so a deserialization callback sees a fully populated instance.
 
+**On a hierarchy only the root's callbacks fire, in both directions** — `TypeSerializer.Callback` is
+gated on `IsRootType`. That is the opposite of how members work (each layer writes its own), and the
+obvious guess is wrong, which is why `Callbacks.input.cs` gives the derived layer callbacks that must
+never appear. The generator emitted none at all on a hierarchy until #1411. Two details:
+
+- the root's **before-deserialize** cannot be a statement in the read loop. Ref-emit fires it when the
+  instance is *materialised* — already constructed as whichever sub-type the payload names, with the
+  root's own fields not yet read — and the loop hoists `value.Value` per case, so nothing in it
+  corresponds. `SubTypeState<T>.OnBeforeDeserialize` is that hook, and it is what `TypeSerializer`
+  uses too;
+- `SubTypeState<T>` used to throw *"Only one pending OnBeforeDeserialize callback is supported"* when a
+  derived layer registered on top of the root's. Every layer declaring any callback registers one (only
+  the root's does anything), so the **reflection path** threw for a perfectly ordinary hierarchy; the
+  pending callbacks are now chained. Note it wraps rather than `+=`, since the inherited delegate's
+  runtime type is `Action<TBase, …>` and `Delegate.Combine` refuses to mix delegate types.
+
+`CallbackHierarchyTests` compares the traces directly across generated, reflection and compiled models,
+because `Trace` is not a serialized member and the byte differential cannot see any of this.
+
 We accept a narrower set of signatures than `MetaType` does: public, non-static, `void`, taking
 either nothing or a `StreamingContext`. `MetaType` reaches non-public ones by reflection and tolerates
 more shapes; anything outside our subset is refused rather than mis-called.
