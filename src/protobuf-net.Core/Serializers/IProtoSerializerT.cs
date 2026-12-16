@@ -193,6 +193,26 @@ namespace ProtoBuf.Serializers
         public static bool IsRepeated(this SerializerFeatures features)
             => (features & CategoryMask) == SerializerFeatures.CategoryRepeated;
 
+        /// <summary>
+        /// Indicates whether the serializer describes a scalar value using a wire-type that can be packed.
+        /// </summary>
+        [MethodImpl(ProtoReader.HotPath)]
+        public static bool IsPackableScalar(this SerializerFeatures features)
+        {
+            if (features.GetCategory() != SerializerFeatures.CategoryScalar
+                || (features & SerializerFeatures.WireTypeSpecified) == 0) return false;
+            switch ((WireType)(features & WireTypeMask))
+            {
+                case WireType.Varint:
+                case WireType.Fixed32:
+                case WireType.Fixed64:
+                case WireType.SignedVarint:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         [MethodImpl(ProtoReader.HotPath)]
         public static bool IsGroup(this SerializerFeatures features)
             => (features & (WireTypeMask | SerializerFeatures.WireTypeSpecified))

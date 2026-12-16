@@ -2000,6 +2000,41 @@ namespace ProtoBuf.Meta
                 }
                 var actual = actualMeta.GetSchemaTypeName(callstack);
 
+                if (mt.TryGetCustomSerializerFeatures(out var features) && features.GetCategory() == SerializerFeatures.CategoryScalar)
+                {
+                    var declared = features.GetWireType();
+                    switch (dataFormat)
+                    {
+                        case DataFormat.ZigZag when declared is WireType.Varint or WireType.SignedVarint:
+                            actual = actual switch
+                            {
+                                "int32" => "sint32",
+                                "int64" => "sint64",
+                                _ => actual,
+                            };
+                            break;
+                        case DataFormat.TwosComplement when declared is WireType.Varint or WireType.SignedVarint:
+                            actual = actual switch
+                            {
+                                "sint32" => "int32",
+                                "sint64" => "int64",
+                                _ => actual,
+                            };
+                            break;
+                        case DataFormat.FixedSize when declared is WireType.Fixed32 or WireType.Fixed64:
+                            bool fixed32 = declared == WireType.Fixed32;
+                            actual = actual switch
+                            {
+                                "int32" or "sfixed32" => fixed32 ? "sfixed32" : "sfixed64",
+                                "int64" or "sfixed64" => fixed32 ? "sfixed32" : "sfixed64",
+                                "uint32" or "fixed32" => fixed32 ? "fixed32" : "fixed64",
+                                "uint64" or "fixed64" => fixed32 ? "fixed32" : "fixed64",
+                                _ => actual,
+                            };
+                            break;
+                    }
+                }
+
                 if (mt.Type.IsEnum && !mt.IsValidEnum())
                 {
                     altName = actual;

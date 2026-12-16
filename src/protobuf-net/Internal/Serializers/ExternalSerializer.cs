@@ -17,6 +17,7 @@ namespace ProtoBuf.Internal.Serializers
     interface IExternalSerializer
     {
         object Service { get; }
+        bool TryGetFeatures(out SerializerFeatures features);
     }
 
     internal sealed class ExternalSerializer<TProvider, T>
@@ -27,6 +28,18 @@ namespace ProtoBuf.Internal.Serializers
     {
         object IExternalSerializer.Service => Serializer;
         private static ISerializer<T> Serializer => SerializerCache<TProvider, T>.InstanceField;
+
+        bool IExternalSerializer.TryGetFeatures(out SerializerFeatures features)
+        {
+            var serializer = Serializer;
+            if (serializer is null)
+            {   // provider doesn't implement ISerializer<T>; leave the caller to fall back
+                features = default;
+                return false;
+            }
+            features = serializer.Features;
+            return true;
+        }
 
         public Type ExpectedType => typeof(T);
 

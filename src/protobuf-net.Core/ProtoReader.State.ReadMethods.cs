@@ -196,7 +196,7 @@ namespace ProtoBuf
                 features.InheritFrom(serializerFeatures);
                 category = serializerFeatures.GetCategory();
                 packed = false;
-                if (TypeHelper<T>.CanBePacked && WireType == WireType.String && !features.HasAny(SerializerFeatures.OptionWrappedValue))
+                if ((TypeHelper<T>.CanBePacked || serializerFeatures.IsPackableScalar()) && WireType == WireType.String && !features.HasAny(SerializerFeatures.OptionWrappedValue))
                 {
                     // the wire type should never by "string" for a type that *can* be
                     // packed, so this *is* packed
@@ -458,10 +458,11 @@ namespace ProtoBuf
             {
                 // the wire type is never "string" for a type that *can* be packed, so a length-delimited
                 // payload here is packed data - the same inference PrepareToReadRepeated makes
-                if (!TypeHelper<T>.CanBePacked || WireType != WireType.String) return false;
+                if (WireType != WireType.String) return false;
 
                 SerializerFeatures features = default;
                 features.InheritFrom(serializer.Features);
+                if (!TypeHelper<T>.CanBePacked && !features.IsPackableScalar()) return false;
                 if (features.GetCategory() != SerializerFeatures.CategoryScalar) return false;
 
                 ReadPackedScalar<ISerializer<T>, ICollection<T>, T>(ref values, features.GetWireType(), serializer);
