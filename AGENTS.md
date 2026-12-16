@@ -19,15 +19,17 @@ The notes are deliberately versioned **with the code**, not in one central place
 and a note on a branch correctly describes *that branch*. The cost is that you have to know where
 to look while a stack is in flight, which is what this section is for.
 
-**A branch IS in flight as of 2026-09-11** — `nrt-core`, carrying gap B51 **stage 4**: NRT on
-`protobuf-net.Core`. It is pushed, green and **unfinished**; `notes/gaps.md` B51's "Stage 4" section
-is the working document. Its predecessor `nrt-reflection` merged as PR #1332. The "current on" column
-below is therefore restored, per the rule that follows; drop it again when the branch merges and `v4`
-is once more the only answer. Two wrong-branch claims were shipped last time it was left off while a
-stack was in flight, one of them in this very table.
+**No branch is in flight as of 2026-12-16**, so `v4` is the only answer: `nrt-core` (gap B51
+stage 4, NRT on `protobuf-net.Core`) merged as PR #1360 on 2026-12-15. While a stack *is* in flight,
+restore a "current on" column to the table below and drop it again when the branch merges. Two
+wrong-branch claims were shipped the last time it was left off during a stack, one of them in this
+very table.
 
-`v4` last took `main` on **2026-11-26** (the 3.4.51 line). `main` is the released line and is no
-longer ahead of this one; a fix that has to ship before v4 does goes there first and is merged here.
+`v4` last took `main` on **2026-12-15** (#1405, the 3.4.52 security fix). `main` squash-merges, which
+drops its ancestry, so a `main` -> `v4` merge PR is landed by fast-forwarding `v4` to the PR's head
+rather than by the merge button - #1398 was squash-merged and left `v4` 21 commits behind.
+`main` is the released line and is no longer ahead of this one; a fix that has to ship before v4
+does goes there first and is merged here.
 
 `notes/readme.md` states the `docs/` vs `notes/` split and why it matters; read it before adding a
 file to either. The short form is that `docs/` is the published site, so "it is obviously internal"
@@ -41,21 +43,21 @@ battery, who owns which diagnostic id — as against what it can look up once it
 about how one shape is emitted belongs in the reference; a new way to get something silently wrong
 belongs here.
 
-| document | covers | current on |
-| --- | --- | --- |
-| `AGENTS.md` (this file) | conventions, traps, gate battery | `v4` |
-| **`notes/gaps.md`** | **every known gap with its DECISION — start here for "what is missing?"** | `nrt-core` |
-| **`notes/aot/generator-reference.md`** | **what the generator emits for each shape, and why — the per-feature reference, carved out of this file on 2026-08-25** | `v4` |
-| `notes/nano-core.md` | the reader arc: design and the cuts | `v4` |
-| `notes/nano-writer.md` | the writer arc, **plus an index of everything parked or owed** | `v4` |
-| `notes/packed-writes.md` | the packed matrix, **and the raw packed surface that came out of it** | `v4` |
-| `notes/aot-schema-model.md` | `[ProtoSchema]`: design and open items | `v4` |
-| `notes/aot/findings.md` | numbered findings from the AOT generator work, and the ranked next-steps list | `nrt-core` |
-| `notes/aot/coverage.md`, `notes/aot/differential.md` | the two corpus sweeps' last snapshots (tool output — regenerated, not maintained) | `v4` |
-| `notes/aot/grpc.md` | the gRPC proxy generator (from `main`) | `v4` |
-| `notes/editions/feature-analysis.md` | the editions arc (from `main`) | `v4` |
-| `docs/aot.md` | the consumer-facing AOT guide, incl. the throughput table | `v4` |
-| `tools/` | repo scripts that are not part of a build — currently `annotate-public-api.py`, which rewrites `PublicAPI.*.txt` baselines from the analyzer's own `RS0036` output (gap B51) | `v4` |
+| document | covers |
+| --- | --- |
+| `AGENTS.md` (this file) | conventions, traps, gate battery |
+| **`notes/gaps.md`** | **every known gap with its DECISION — start here for "what is missing?"** |
+| **`notes/aot/generator-reference.md`** | **what the generator emits for each shape, and why — the per-feature reference, carved out of this file on 2026-08-25** |
+| `notes/nano-core.md` | the reader arc: design and the cuts |
+| `notes/nano-writer.md` | the writer arc, **plus an index of everything parked or owed** |
+| `notes/packed-writes.md` | the packed matrix, **and the raw packed surface that came out of it** |
+| `notes/aot-schema-model.md` | `[ProtoSchema]`: design and open items |
+| `notes/aot/findings.md` | numbered findings from the AOT generator work, and the ranked next-steps list |
+| `notes/aot/coverage.md`, `notes/aot/differential.md` | the two corpus sweeps' last snapshots (tool output — regenerated, not maintained) |
+| `notes/aot/grpc.md` | the gRPC proxy generator (from `main`) |
+| `notes/editions/feature-analysis.md` | the editions arc (from `main`) |
+| `docs/aot.md` | the consumer-facing AOT guide, incl. the throughput table |
+| `tools/` | repo scripts that are not part of a build — currently `annotate-public-api.py`, which rewrites `PublicAPI.*.txt` baselines from the analyzer's own `RS0036` output (gap B51) |
 
 Two rules that keep this honest, both learned the hard way here:
 
@@ -100,8 +102,9 @@ assembly, not protobuf-net. That is deliberate and is what `MetadataReferenceHel
 
 ## Nullable reference types: four ways to get this wrong (gap B51)
 
-The rollout is partway through — `protobuf-net.ServiceModel` and `protobuf-net.Reflection` are
-NRT-enabled, `protobuf-net.Core` and `protobuf-net` are not, and **protogen emits annotations** into
+The rollout is partway through — `protobuf-net.ServiceModel`, `protobuf-net.Reflection` and
+`protobuf-net.Core` are NRT-enabled (Core at 0 warnings since #1360, 2026-12-15), `protobuf-net` is
+not, the two BuildTools projects are at `annotations` (below), and **protogen emits annotations** into
 its C# output. Sequencing and history are in `notes/gaps.md` B51; these four are the traps.
 
 **1. A polyfilled nullability attribute MUST live in the assembly that uses it.** net462 and
@@ -110,11 +113,11 @@ polyfill in one assembly and sharing it by `[InternalsVisibleTo]` compiles, test
 at runtime**: protobuf-net.Reflection has no net8.0 target, so a net8.0 app loads its
 *netstandard2.0* build against Core's *net8.0* build — where the polyfill is compiled out — and the
 first thing to reflect over the annotated members throws `TypeLoadException`. It surfaces inside
-`RuntimeTypeModel.FindOrAddAuto`, i.e. on a consumer's first serialize. The copy that exists lives in
-`protobuf-net.Reflection/Internal/NullableAttributes.cs`; when Core needs its own, it needs a
-*separate* copy, and then one of the two must be `Compile Remove`d from **both**
-`protobuf-net.BuildTools` and `protobuf-net.BuildTools.Legacy`, which compile both projects' sources
-in and would otherwise see `CS0101`.
+`RuntimeTypeModel.FindOrAddAuto`, i.e. on a consumer's first serialize. So there are
+two copies, `protobuf-net.Core/Internal/NullableAttributes.cs` and
+`protobuf-net.Reflection/Internal/NullableAttributes.cs`, and Reflection's is `Compile Remove`d from
+**both** `protobuf-net.BuildTools` and `protobuf-net.BuildTools.Legacy`, which compile both projects'
+sources in and would otherwise see `CS0101`. Keep that pair of removes if either copy moves.
 
 **2. `string.IsNullOrEmpty` does not narrow here, and is worse than that.** These TFMs' reference
 assemblies are *oblivious*, so the BCL methods declare nothing — and **null-testing an oblivious
@@ -123,9 +126,12 @@ remove them. Use `ProtoBuf.Reflection.Internal.StringNullability`'s `IsNullOrEmp
 `IsNullOrWhiteSpace()` extensions, which carry `[NotNullWhen(false)]`. Reaching for `!` instead is
 against standing policy: every `!` is a reading cost, so convince the compiler.
 
-**3. The two analyzer assemblies need a `CS8632` `NoWarn` until stage 4.** They compile Core's and
-Reflection's sources in while their own compilations have NRT off, which is `CS8632` once per `?`.
-Both carry the `NoWarn` with the reason; enabling NRT on Core is what removes them.
+**3. The two analyzer assemblies are at `<Nullable>annotations</Nullable>`, deliberately not
+`enable`.** They compile Core's and Reflection's sources in, so without an annotation context every
+`?` is `CS8632` and — worse — `T?` on an unconstrained type parameter binds as `Nullable<T>` and is
+`CS0453`, an **error**. `annotations` fixes both with no warning noise, because warnings stay off until
+BuildTools' own sources are annotated (B51 stage 6). It is a staging post, not a destination: nothing
+checks the annotations in those projects until warnings follow. Both csproj files carry the reason.
 
 **4. The generated-code half is C# only.** VB has no nullable reference types, so `VBCodeGenerator`
 emits nothing for this (its own C# source is annotated, which is a different thing). What the C#

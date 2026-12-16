@@ -13,8 +13,8 @@ Detail lives in the linked documents; this file is the index and the verdict. St
 | **next** | agreed, unstarted |
 
 This file lives on **`v4`** — the writer/schema stack collapsed onto it on 2026-08-14 — and on
-whatever sub-branch is currently in flight off it. **As of 2026-09-11 there is no such sub-branch**:
-`nrt-reflection` merged (#1332), so `v4` is the only answer.
+whatever sub-branch is currently in flight off it. **As of 2026-12-16 there is no such sub-branch**:
+`nrt-core` merged (#1360, 2026-12-15), so `v4` is the only answer.
 
 *(It has now asserted the wrong branch **twice** — first `writer-buffer-core`, then
 `aot-schema-model` after the stack collapsed — and `AGENTS.md`'s index repeated the error
@@ -5500,7 +5500,7 @@ the *write*. The fixture then sat red through a full session because the conform
 with `--no-build` against a stale binary more than once. `--no-build` after editing anything the
 generator or the library compiles is not a shortcut, it is a different test.
 
-### B51. The shipping libraries are not NRT-enabled — **agreed for the next major (Marc, 2026-08-25). ServiceModel and Reflection DONE (PR #1332) and protogen now EMITS annotations; `protobuf-net.Core` is IN FLIGHT on `nrt-core` (573 -> 369); `protobuf-net` and BuildTools remain**
+### B51. The shipping libraries are not NRT-enabled — **agreed for the next major (Marc, 2026-08-25). ServiceModel and Reflection DONE (PR #1332) and protogen now EMITS annotations; `protobuf-net.Core` DONE (PR #1360, 573 -> 0, 2026-12-15); `protobuf-net` and BuildTools remain**
 
 **Marc:** *"I believe the libraries are not currently NRT enabled. we should fix that, mostly by just
 turning it on and dealing with any build warnings. as a follow-up step after, we should fix the
@@ -5661,7 +5661,7 @@ Also note **`IsNullableType` is about `Nullable<T>` on VALUE types only**, gated
 Separately, and independent of codegen: the library own `TryGet`-shaped APIs want
 `[NotNullWhen(true)]` on their `out` parameters when Core goes NRT. Real quality win, easy to miss.
 
-#### Stage 4 (`protobuf-net.Core`) — IN FLIGHT on `nrt-core`, and re-sized (2026-08-26)
+#### Stage 4 (`protobuf-net.Core`) — re-sized (2026-08-26); DONE, merged as #1360 on 2026-12-15
 
 **The sizing in this entry was ~4x too high, and that matters for planning.** Measured properly —
 `<Nullable>enable</Nullable>` on the project, one full traversal build, deduped by

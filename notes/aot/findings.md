@@ -6,18 +6,16 @@ about the generator. Kept here so they can become issues rather than being lost 
 Each was found by deriving the generator's expected output from ref-emit (`src/AotRefGen`) or by the
 native-AOT smoke test (`src/AotSmoke`) — i.e. by comparison, not by reading the code and guessing.
 
-## Handover — **current as of 2026-12-15**; read this first on a cold start
+## Handover — **current as of 2026-12-16**; read this first on a cold start
 
-**A branch IS in flight: `nrt-core`**, carrying gap B51 **stage 4** - NRT on `protobuf-net.Core`.
-Pushed and **finished pending review**: Core reports **0** NRT warnings as of 2026-12-15, the
-solution builds with 0 errors and every gate passes. **`notes/gaps.md` B51's "Stage 4" section is the
-working document** - read it before touching Core; it has the file-by-file breakdown, the sweep
-technique, and three traps that have already produced wrong annotations. `AGENTS.md`'s notes table
-has its "current on" column restored for the duration.
+**No branch is in flight.** `nrt-core`, carrying gap B51 **stage 4** (NRT on `protobuf-net.Core`),
+merged into `v4` as **#1360 on 2026-12-15** with Core at **0** NRT warnings. **`notes/gaps.md` B51's
+"Stage 4" sections** remain the record - read them before annotating `protobuf-net` itself; they have
+the sweep technique, the decisions, and three traps that have already produced wrong annotations.
 
-**Where the work is.** The stack lives on **`v4`**; `nrt-core` (PR #1360) is the branch in flight,
-as above. `v4` last took `main` on **2026-12-15** (#1405, the 3.4.52 security fix), and `nrt-core`
-took that `v4` the same day with no conflicts and no change in the NRT count. The 2026-09-11 merge of the
+**Where the work is.** The stack lives on **`v4`**. `v4` last took `main` on **2026-12-15** (#1405,
+the 3.4.52 security fix), and `nrt-core` took that `v4` the same day with no conflicts and no change
+in the NRT count before it merged. The 2026-09-11 merge of the
 3.4.21 line is the one whose conflicts were judgements rather than policy: five of its commits had
 already been cherry-picked as part of #1339, and its merge commit records which way each went and
 why — read it rather than re-deriving.
@@ -73,8 +71,8 @@ around, which matters because this is where the work happens.
 closed on 2026-09-11**. The live ones:
 
 - **B51 (NRT)** - ServiceModel and `protobuf-net.Reflection` are **done and merged**, and protogen
-  now EMITS annotations (C# only; VB has no NRT). **Stage 4, `protobuf-net.Core`, is IN FLIGHT on
-  `nrt-core` and is the live task: 573 -> 0 sites, awaiting review as #1360** - B51's "Stage 4,
+  now EMITS annotations (C# only; VB has no NRT). **Stage 4, `protobuf-net.Core`, is DONE: 573 -> 0
+  sites, merged as #1360 on 2026-12-15** - B51's "Stage 4,
 continued (2026-12-07)" section records the decisions (merge seeds are `T?`; the model is
 `TypeModel?`; `GetSerializer<T>()` returns `ISerializer<T>?`), and "Stage 4, finished (2026-12-15)"
 the last four. It
