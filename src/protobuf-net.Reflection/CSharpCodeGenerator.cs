@@ -453,6 +453,19 @@ namespace ProtoBuf.Reflection
                             }
                             if (!string.IsNullOrWhiteSpace(defaultValue))
                             {
+                                // In an expression, a property can hide the first part of a relative type name.
+                                var separator = typeName.IndexOf('.');
+                                var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+                                for (var scope = obj.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
+                                {
+                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart))
+                                    {
+                                        var fullName = FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer);
+                                        typeName = fullName.StartsWith("global::", StringComparison.Ordinal)
+                                            ? fullName : "global::" + fullName;
+                                        break;
+                                    }
+                                }
                                 defaultValue = typeName + "." + defaultValue;
                             }
                         }

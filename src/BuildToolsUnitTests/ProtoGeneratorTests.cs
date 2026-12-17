@@ -152,6 +152,48 @@ message Bar {}", new[] { ("IncludeInOutput", "") }
             Assert.DoesNotContain("__pbn__extensionData", code);
         }
 
+        [Theory]
+        [InlineData("", "shock", false, "3.0")]
+        [InlineData("package example;", "shock", false, "3.0")]
+        [InlineData("option csharp_namespace = \"Example.Models\";", "shock", false, "3.0")]
+        [InlineData("option csharp_namespace = \"Shock\";", "shock", false, "3.0")]
+        [InlineData("", "shock", true, "3.0")]
+        [InlineData("", "unrelated", false, "3.0")]
+        [InlineData("", "unrelated", true, "3.0")]
+        [InlineData("", "shock", false, "12.0")]
+        [InlineData("", "unrelated", false, "12.0")]
+        public async Task EnumDefaultCompilesWhenPropertyShadowsType(string fileOptions, string propertyName, bool nested, string langVersion)
+        {
+            (var result, var diagnostics) = await GenerateAsync(Texts(("test.proto", $@"
+syntax = ""proto2"";
+{fileOptions}
+message Shock {{
+    enum ShockType {{ TYPE1 = 1; TYPE2 = 2; }}
+    message GenericShock {{
+        optional double {propertyName} = 2;
+        {(nested ? "message Nested {" : "")}
+        optional ShockType a_type = 1;
+        optional ShockType explicit_type = 3 [default = TYPE2];
+        required ShockType required_type = 4 [default = TYPE2];
+        repeated ShockType types = 5;
+        {(nested ? "}" : "")}
+    }}
+}}", new[] { ("LangVersion", langVersion) })));
+
+            Assert.Empty(diagnostics);
+            var code = Assert.Single(result.GeneratedTrees).ToString();
+            Assert.Contains("public Shock.ShockType AType", code);
+            if (propertyName == "unrelated")
+            {
+                Assert.Contains("Shock.ShockType.", code);
+                Assert.DoesNotContain("global::Shock.ShockType", code);
+            }
+            var (_, compilation) = await ObtainProjectAndCompilationAsync(project => project.AddMetadataReference(
+                MetadataReference.CreateFromFile(typeof(System.ComponentModel.DefaultValueAttribute).Assembly.Location)));
+            compilation = compilation.AddSyntaxTrees(result.GeneratedTrees);
+            Assert.DoesNotContain(compilation.GetDiagnostics(TestContext.Current.CancellationToken), x => x.Severity == DiagnosticSeverity.Error);
+        }
+
         [Fact]
         public async Task DeepImportFailsWithoutExtraImport()
         {
