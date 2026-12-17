@@ -194,6 +194,33 @@ message Shock {{
             Assert.DoesNotContain(compilation.GetDiagnostics(TestContext.Current.CancellationToken), x => x.Severity == DiagnosticSeverity.Error);
         }
 
+        [Theory]
+        [InlineData("", "Shock")]
+        [InlineData("package original;", "Shock")]
+        [InlineData("", "double")]
+        [InlineData("package original;", "double")]
+        public async Task ShadowedEnumDefaultHonorsMessageNamespace(string fileOptions, string propertyType)
+        {
+            var (result, diagnostics) = await GenerateAsync(Texts(("test.proto", $@"
+syntax = ""proto2"";
+import ""protobuf-net/protogen.proto"";
+{fileOptions}
+message Shock {{
+    option (.protobuf_net.msgopt).namespace = ""Alternative"";
+    enum ShockType {{ TYPE1 = 1; }}
+    message GenericShock {{
+        optional ShockType a_type = 1;
+        optional {propertyType} shock = 2;
+    }}
+}}", new[] { ("LangVersion", "12.0") })));
+
+            Assert.Empty(diagnostics);
+            var (_, compilation) = await ObtainProjectAndCompilationAsync(project => project.AddMetadataReference(
+                MetadataReference.CreateFromFile(typeof(System.ComponentModel.DefaultValueAttribute).Assembly.Location)));
+            compilation = compilation.AddSyntaxTrees(result.GeneratedTrees);
+            Assert.DoesNotContain(compilation.GetDiagnostics(TestContext.Current.CancellationToken), x => x.Severity == DiagnosticSeverity.Error);
+        }
+
         [Fact]
         public async Task DeepImportFailsWithoutExtraImport()
         {

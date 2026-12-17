@@ -460,7 +460,12 @@ namespace ProtoBuf.Reflection
                                 {
                                     if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart))
                                     {
-                                        var fullName = FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer);
+                                        var root = enumType.Parent;
+                                        while (root.Parent is DescriptorProto) root = root.Parent;
+                                        var namespaceOverride = (root as DescriptorProto)?.Options?.GetOptions()?.Namespace;
+                                        var fullName = string.IsNullOrWhiteSpace(namespaceOverride)
+                                            ? FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer)
+                                            : namespaceOverride + "." + FindNameFromCommonAncestor(root.Parent, enumType, ctx.NameNormalizer);
                                         typeName = fullName.StartsWith("global::", StringComparison.Ordinal)
                                             ? fullName : "global::" + fullName;
                                         break;
