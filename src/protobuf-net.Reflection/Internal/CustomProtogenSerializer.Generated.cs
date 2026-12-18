@@ -838,6 +838,11 @@ partial class CustomProtogenSerializer
                         value.DefaultSymbolVisibility = (global::Google.Protobuf.Reflection.FeatureSet.VisibilityFeature.DefaultSymbolVisibility)state.ReadInt32();
                         break;
                     }
+                    case 9:
+                    {
+                        value.EnforceProtoLimits = (global::Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits)state.ReadInt32();
+                        break;
+                    }
                     default:
                         state.AppendExtensionData(value);
                         break;
@@ -888,6 +893,11 @@ partial class CustomProtogenSerializer
             {
                 var tmp8 = value.DefaultSymbolVisibility;
                 state.WriteInt32Varint(8, (int)tmp8);
+            }
+            if (value.ShouldSerializeEnforceProtoLimits())
+            {
+                var tmp9 = value.EnforceProtoLimits;
+                state.WriteInt32Varint(9, (int)tmp9);
             }
             state.AppendExtensionData(value);
         }
