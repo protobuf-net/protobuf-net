@@ -64,5 +64,9 @@
         NamingCollision = 56,
         ProtoLimitExceeded = 57,
         NestedExportNotAllowed = 58,
+        OptionNotIntroduced = 59,
+        OptionRemoved = 60,
+        OptionDeprecated = 61,
+        OptionInvalidTarget = 62,
     }
 }

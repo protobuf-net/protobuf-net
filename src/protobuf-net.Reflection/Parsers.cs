@@ -4,6 +4,7 @@ using ProtoBuf.Meta;
 using ProtoBuf.Reflection;
 using ProtoBuf.Reflection.Internal;
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -1867,6 +1868,32 @@ namespace Google.Protobuf.Reflection
         private void ResolveOptions(ParserContext ctx, ISchemaOptions options)
         {
             if (options == null || options.UninterpretedOptions.Count == 0) return;
+            var priorTarget = ctx.OptionTarget;
+            ctx.OptionTarget = options switch
+            {
+                FileOptions => FieldOptions.OptionTargetType.TargetTypeFile,
+                ExtensionRangeOptions => FieldOptions.OptionTargetType.TargetTypeExtensionRange,
+                MessageOptions => FieldOptions.OptionTargetType.TargetTypeMessage,
+                FieldOptions => FieldOptions.OptionTargetType.TargetTypeField,
+                OneofOptions => FieldOptions.OptionTargetType.TargetTypeOneof,
+                EnumOptions => FieldOptions.OptionTargetType.TargetTypeEnum,
+                EnumValueOptions => FieldOptions.OptionTargetType.TargetTypeEnumEntry,
+                ServiceOptions => FieldOptions.OptionTargetType.TargetTypeService,
+                MethodOptions => FieldOptions.OptionTargetType.TargetTypeMethod,
+                _ => null,
+            };
+            try
+            {
+                ResolveOptionsCore(ctx, options);
+            }
+            finally
+            {
+                ctx.OptionTarget = priorTarget;
+            }
+        }
+
+        private void ResolveOptionsCore(ParserContext ctx, ISchemaOptions options)
+        {
 
             // language-scoped features - features.(pb.cpp).string_type etc - are extensions of
             // FeatureSet itself, so they are peeled off and applied to the features message's
@@ -2033,6 +2060,49 @@ namespace Google.Protobuf.Reflection
             Array.Resize(ref buffer, len);
             return buffer;
         }
+        // AppendOption recurses once per segment of a dotted option path, so these live out of
+        // line: inlined, their locals widen every recursive frame, and NestingDepthTests'
+        // at-the-limit path then overflows net472's stack
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CheckOptionField(ParserContext ctx, Token token, FieldDescriptorProto field)
+        {
+            FileDescriptorProto.CheckLifetime(ctx, token, FullNameOf(field), field.Options?.feature_support);
+            // protoc: ValidateTargetConstraintsRecursive, applied to every option field set, at
+            // any depth - custom options and feature extensions alike
+            if (ctx.OptionTarget is { } target && field.Options?.Targets is { Count: > 0 } targets && !targets.Contains(target))
+            {
+                ctx.Errors.Error(token, $"Option {FullNameOf(field)} cannot be set on an entity of type `{TargetName(target)}`.", ErrorCode.OptionInvalidTarget);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CheckEnumValueLifetime(ParserContext ctx, Token token, EnumDescriptorProto @enum, EnumValueDescriptorProto value)
+            => FileDescriptorProto.CheckLifetime(ctx, token, (@enum.FullyQualifiedName + "." + value.Name).TrimStart('.'), value.Options?.FeatureSupport);
+
+        private static string TargetName(FieldOptions.OptionTargetType target) => target switch
+        {
+            FieldOptions.OptionTargetType.TargetTypeFile => "file",
+            FieldOptions.OptionTargetType.TargetTypeExtensionRange => "extension range",
+            FieldOptions.OptionTargetType.TargetTypeMessage => "message",
+            FieldOptions.OptionTargetType.TargetTypeField => "field",
+            FieldOptions.OptionTargetType.TargetTypeOneof => "oneof",
+            FieldOptions.OptionTargetType.TargetTypeEnum => "enum",
+            FieldOptions.OptionTargetType.TargetTypeEnumEntry => "enum entry",
+            FieldOptions.OptionTargetType.TargetTypeService => "service",
+            FieldOptions.OptionTargetType.TargetTypeMethod => "method",
+            _ => "unknown",
+        };
+
+        // protoc names the option by its full name: package.Extension, or Scope.Extension for one
+        // declared inside a message
+        private static string FullNameOf(FieldDescriptorProto field)
+        {
+            string scope = field.Parent is IType { FullyQualifiedName: { Length: > 0 } fqn } ? fqn
+                : GetFile(field.Parent as IType)?.Package is { Length: > 0 } package ? "." + package
+                : "";
+            return (scope + "." + field.Name).TrimStart('.');
+        }
+
         private static void AppendOption(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, OptionHive option, bool resolveOnly, int depth, bool messageSet)
         {
             static bool ShouldWrite(FieldDescriptorProto f, string v, string d)
@@ -2066,6 +2136,7 @@ namespace Google.Protobuf.Reflection
                 return;
             }
             option.Field = field;
+            if (!resolveOnly && field.Options is not null) CheckOptionField(ctx, option.Token, field);
 
             switch (field.type)
             {
@@ -2309,6 +2380,7 @@ namespace Google.Protobuf.Reflection
                                     }
                                     else
                                     {
+                                        if (found.Options?.FeatureSupport is not null) CheckEnumValueLifetime(ctx, option.Token, @enum, found);
                                         if (ShouldWrite(field, value.AggregateValue, @enum.Values.FirstOrDefault()?.Name))
                                         {
                                             if (field.IsPackedField())
@@ -3594,6 +3666,12 @@ namespace ProtoBuf.Reflection
     internal class ParserContext : IDisposable
     {
         public AbortState AbortState { get; set; }
+
+        /// <summary>
+        /// The kind of entity whose options are being resolved, for checking an option field's
+        /// declared <c>targets</c>; null while not resolving options.
+        /// </summary>
+        internal FieldOptions.OptionTargetType? OptionTarget { get; set; }
 
         /// <summary>
         /// Supplies <see cref="UninterpretedOption.NamePart.RepeatIndex"/> values. Unique per

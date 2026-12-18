@@ -34,16 +34,31 @@ grammar changes (`export`/`local`, `import option`) arrived in 2024.
 2. **Include set -> 37.1**, with `Descriptor.cs` and `CustomProtogenSerializer.Generated.cs`
    regenerated. Done (`d6e1b46f`). The four new option files are in the comparison corpus and match
    protoc: 651/651.
-3. **Parser.** Accept `"2026"`. Add 2026 to the feature defaults, and `enforce_proto_limits` to
+3. **Parser.** Done (`b927e42e`). Accept `"2026"`. Add 2026 to the feature defaults, and `enforce_proto_limits` to
    `ParsedFeatures`, `CheckFeatureUse` (targets: enum, message, field, oneof; introduced 2026) and the
    STYLE checks.
-4. **Validation, each pinned by an error fixture that protoc 37.1 also rejects:** STYLE2026
+4. **Validation.** Done (`b927e42e`), each pinned by an error fixture that protoc 37.1 also rejects:** STYLE2026
    collisions, STRICT nested `export`, the four limits, and the opt-outs for each.
-5. **Feature-support windows on ordinary options and extensions.** protoc errors on
-   `cc_enable_arenas` in 2026 (removed) and on `(pb.file.cpp)`, `(pb.enumvalue.json)` and
-   `(pb.csharp).nullable_reference_types` before 2026 (introduced). Today we check windows only for
-   the built-in `features.*`. Doing this generally means reading `feature_support` off the option's
-   `FieldDescriptorProto`, which also covers third-party options.
+   `Edition2026ErrorTests` pins that each error fixture fails for its *own* reason, which the
+   harness cannot (see "Message parity" below).
+5. **Feature-support windows and targets on every option.** Done. protoc checks both for every
+   option field set, at any depth, in every file including proto2 and proto3
+   (`feature_resolver.cc` `ValidateSingleFeatureLifetimes`; `command_line_interface.cc`
+   `ValidateTargetConstraintsRecursive`). We checked them only for the built-in `features.*`.
+   - **Custom options and feature extensions** (`(pb.cpp)`, `(pb.java)`, `(pb.csharp)`,
+     `(pb.file.cpp)`, a third party's own) are checked where they resolve, in `AppendOption`, from
+     the `feature_support` and `targets` on the option's own `FieldDescriptorProto`. An enum *value*
+     used as an option value is window-checked from its `EnumValueOptions.feature_support` (that is
+     how `nest_in_file_class = LEGACY` is refused in 2024).
+   - **Built-in options** do not resolve that way, so the two that declare a window
+     (`java_multiple_files`, removed 2024; `cc_enable_arenas`, removed 2026) are a table in
+     `EditionsValidation.cs`. `BuiltInOptionLifetimesMatchDescriptorProto` parses the embedded
+     descriptor.proto and fails if the table drifts, so a refresh cannot silently stale it.
+   - A deprecated window is a **warning**, as in protoc.
+   - **Watch the stack**: `AppendOption` recurses once per segment of a dotted option path. With
+     the checks inlined, `NestingDepthTests.DottedOptionPathAtTheLimitStillResolves` (100 segments)
+     overflowed **net472 Debug** while net8.0 passed, so they live in `NoInlining` helpers. The
+     margin there is thin; anything else added to `AppendOption`'s frame should go out of line too.
 6. **Corpus.** Upstream migrated its top-level unittest protos to 2026 in v36.0. Bring in the 37.1
    copies of those already in `Schemas/google/protobuf`, plus any new 2026 test protos, so "parses
    like protoc" is proven on Google's own 2026 files rather than on ours.
@@ -91,9 +106,12 @@ Each item gets a decision recorded here before the PR leaves draft.
       but say so in the docs.
 - [ ] **Limits and protogen's own output.** 1500 fields is far below anything protobuf-net breaks at.
       Parity says enforce it; is there any reason to go further, or to warn below the limit?
-- [ ] **Value-level support windows.** Can `STYLE2026` or `STRICT` be *set explicitly* in a 2024 file?
-      `STRICT` predates 2026 as a value. Check what protoc 37.1 does with
-      `option features.enforce_naming_style = STYLE2026;` in a 2024 file before deciding.
-- [ ] **Generic `feature_support` on options:** where the option's descriptor comes from (the embedded
-      descriptor.proto, an imported file, a `.pb.cpp`-style feature extension), and whether third-party
-      options declaring windows are checked too (protoc does check them).
+- [x] **Value-level support windows on core features.** protoc 37.1 *accepts*
+      `option features.enforce_naming_style = STYLE2026;` in a 2024 file and enforces it (a
+      collision there is an error): the core feature enums' values carry no window. Pinned by
+      `style2026_in_2024.proto` and `errors/e2024_style2026_collision.proto`. Values that *do* carry
+      a window (`(pb.java).nest_in_file_class = LEGACY`) are checked; see step 5.
+- [x] **Generic `feature_support` on options.** Read off the option's own descriptor, wherever it was
+      declared; third-party options are checked too, as protoc does. See step 5.
+- [ ] **Message parity, again:** the target check uses protoc's own wording, the lifetime checks
+      nearly so. The older feature checks do not. Worth aligning them all if we keep any.

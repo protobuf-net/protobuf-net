@@ -34,6 +34,7 @@ namespace Google.Protobuf.Reflection
             var isEditions = Syntax == SyntaxEditions;
 
             CheckFeatureUse(ctx, Options?.Features, FeatureTarget.File, "file", FirstToken);
+            CheckBuiltInOptionLifetimes(ctx);
             foreach (var message in MessageTypes) ValidateMessage(ctx, message, isEditions);
             foreach (var @enum in EnumTypes) ValidateEnum(ctx, @enum, isEditions);
             foreach (var extension in Extensions) ValidateField(ctx, extension, isEditions, insideOneof: false);
@@ -238,11 +239,88 @@ namespace Google.Protobuf.Reflection
             }
         }
 
+        /// <summary>
+        /// An option, extension or enum value can declare the editions it exists in
+        /// (feature_support on its descriptor); protoc checks every one that is set, in every
+        /// file including proto2 and proto3 (feature_resolver.cc, ValidateSingleFeatureLifetimes).
+        /// Custom options and feature extensions are checked where they are resolved; the
+        /// built-in options, which are not resolved that way, are checked from a table.
+        /// </summary>
+        internal static void CheckLifetime(ParserContext ctx, Token token, string fullName, FieldOptions.FeatureSupport support)
+        {
+            if (support is null) return;
+            var edition = ctx.Edition;
+            if (support.ShouldSerializeEditionIntroduced() && edition < support.EditionIntroduced)
+            {
+                ctx.Errors.Error(token, $"{fullName} was not introduced until edition {EditionName(support.EditionIntroduced)}, and cannot be used in edition {EditionName(edition)}", ErrorCode.OptionNotIntroduced);
+            }
+            if (support.ShouldSerializeEditionRemoved() && edition >= support.EditionRemoved)
+            {
+                ctx.Errors.Error(token, $"{fullName} has been removed in edition {EditionName(support.EditionRemoved)}{(support.ShouldSerializeRemovalError() ? ": " + support.RemovalError : "")}", ErrorCode.OptionRemoved);
+            }
+            else if (support.ShouldSerializeEditionDeprecated() && edition >= support.EditionDeprecated)
+            {
+                ctx.Errors.Warn(token, $"{fullName} has been deprecated in edition {EditionName(support.EditionDeprecated)}: {support.DeprecationWarning}", ErrorCode.OptionDeprecated);
+            }
+        }
+
+        /// <summary>
+        /// The built-in options that declare feature_support in descriptor.proto. Kept as a table,
+        /// rather than read from descriptor.proto at run time, so that nothing here reflects;
+        /// <c>BuiltInOptionLifetimesMatchDescriptorProto</c> fails if it drifts from the embedded copy.
+        /// </summary>
+        internal static readonly OptionLifetime[] BuiltInFileOptionLifetimes =
+        {
+            new("java_multiple_files", Edition.EditionProto2, Edition.Edition2024,
+                "This behavior is enabled by default in editions 2024 and above. To disable it, you can set `features.(pb.java).nest_in_file_class = YES` on individual messages, enums, or services."),
+            new("cc_enable_arenas", null, Edition.Edition2026,
+                "cc_enable_arenas is enabled by default in every edition and overrides are ignored.This option is removed in editions 2026 and above."),
+        };
+
+        internal readonly struct OptionLifetime
+        {
+            public OptionLifetime(string name, Edition? introduced, Edition? removed, string removalError)
+            {
+                Name = name;
+                Introduced = introduced;
+                Removed = removed;
+                RemovalError = removalError;
+            }
+            public string Name { get; }
+            public Edition? Introduced { get; }
+            public Edition? Removed { get; }
+            public string RemovalError { get; }
+        }
+
+        private void CheckBuiltInOptionLifetimes(ParserContext ctx)
+        {
+            var options = Options;
+            if (options is null) return;
+            foreach (var lifetime in BuiltInFileOptionLifetimes)
+            {
+                bool isSet = lifetime.Name switch
+                {
+                    "java_multiple_files" => options.ShouldSerializeJavaMultipleFiles(),
+                    "cc_enable_arenas" => options.ShouldSerializeCcEnableArenas(),
+                    _ => false,
+                };
+                if (!isSet) continue;
+                var support = new FieldOptions.FeatureSupport();
+                if (lifetime.Introduced is { } i) support.EditionIntroduced = i;
+                if (lifetime.Removed is { } r) support.EditionRemoved = r;
+                if (lifetime.RemovalError is not null) support.RemovalError = lifetime.RemovalError;
+                CheckLifetime(ctx, FirstToken, "google.protobuf.FileOptions." + lifetime.Name, support);
+            }
+        }
+
         private static string EditionName(Edition edition) => edition switch
         {
             Edition.Edition2023 => "2023",
             Edition.Edition2024 => "2024",
             Edition.Edition2026 => "2026",
+            Edition.EditionProto2 => "PROTO2",
+            Edition.EditionProto3 => "PROTO3",
+            Edition.EditionUnstable => "UNSTABLE",
             _ => edition.ToString(),
         };
 
