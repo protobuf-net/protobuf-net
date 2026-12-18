@@ -347,6 +347,7 @@ namespace Google.Protobuf.Reflection
                 {
                     StripSourceRetentionOptions(message);
                 }
+                StripSourceRetentionFeatures(file);
 
                 // protoc strips source-retention option fields from descriptor output entirely;
                 // for extension ranges that is 'declaration' and 'verification', and an options
@@ -375,6 +376,48 @@ namespace Google.Protobuf.Reflection
                         StripSourceRetentionOptions(nested);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// protoc strips FeatureSet's source-retention fields (enforce_naming_style,
+        /// default_symbol_visibility, enforce_proto_limits) from descriptor output, leaving the
+        /// features message itself in place, empty if nothing else was stated. They have already
+        /// done their work by now: validation and feature resolution run first.
+        /// </summary>
+        private static void StripSourceRetentionFeatures(FileDescriptorProto file)
+        {
+            Strip(file.Options?.Features);
+            foreach (var message in file.MessageTypes) Message(message);
+            foreach (var @enum in file.EnumTypes) Enum(@enum);
+            foreach (var extension in file.Extensions) Strip(extension.Options?.Features);
+            foreach (var service in file.Services)
+            {
+                Strip(service.Options?.Features);
+                foreach (var method in service.Methods) Strip(method.Options?.Features);
+            }
+
+            static void Message(DescriptorProto message)
+            {
+                Strip(message.Options?.Features);
+                foreach (var field in message.Fields) Strip(field.Options?.Features);
+                foreach (var extension in message.Extensions) Strip(extension.Options?.Features);
+                foreach (var oneof in message.OneofDecls) Strip(oneof.Options?.Features);
+                foreach (var range in message.ExtensionRanges) Strip(range.Options?.Features);
+                foreach (var nested in message.NestedTypes) Message(nested);
+                foreach (var @enum in message.EnumTypes) Enum(@enum);
+            }
+            static void Enum(EnumDescriptorProto @enum)
+            {
+                Strip(@enum.Options?.Features);
+                foreach (var value in @enum.Values) Strip(value.Options?.Features);
+            }
+            static void Strip(FeatureSet features)
+            {
+                if (features is null) return;
+                features.Resetenforce_naming_style();
+                features.ResetDefaultSymbolVisibility();
+                features.ResetEnforceProtoLimits();
             }
         }
 
@@ -1231,6 +1274,7 @@ namespace Google.Protobuf.Reflection
                 {
                     case "2023": Edition = Edition.Edition2023; break;
                     case "2024": Edition = Edition.Edition2024; break;
+                    case "2026": Edition = Edition.Edition2026; break;
                     default:
                         ctx.Errors.Error(tokens.Previous, $"unknown edition '{editionName}'", ErrorCode.ProtoSyntaxInvalid);
                         break;
@@ -1332,9 +1376,12 @@ namespace Google.Protobuf.Reflection
             right = input.Substring(split + 1).Trim();
             return true;
         }
-        private bool TryResolveExtension(string extendee, string extension, out FieldDescriptorProto field, bool allowImports = true, bool checkOwnPackage = true)
+        private bool TryResolveExtension(string extendee, string extension, out FieldDescriptorProto field, bool allowImports = true, bool checkOwnPackage = true, bool publicImportsOnly = false)
         {
-            static bool TryResolveFromFile(FileDescriptorProto file, string ee, string ion, out FieldDescriptorProto fld, bool withPackageName, bool ai)
+            // Through an imported file, what is visible is its own declarations plus whatever it
+            // re-exports with 'import public' (transitively) - however this file imported it,
+            // including 'import option'. So the nested lookup follows public imports only.
+            static bool TryResolveFromFile(FileDescriptorProto file, string ee, string ion, out FieldDescriptorProto fld, bool withPackageName)
             {
                 fld = null;
                 if (file == null) return false;
@@ -1349,7 +1396,21 @@ namespace Google.Protobuf.Reflection
                     ion = ion.Substring(pkg.Length + 1); // and fully qualified (non-qualified is a second pass)
                 }
 
-                return file.TryResolveExtension(ee, ion, out fld, ai, false);
+                return file.TryResolveExtension(ee, ion, out fld, allowImports: true, checkOwnPackage: false, publicImportsOnly: true);
+            }
+
+            // this file's own package, without looking at imports (they are searched below)
+            bool TryResolveOwnPackage(bool withPackageName, out FieldDescriptorProto fld)
+            {
+                fld = null;
+                var ion = extension;
+                if (withPackageName)
+                {
+                    var pkg = Package;
+                    if (string.IsNullOrWhiteSpace(pkg) || !ion.StartsWith(pkg + ".")) return false;
+                    ion = ion.Substring(pkg.Length + 1);
+                }
+                return TryResolveExtension(extendee, ion, out fld, allowImports: false, checkOwnPackage: false);
             }
 
             bool isRooted = extension.StartsWith(".");
@@ -1375,8 +1436,8 @@ namespace Google.Protobuf.Reflection
 
             if (checkOwnPackage)
             {
-                if (TryResolveFromFile(this, extendee, extension, out field, true, false)) return true;
-                if (TryResolveFromFile(this, extendee, extension, out field, false, false)) return true;
+                if (TryResolveOwnPackage(true, out field)) return true;
+                if (TryResolveOwnPackage(false, out field)) return true;
             }
             // a file already being searched further up this lookup is part of an import cycle
             // (public imports that lead back here, or a file that imports itself); searching
@@ -1388,10 +1449,11 @@ namespace Google.Protobuf.Reflection
                 {
                     foreach (var import in _imports)
                     {
+                        if (publicImportsOnly && !import.IsPublic) continue;
                         var file = Parent?.GetFile(this, import.Path);
                         if (file != null)
                         {
-                            if (TryResolveFromFile(file, extendee, extension, out field, true, import.IsPublic))
+                            if (TryResolveFromFile(file, extendee, extension, out field, true))
                             {
                                 import.Used = true;
                                 return true;
@@ -1400,10 +1462,11 @@ namespace Google.Protobuf.Reflection
                     }
                     foreach (var import in _imports)
                     {
+                        if (publicImportsOnly && !import.IsPublic) continue;
                         var file = Parent?.GetFile(this, import.Path);
                         if (file != null)
                         {
-                            if (TryResolveFromFile(file, extendee, extension, out field, false, import.IsPublic))
+                            if (TryResolveFromFile(file, extendee, extension, out field, false))
                             {
                                 import.Used = true;
                                 return true;
@@ -3837,6 +3900,9 @@ namespace ProtoBuf.Reflection
                     return true;
                 case "features.default_symbol_visibility":
                     features.DefaultSymbolVisibility = tokens.ConsumeEnum<FeatureSet.VisibilityFeature.DefaultSymbolVisibility>();
+                    return true;
+                case "features.enforce_proto_limits":
+                    features.EnforceProtoLimits = tokens.ConsumeEnum<FeatureSet.ProtoLimitsFeature.EnforceProtoLimits>();
                     return true;
                 default:
                     Errors.Error(token, $"unknown feature: '{key}'", ErrorCode.UnexpectedField);
