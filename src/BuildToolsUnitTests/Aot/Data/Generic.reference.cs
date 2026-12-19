@@ -22,6 +22,7 @@ internal sealed class ___PBN_Services___GenericModel : ISerializer<Holder>, ISer
 			Holder holder = new Holder();
 			value = holder;
 		}
+		RepeatedCollector<Wrapper<int>> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -85,18 +86,20 @@ internal sealed class ___PBN_Services___GenericModel : ISerializer<Holder>, ISer
 				break;
 			}
 			case 7:
-			{
-				List<Wrapper<int>> wrappers = value.Wrappers;
-				wrappers = RepeatedSerializer.CreateList<Wrapper<int>>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, wrappers, this);
-				if (wrappers != null)
-				{
-					value.Wrappers = wrappers;
-				}
+				RepeatedSerializer.CreateList<Wrapper<int>>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Wrapper<int>> wrappers = value.Wrappers;
+			wrappers = RepeatedSerializer.CreateList<Wrapper<int>>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, wrappers, state.Context);
+			if (wrappers != null)
+			{
+				value.Wrappers = wrappers;
 			}
 		}
 		return value;
@@ -125,7 +128,7 @@ internal sealed class ___PBN_Services___GenericModel : ISerializer<Holder>, ISer
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -454,21 +457,15 @@ internal sealed class ___PBN_Services___GenericModel : ISerializer<Holder>, ISer
 			Wrapper<List<int>> wrapper = new Wrapper<List<int>>();
 			value = wrapper;
 		}
+		RepeatedCollector<int> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<int> value2 = value.Value;
-				value2 = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, value2);
-				if (value2 != null)
-				{
-					value.Value = value2;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
 			{
 				string text = state.ReadString();
@@ -481,6 +478,15 @@ internal sealed class ___PBN_Services___GenericModel : ISerializer<Holder>, ISer
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<int> value2 = value.Value;
+			value2 = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, value2, state.Context);
+			if (value2 != null)
+			{
+				value.Value = value2;
 			}
 		}
 		return value;
@@ -572,6 +578,11 @@ internal sealed class ___PBN_Services___GenericModel : ISerializer<Holder>, ISer
 			state.WriteInt32Varint(1, id);
 		}
 	}
+
+	public ___PBN_Services___GenericModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class GenericModel : TypeModel
 {
@@ -579,5 +590,10 @@ public sealed class GenericModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___GenericModel, T>();
+	}
+
+	public GenericModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

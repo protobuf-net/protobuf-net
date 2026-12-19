@@ -361,6 +361,16 @@ namespace ProtoBuf.BuildTools.Generators
                 return;
             }
 
+            // a repeated member's elements may arrive in several runs, interleaved with other
+            // fields; they are collected across the whole message and the collection is built once,
+            // after the loop - building it per run is quadratic for an array-shaped collection
+            foreach (var member in contract.Members)
+            {
+                if (UsesCollector(member))
+                {
+                    Line(sb, indent, $"global::ProtoBuf.Serializers.RepeatedCollector<{member.ElementTypeName}> {CollectorName(member)} = default;");
+                }
+            }
             Line(sb, indent, "int field;");
             Line(sb, indent, "while ((field = state.ReadFieldHeader()) > 0)");
             Line(sb, indent, "{");
@@ -395,24 +405,11 @@ namespace ProtoBuf.BuildTools.Generators
                     Line(sb, indent + 2, "}");
                     continue;
                 }
-                if (member.Repeated.Factory is not null)
+                if (UsesCollector(member))
                 {
-                    // same merge shape as a sub-message: the existing collection is passed in, and
-                    // the result assigned back only if non-null
-                    Line(sb, indent + 3, $"var tmp{number} = {target};");
-                    var readRepeated = $"{Repeated(member)}.ReadRepeated(ref state, {RepeatedFeatures(member)}, tmp{number}{RepeatedSubSerializer(member)})";
-                    if (member.IsReadOnly)
-                    {
-                        Line(sb, indent + 3, $"{readRepeated};");
-                    }
-                    else
-                    {
-                        Line(sb, indent + 3, $"tmp{number} = {readRepeated};");
-                        // ImmutableArray<T> is a struct and can never be null
-                        Line(sb, indent + 3, member.Repeated.IsValueType
-                            ? Assign(contract, member, instance, target, $"tmp{number}")
-                            : $"if (tmp{number} != null) {Assign(contract, member, instance, target, $"tmp{number}")}");
-                    }
+                    // only gathers; the collection is built once the whole message is read - see
+                    // EmitCompleteCollectors
+                    Line(sb, indent + 3, $"{Repeated(member)}.CollectRepeated(ref state, {RepeatedFeatures(member)}, ref {CollectorName(member)}{RepeatedSubSerializer(member)});");
                     Line(sb, indent + 3, "break;");
                     Line(sb, indent + 2, "}");
                     continue;
@@ -576,6 +573,54 @@ namespace ProtoBuf.BuildTools.Generators
             Line(sb, indent + 3, "break;");
             Line(sb, indent + 1, "}");
             Line(sb, indent, "}");
+            EmitCompleteCollectors(sb, indent, contract, instance, fromSubTypeState);
+        }
+
+        private static bool UsesCollector(ProtoMemberPlan member)
+            => member.Repeated.Factory is not null && member.Map.Factory is null;
+
+        private static string CollectorName(ProtoMemberPlan member)
+            => "collector" + member.FieldNumber.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Builds each repeated member from what its collector gathered, once, after the field loop
+        /// and before anything that observes the instance (callbacks, tuple construction).
+        /// </summary>
+        /// <remarks>
+        /// Same merge shape as a sub-message: the existing collection is passed in, and the result
+        /// assigned back only if non-null. A member whose field never arrived is left exactly as it
+        /// was, which <c>CompleteRepeated</c> also guarantees; the test here just avoids touching it.
+        /// </remarks>
+        private static void EmitCompleteCollectors(StringBuilder sb, int indent, ProtoContractPlan contract,
+            string instance, bool fromSubTypeState)
+        {
+            foreach (var member in contract.Members)
+            {
+                if (!UsesCollector(member)) continue;
+                var number = member.FieldNumber.ToString(CultureInfo.InvariantCulture);
+                var collector = CollectorName(member);
+                var target = contract.IsTuple ? $"arg{number}" : MemberAccess(contract, member, instance);
+                Line(sb, indent, $"if ({collector}.HasValue)");
+                Line(sb, indent, "{");
+                // the field arrived, so reading the sub-type state's instance cannot be what
+                // constructs it - the case that collected already did
+                if (fromSubTypeState) Line(sb, indent + 1, $"var {instance} = value.Value;");
+                Line(sb, indent + 1, $"var tmp{number} = {target};");
+                var complete = $"{Repeated(member)}.CompleteRepeated(ref {collector}, {RepeatedFeatures(member)}, tmp{number}, state.Context)";
+                if (member.IsReadOnly)
+                {
+                    Line(sb, indent + 1, $"{complete};");
+                }
+                else
+                {
+                    Line(sb, indent + 1, $"tmp{number} = {complete};");
+                    // ImmutableArray<T> is a struct and can never be null
+                    Line(sb, indent + 1, member.Repeated.IsValueType
+                        ? Assign(contract, member, instance, target, $"tmp{number}")
+                        : $"if (tmp{number} != null) {Assign(contract, member, instance, target, $"tmp{number}")}");
+                }
+                Line(sb, indent, "}");
+            }
         }
 
         /// <summary>

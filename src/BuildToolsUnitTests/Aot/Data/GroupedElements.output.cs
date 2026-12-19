@@ -27,6 +27,9 @@ partial class GroupedElementsModel
         global::AotFixtures.GroupedElements.Grouped global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.GroupedElements.Grouped>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.GroupedElements.Grouped value)
         {
             value ??= new global::AotFixtures.GroupedElements.Grouped();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.GroupedElements.Item> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.GroupedElements.Item> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.GroupedElements.Item> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -34,23 +37,17 @@ partial class GroupedElementsModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.Items;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.GroupedElements.Item>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeStartGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, this);
-                        if (tmp1 != null) value.Items = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.GroupedElements.Item>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeStartGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1, this);
                         break;
                     }
                     case 2:
                     {
-                        var tmp2 = value.Array;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::AotFixtures.GroupedElements.Item>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeStartGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, this);
-                        if (tmp2 != null) value.Array = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::AotFixtures.GroupedElements.Item>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeStartGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, this);
                         break;
                     }
                     case 3:
                     {
-                        var tmp3 = value.Plain;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.GroupedElements.Item>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, this);
-                        if (tmp3 != null) value.Plain = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.GroupedElements.Item>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3, this);
                         break;
                     }
                     case 5:
@@ -64,6 +61,24 @@ partial class GroupedElementsModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Items;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.GroupedElements.Item>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeStartGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Items = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Array;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::AotFixtures.GroupedElements.Item>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeStartGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Array = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Plain;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.GroupedElements.Item>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Plain = tmp3;
             }
             return value;
         }

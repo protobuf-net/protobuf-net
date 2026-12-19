@@ -60,6 +60,7 @@ partial class InheritAccessorModel
 
         global::AotFixtures.InheritAccessor.Base global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.InheritAccessor.Base>.ReadSubType(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.InheritAccessor.Base> value)
         {
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector4 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -87,9 +88,7 @@ partial class InheritAccessorModel
                     case 4:
                     {
                         var obj = value.Value;
-                        var tmp4 = Field_AotFixtures_InheritAccessor_Base__values(obj);
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4);
-                        if (tmp4 != null) Field_AotFixtures_InheritAccessor_Base__values(obj) = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4);
                         break;
                     }
                     case 10:
@@ -99,6 +98,13 @@ partial class InheritAccessorModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector4.HasValue)
+            {
+                var obj = value.Value;
+                var tmp4 = Field_AotFixtures_InheritAccessor_Base__values(obj);
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) Field_AotFixtures_InheritAccessor_Base__values(obj) = tmp4;
             }
             return value.Value;
         }

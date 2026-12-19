@@ -26,6 +26,8 @@ partial class FormatsModel
         global::AotFixtures.Formats.Formatted global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Formats.Formatted>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Formats.Formatted value)
         {
             value ??= new global::AotFixtures.Formats.Formatted();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector10 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<long> collector11 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -85,22 +87,30 @@ partial class FormatsModel
                     }
                     case 10:
                     {
-                        var tmp10 = value.ZigZagArray;
-                        tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeSignedVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10);
-                        if (tmp10 != null) value.ZigZagArray = tmp10;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeSignedVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector10);
                         break;
                     }
                     case 11:
                     {
-                        var tmp11 = value.PackedFixed;
-                        tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<long>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, tmp11);
-                        if (tmp11 != null) value.PackedFixed = tmp11;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<long>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, ref collector11);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector10.HasValue)
+            {
+                var tmp10 = value.ZigZagArray;
+                tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector10, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeSignedVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10, state.Context);
+                if (tmp10 != null) value.ZigZagArray = tmp10;
+            }
+            if (collector11.HasValue)
+            {
+                var tmp11 = value.PackedFixed;
+                tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<long>().CompleteRepeated(ref collector11, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, tmp11, state.Context);
+                if (tmp11 != null) value.PackedFixed = tmp11;
             }
             return value;
         }

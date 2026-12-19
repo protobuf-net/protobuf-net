@@ -21,6 +21,8 @@ internal sealed class ___PBN_Services___PartialModel : ISerializer<Described>, I
 			Described described = new Described();
 			value = described;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<int> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -28,8 +30,8 @@ internal sealed class ___PBN_Services___PartialModel : ISerializer<Described>, I
 			{
 			case 1:
 			{
-				int id = state.ReadInt32();
-				value.Id = id;
+				int always = state.ReadInt32();
+				value.Id = always;
 				break;
 			}
 			case 2:
@@ -43,39 +45,43 @@ internal sealed class ___PBN_Services___PartialModel : ISerializer<Described>, I
 			}
 			case 3:
 			{
-				int id = state.ReadInt32();
-				value.Fixed = id;
+				int always = state.ReadInt32();
+				value.Fixed = always;
 				break;
 			}
 			case 4:
 			{
-				int id = state.ReadInt32();
-				value.Always = id;
+				int always = state.ReadInt32();
+				value.Always = always;
 				break;
 			}
 			case 5:
-			{
-				int[] replaced = value.Values;
-				replaced = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, replaced);
-				if (replaced != null)
-				{
-					value.Values = replaced;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector);
 				break;
-			}
 			case 6:
-			{
-				int[] replaced = value.Replaced;
-				replaced = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionClearCollection, replaced);
-				if (replaced != null)
-				{
-					value.Replaced = replaced;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionClearCollection, ref collector2);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			int[] values = value.Values;
+			values = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint, values, state.Context);
+			if (values != null)
+			{
+				value.Values = values;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			int[] values = value.Replaced;
+			values = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionClearCollection, values, state.Context);
+			if (values != null)
+			{
+				value.Replaced = values;
 			}
 		}
 		return value;
@@ -113,7 +119,7 @@ internal sealed class ___PBN_Services___PartialModel : ISerializer<Described>, I
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -269,6 +275,11 @@ internal sealed class ___PBN_Services___PartialModel : ISerializer<Described>, I
 			state.WriteInt32Varint(7, orderOnly);
 		}
 	}
+
+	public ___PBN_Services___PartialModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class PartialModel : TypeModel
 {
@@ -276,5 +287,10 @@ public sealed class PartialModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___PartialModel, T>();
+	}
+
+	public PartialModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

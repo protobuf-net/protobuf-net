@@ -25,6 +25,8 @@ partial class NativeScalarsModel
         global::AotFixtures.NativeScalars.Natives global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.NativeScalars.Natives>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.NativeScalars.Natives value)
         {
             value ??= new global::AotFixtures.NativeScalars.Natives();
+            global::ProtoBuf.Serializers.RepeatedCollector<nint> collector7 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<nint> collector8 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -63,22 +65,30 @@ partial class NativeScalarsModel
                     }
                     case 7:
                     {
-                        var tmp7 = value.Handles;
-                        tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<nint>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7);
-                        if (tmp7 != null) value.Handles = tmp7;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<nint>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector7);
                         break;
                     }
                     case 8:
                     {
-                        var tmp8 = value.More;
-                        tmp8 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<nint>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp8);
-                        if (tmp8 != null) value.More = tmp8;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<nint>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector8);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector7.HasValue)
+            {
+                var tmp7 = value.Handles;
+                tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<nint>().CompleteRepeated(ref collector7, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7, state.Context);
+                if (tmp7 != null) value.Handles = tmp7;
+            }
+            if (collector8.HasValue)
+            {
+                var tmp8 = value.More;
+                tmp8 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<nint>().CompleteRepeated(ref collector8, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp8, state.Context);
+                if (tmp8 != null) value.More = tmp8;
             }
             return value;
         }

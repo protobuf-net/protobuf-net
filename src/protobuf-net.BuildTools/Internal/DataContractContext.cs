@@ -308,6 +308,17 @@ namespace ProtoBuf.BuildTools.Internal
                         }
                         else
                         {
+                            if (!member.OverwriteListStated && IsBytes(ResolveMemberType(type, member)))
+                            {
+                                context.ReportDiagnostic(Diagnostic.Create(
+                                    descriptor: DataContractAnalyzer.BytesAppendByDefault,
+                                    location: Utils.PickLocation(ref context, member.Blame),
+                                    messageArgs: new object[] { member.MemberName },
+                                    additionalLocations: null,
+                                    properties: null
+                                ));
+                            }
+
                             var memberDefaultValueState = CalculateMemberInitialValue(context, member, out var memberInitSyntaxNode, out var memberInitValue);
                             var memberValueStringRepresentation = memberInitSyntaxNode?.ToString() ?? string.Empty;
 
@@ -627,6 +638,39 @@ namespace ProtoBuf.BuildTools.Internal
         }
 
         /// <remarks>Ensure to validate member before (i.e. calculate default value of member)</remarks>
+        // a [ProtoPartialMember] is declared on the type, so its symbol is the type and the member has
+        // to be found by name
+        private static ITypeSymbol? ResolveMemberType(ITypeSymbol type, Member member)
+        {
+            if (member.MemberType is { } direct) return direct;
+            foreach (var candidate in type.GetMembers(member.MemberName))
+            {
+                switch (candidate)
+                {
+                    case IPropertySymbol prop: return prop.Type;
+                    case IFieldSymbol field: return field.Type;
+                }
+            }
+            return null;
+        }
+
+        // the four shapes protobuf-net reads with AppendBytes: OverwriteList means "replace" on these,
+        // where on a collection it means "clear before reading"
+        private static bool IsBytes(ITypeSymbol? type)
+        {
+            switch (type)
+            {
+                case IArrayTypeSymbol array:
+                    return array.Rank == 1 && array.ElementType.SpecialType == SpecialType.System_Byte;
+                case INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } named
+                    when named.TypeArguments[0].SpecialType == SpecialType.System_Byte
+                    && named.ContainingNamespace is { Name: "System", ContainingNamespace.IsGlobalNamespace: true }:
+                    return named.Name is "Memory" or "ReadOnlyMemory" or "ArraySegment";
+                default:
+                    return false;
+            }
+        }
+
         private bool ShouldDeclareIsRequired(Member member)
             => !member.IsRequired && !IsCollectionLike(member.MemberType);
 
@@ -1010,8 +1054,9 @@ namespace ProtoBuf.BuildTools.Internal
                 name = memberName;
 
             attrib.TryGetBooleanByName(nameof(ProtoPartialMemberAttribute.IsRequired), out bool isRequired);
+            bool overwriteListStated = attrib.NamedArguments.Any(x => x.Key == nameof(ProtoMemberAttribute.OverwriteList));
 
-            (_members ??= new List<Member>()).Add(new Member(attrib.GetLocation(blame), tag, memberName, name, blame, isRequired));
+            (_members ??= new List<Member>()).Add(new Member(attrib.GetLocation(blame), tag, memberName, name, blame, isRequired, overwriteListStated));
         }
 
         public bool OverlapsReservation(string name, out Reservation overlap)

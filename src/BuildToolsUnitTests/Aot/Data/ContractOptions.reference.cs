@@ -61,7 +61,7 @@ internal sealed class ___PBN_Services___ContractOptionsModel : ISerializer<Group
 		state.WriteString(2, name);
 	}
 
-	private SerializerFeatures Features_83()
+	protected SerializerFeatures Features_83()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeStartGroup | SerializerFeatures.CategoryMessage;
@@ -105,7 +105,7 @@ internal sealed class ___PBN_Services___ContractOptionsModel : ISerializer<Group
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -311,6 +311,11 @@ internal sealed class ___PBN_Services___ContractOptionsModel : ISerializer<Group
 			state.WriteInt32Varint(3, ordered);
 		}
 	}
+
+	public ___PBN_Services___ContractOptionsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class ContractOptionsModel : TypeModel
 {
@@ -318,5 +323,10 @@ public sealed class ContractOptionsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___ContractOptionsModel, T>();
+	}
+
+	public ContractOptionsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

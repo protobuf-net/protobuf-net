@@ -110,6 +110,12 @@ partial class ListOptionsModel
         global::AotFixtures.ListOptions.Options global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.ListOptions.Options>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.ListOptions.Options value)
         {
             value ??= new global::AotFixtures.ListOptions.Options();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector5 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<double> collector6 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -117,50 +123,74 @@ partial class ListOptionsModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.Default;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1);
-                        if (tmp1 != null) value.Default = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1);
                         break;
                     }
                     case 2:
                     {
-                        var tmp2 = value.Packed;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint, tmp2);
-                        if (tmp2 != null) value.Packed = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint, ref collector2);
                         break;
                     }
                     case 3:
                     {
-                        var tmp3 = value.Overwrite;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, tmp3);
-                        if (tmp3 != null) value.Overwrite = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, ref collector3);
                         break;
                     }
                     case 4:
                     {
-                        var tmp4 = value.PackedOverwrite;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, tmp4);
-                        if (tmp4 != null) value.PackedOverwrite = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, ref collector4);
                         break;
                     }
                     case 5:
                     {
-                        var tmp5 = value.NotPacked;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5);
-                        if (tmp5 != null) value.NotPacked = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector5);
                         break;
                     }
                     case 6:
                     {
-                        var tmp6 = value.PackedDouble;
-                        tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, tmp6);
-                        if (tmp6 != null) value.PackedDouble = tmp6;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, ref collector6);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Default;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Default = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Packed;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint, tmp2, state.Context);
+                if (tmp2 != null) value.Packed = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Overwrite;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, tmp3, state.Context);
+                if (tmp3 != null) value.Overwrite = tmp3;
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.PackedOverwrite;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, tmp4, state.Context);
+                if (tmp4 != null) value.PackedOverwrite = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.NotPacked;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, state.Context);
+                if (tmp5 != null) value.NotPacked = tmp5;
+            }
+            if (collector6.HasValue)
+            {
+                var tmp6 = value.PackedDouble;
+                tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().CompleteRepeated(ref collector6, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, tmp6, state.Context);
+                if (tmp6 != null) value.PackedDouble = tmp6;
             }
             return value;
         }

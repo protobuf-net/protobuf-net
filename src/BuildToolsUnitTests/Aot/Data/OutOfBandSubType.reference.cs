@@ -26,7 +26,7 @@ internal sealed class ___PBN_Services___OutOfBandSubTypeModel : ISerializer<Shap
 		((ISubTypeSerializer<Shape>)this).WriteSubType(ref state, value);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -458,6 +458,11 @@ internal sealed class ___PBN_Services___OutOfBandSubTypeModel : ISerializer<Shap
 		Vehicle vehicle = value.Vehicle;
 		state.WriteMessage(2, SerializerFeatures.CategoryRepeated, vehicle, this);
 	}
+
+	public ___PBN_Services___OutOfBandSubTypeModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class OutOfBandSubTypeModel : TypeModel
 {
@@ -465,5 +470,10 @@ public sealed class OutOfBandSubTypeModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___OutOfBandSubTypeModel, T>();
+	}
+
+	public OutOfBandSubTypeModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

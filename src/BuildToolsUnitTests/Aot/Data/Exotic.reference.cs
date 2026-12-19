@@ -24,251 +24,323 @@ internal sealed class ___PBN_Services___ExoticModel : ISerializer<Exotics>
 			Exotics exotics = new Exotics();
 			value = exotics;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<int> collector2 = default;
+		RepeatedCollector<int> collector3 = default;
+		RepeatedCollector<int> collector4 = default;
+		RepeatedCollector<int> collector5 = default;
+		RepeatedCollector<int> collector6 = default;
+		RepeatedCollector<int> collector7 = default;
+		RepeatedCollector<int> collector8 = default;
+		RepeatedCollector<int> collector9 = default;
+		RepeatedCollector<int> collector10 = default;
+		RepeatedCollector<int> collector11 = default;
+		RepeatedCollector<int> collector12 = default;
+		RepeatedCollector<string> collector13 = default;
+		RepeatedCollector<int> collector14 = default;
+		RepeatedCollector<int> collector15 = default;
+		RepeatedCollector<int> collector16 = default;
+		RepeatedCollector<int> collector17 = default;
+		RepeatedCollector<int> collector18 = default;
+		RepeatedCollector<int> collector19 = default;
+		RepeatedCollector<int> collector20 = default;
+		RepeatedCollector<int> collector21 = default;
+		RepeatedCollector<int> collector22 = default;
+		RepeatedCollector<int> collector23 = default;
+		RepeatedCollector<int> collector24 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				IList<int> values = value.Interface;
-				values = RepeatedSerializer.CreateEnumerable<IList<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, values);
-				if (values != null)
-				{
-					value.Interface = values;
-				}
+				RepeatedSerializer.CreateEnumerable<IList<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
-			{
-				ICollection<int> collection = value.Collection;
-				collection = RepeatedSerializer.CreateEnumerable<ICollection<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, collection);
-				if (collection != null)
-				{
-					value.Collection = collection;
-				}
+				RepeatedSerializer.CreateEnumerable<ICollection<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			case 3:
-			{
-				IEnumerable<int> enumerable = value.Enumerable;
-				enumerable = RepeatedSerializer.CreateEnumerable<IEnumerable<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, enumerable);
-				if (enumerable != null)
-				{
-					value.Enumerable = enumerable;
-				}
+				RepeatedSerializer.CreateEnumerable<IEnumerable<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector3);
 				break;
-			}
 			case 4:
-			{
-				IReadOnlyList<int> readOnlyList = value.ReadOnlyList;
-				readOnlyList = RepeatedSerializer.CreateEnumerable<IReadOnlyList<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, readOnlyList);
-				if (readOnlyList != null)
-				{
-					value.ReadOnlyList = readOnlyList;
-				}
+				RepeatedSerializer.CreateEnumerable<IReadOnlyList<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector4);
 				break;
-			}
 			case 5:
-			{
-				HashSet<int> set = value.Set;
-				set = RepeatedSerializer.CreateSet<HashSet<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, set);
-				if (set != null)
-				{
-					value.Set = set;
-				}
+				RepeatedSerializer.CreateSet<HashSet<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector5);
 				break;
-			}
 			case 6:
-			{
-				Queue<int> queue = value.Queue;
-				queue = RepeatedSerializer.CreateQueue<Queue<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, queue);
-				if (queue != null)
-				{
-					value.Queue = queue;
-				}
+				RepeatedSerializer.CreateQueue<Queue<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector6);
 				break;
-			}
 			case 7:
-			{
-				Stack<int> stack = value.Stack;
-				stack = RepeatedSerializer.CreateStack<Stack<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, stack);
-				if (stack != null)
-				{
-					value.Stack = stack;
-				}
+				RepeatedSerializer.CreateStack<Stack<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector7);
 				break;
-			}
 			case 8:
-			{
-				ImmutableArray<int> immutableArray = value.ImmutableArray;
-				immutableArray = RepeatedSerializer.CreateImmutableArray<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableArray);
-				value.ImmutableArray = immutableArray;
+				RepeatedSerializer.CreateImmutableArray<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector8);
 				break;
-			}
 			case 9:
-			{
-				ImmutableList<int> immutableList = value.ImmutableList;
-				immutableList = RepeatedSerializer.CreateImmutableList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableList);
-				if (immutableList != null)
-				{
-					value.ImmutableList = immutableList;
-				}
+				RepeatedSerializer.CreateImmutableList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector9);
 				break;
-			}
 			case 10:
-			{
-				IImmutableList<int> immutableInterface = value.ImmutableInterface;
-				immutableInterface = RepeatedSerializer.CreateImmutableIList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableInterface);
-				if (immutableInterface != null)
-				{
-					value.ImmutableInterface = immutableInterface;
-				}
+				RepeatedSerializer.CreateImmutableIList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector10);
 				break;
-			}
 			case 11:
-			{
-				ConcurrentQueue<int> concurrentQueue = value.ConcurrentQueue;
-				concurrentQueue = RepeatedSerializer.CreateConcurrentQueue<ConcurrentQueue<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, concurrentQueue);
-				if (concurrentQueue != null)
-				{
-					value.ConcurrentQueue = concurrentQueue;
-				}
+				RepeatedSerializer.CreateConcurrentQueue<ConcurrentQueue<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector11);
 				break;
-			}
 			case 12:
-			{
-				ConcurrentBag<int> concurrentBag = value.ConcurrentBag;
-				concurrentBag = RepeatedSerializer.CreateConcurrentBag<ConcurrentBag<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, concurrentBag);
-				if (concurrentBag != null)
-				{
-					value.ConcurrentBag = concurrentBag;
-				}
+				RepeatedSerializer.CreateConcurrentBag<ConcurrentBag<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector12);
 				break;
-			}
 			case 13:
-			{
-				IList<string> strings = value.Strings;
-				strings = RepeatedSerializer.CreateEnumerable<IList<string>, string>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, strings);
-				if (strings != null)
-				{
-					value.Strings = strings;
-				}
+				RepeatedSerializer.CreateEnumerable<IList<string>, string>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector13);
 				break;
-			}
 			case 14:
-			{
-				SortedSet<int> sortedSet = value.SortedSet;
-				sortedSet = RepeatedSerializer.CreateEnumerable<SortedSet<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, sortedSet);
-				if (sortedSet != null)
-				{
-					value.SortedSet = sortedSet;
-				}
+				RepeatedSerializer.CreateEnumerable<SortedSet<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector14);
 				break;
-			}
 			case 15:
-			{
-				ISet<int> iSet = value.ISet;
-				iSet = RepeatedSerializer.CreateSet<ISet<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, iSet);
-				if (iSet != null)
-				{
-					value.ISet = iSet;
-				}
+				RepeatedSerializer.CreateSet<ISet<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector15);
 				break;
-			}
 			case 16:
-			{
-				IReadOnlyCollection<int> readOnlyCollection = value.ReadOnlyCollection;
-				readOnlyCollection = RepeatedSerializer.CreateEnumerable<IReadOnlyCollection<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, readOnlyCollection);
-				if (readOnlyCollection != null)
-				{
-					value.ReadOnlyCollection = readOnlyCollection;
-				}
+				RepeatedSerializer.CreateEnumerable<IReadOnlyCollection<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector16);
 				break;
-			}
 			case 17:
-			{
-				ConcurrentStack<int> concurrentStack = value.ConcurrentStack;
-				concurrentStack = RepeatedSerializer.CreateConcurrentStack<ConcurrentStack<int>, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, concurrentStack);
-				if (concurrentStack != null)
-				{
-					value.ConcurrentStack = concurrentStack;
-				}
+				RepeatedSerializer.CreateConcurrentStack<ConcurrentStack<int>, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector17);
 				break;
-			}
 			case 19:
-			{
-				ImmutableQueue<int> immutableQueue = value.ImmutableQueue;
-				immutableQueue = RepeatedSerializer.CreateImmutableQueue<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableQueue);
-				if (immutableQueue != null)
-				{
-					value.ImmutableQueue = immutableQueue;
-				}
+				RepeatedSerializer.CreateImmutableQueue<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector18);
 				break;
-			}
 			case 20:
-			{
-				IImmutableQueue<int> immutableIQueue = value.ImmutableIQueue;
-				immutableIQueue = RepeatedSerializer.CreateImmutableIQueue<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableIQueue);
-				if (immutableIQueue != null)
-				{
-					value.ImmutableIQueue = immutableIQueue;
-				}
+				RepeatedSerializer.CreateImmutableIQueue<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector19);
 				break;
-			}
 			case 21:
-			{
-				ImmutableStack<int> immutableStack = value.ImmutableStack;
-				immutableStack = RepeatedSerializer.CreateImmutableStack<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableStack);
-				if (immutableStack != null)
-				{
-					value.ImmutableStack = immutableStack;
-				}
+				RepeatedSerializer.CreateImmutableStack<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector20);
 				break;
-			}
 			case 22:
-			{
-				IImmutableStack<int> immutableIStack = value.ImmutableIStack;
-				immutableIStack = RepeatedSerializer.CreateImmutableIStack<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableIStack);
-				if (immutableIStack != null)
-				{
-					value.ImmutableIStack = immutableIStack;
-				}
+				RepeatedSerializer.CreateImmutableIStack<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector21);
 				break;
-			}
 			case 23:
-			{
-				ImmutableHashSet<int> immutableHashSet = value.ImmutableHashSet;
-				immutableHashSet = RepeatedSerializer.CreateImmutableHashSet<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableHashSet);
-				if (immutableHashSet != null)
-				{
-					value.ImmutableHashSet = immutableHashSet;
-				}
+				RepeatedSerializer.CreateImmutableHashSet<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector22);
 				break;
-			}
 			case 24:
-			{
-				ImmutableSortedSet<int> immutableSortedSet = value.ImmutableSortedSet;
-				immutableSortedSet = RepeatedSerializer.CreateImmutableSortedSet<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableSortedSet);
-				if (immutableSortedSet != null)
-				{
-					value.ImmutableSortedSet = immutableSortedSet;
-				}
+				RepeatedSerializer.CreateImmutableSortedSet<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector23);
 				break;
-			}
 			case 25:
-			{
-				IImmutableSet<int> immutableISet = value.ImmutableISet;
-				immutableISet = RepeatedSerializer.CreateImmutableISet<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableISet);
-				if (immutableISet != null)
-				{
-					value.ImmutableISet = immutableISet;
-				}
+				RepeatedSerializer.CreateImmutableISet<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector24);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			IList<int> values = value.Interface;
+			values = RepeatedSerializer.CreateEnumerable<IList<int>, int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, values, state.Context);
+			if (values != null)
+			{
+				value.Interface = values;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			ICollection<int> collection = value.Collection;
+			collection = RepeatedSerializer.CreateEnumerable<ICollection<int>, int>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, collection, state.Context);
+			if (collection != null)
+			{
+				value.Collection = collection;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			IEnumerable<int> enumerable = value.Enumerable;
+			enumerable = RepeatedSerializer.CreateEnumerable<IEnumerable<int>, int>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, enumerable, state.Context);
+			if (enumerable != null)
+			{
+				value.Enumerable = enumerable;
+			}
+		}
+		if (collector4.HasValue)
+		{
+			IReadOnlyList<int> readOnlyList = value.ReadOnlyList;
+			readOnlyList = RepeatedSerializer.CreateEnumerable<IReadOnlyList<int>, int>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, readOnlyList, state.Context);
+			if (readOnlyList != null)
+			{
+				value.ReadOnlyList = readOnlyList;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			HashSet<int> set = value.Set;
+			set = RepeatedSerializer.CreateSet<HashSet<int>, int>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, set, state.Context);
+			if (set != null)
+			{
+				value.Set = set;
+			}
+		}
+		if (collector6.HasValue)
+		{
+			Queue<int> queue = value.Queue;
+			queue = RepeatedSerializer.CreateQueue<Queue<int>, int>().CompleteRepeated(ref collector6, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, queue, state.Context);
+			if (queue != null)
+			{
+				value.Queue = queue;
+			}
+		}
+		if (collector7.HasValue)
+		{
+			Stack<int> stack = value.Stack;
+			stack = RepeatedSerializer.CreateStack<Stack<int>, int>().CompleteRepeated(ref collector7, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, stack, state.Context);
+			if (stack != null)
+			{
+				value.Stack = stack;
+			}
+		}
+		if (collector8.HasValue)
+		{
+			ImmutableArray<int> immutableArray = value.ImmutableArray;
+			immutableArray = RepeatedSerializer.CreateImmutableArray<int>().CompleteRepeated(ref collector8, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableArray, state.Context);
+			value.ImmutableArray = immutableArray;
+		}
+		if (collector9.HasValue)
+		{
+			ImmutableList<int> immutableList = value.ImmutableList;
+			immutableList = RepeatedSerializer.CreateImmutableList<int>().CompleteRepeated(ref collector9, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableList, state.Context);
+			if (immutableList != null)
+			{
+				value.ImmutableList = immutableList;
+			}
+		}
+		if (collector10.HasValue)
+		{
+			IImmutableList<int> immutableInterface = value.ImmutableInterface;
+			immutableInterface = RepeatedSerializer.CreateImmutableIList<int>().CompleteRepeated(ref collector10, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableInterface, state.Context);
+			if (immutableInterface != null)
+			{
+				value.ImmutableInterface = immutableInterface;
+			}
+		}
+		if (collector11.HasValue)
+		{
+			ConcurrentQueue<int> concurrentQueue = value.ConcurrentQueue;
+			concurrentQueue = RepeatedSerializer.CreateConcurrentQueue<ConcurrentQueue<int>, int>().CompleteRepeated(ref collector11, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, concurrentQueue, state.Context);
+			if (concurrentQueue != null)
+			{
+				value.ConcurrentQueue = concurrentQueue;
+			}
+		}
+		if (collector12.HasValue)
+		{
+			ConcurrentBag<int> concurrentBag = value.ConcurrentBag;
+			concurrentBag = RepeatedSerializer.CreateConcurrentBag<ConcurrentBag<int>, int>().CompleteRepeated(ref collector12, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, concurrentBag, state.Context);
+			if (concurrentBag != null)
+			{
+				value.ConcurrentBag = concurrentBag;
+			}
+		}
+		if (collector13.HasValue)
+		{
+			IList<string> strings = value.Strings;
+			strings = RepeatedSerializer.CreateEnumerable<IList<string>, string>().CompleteRepeated(ref collector13, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, strings, state.Context);
+			if (strings != null)
+			{
+				value.Strings = strings;
+			}
+		}
+		if (collector14.HasValue)
+		{
+			SortedSet<int> sortedSet = value.SortedSet;
+			sortedSet = RepeatedSerializer.CreateEnumerable<SortedSet<int>, int>().CompleteRepeated(ref collector14, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, sortedSet, state.Context);
+			if (sortedSet != null)
+			{
+				value.SortedSet = sortedSet;
+			}
+		}
+		if (collector15.HasValue)
+		{
+			ISet<int> iSet = value.ISet;
+			iSet = RepeatedSerializer.CreateSet<ISet<int>, int>().CompleteRepeated(ref collector15, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, iSet, state.Context);
+			if (iSet != null)
+			{
+				value.ISet = iSet;
+			}
+		}
+		if (collector16.HasValue)
+		{
+			IReadOnlyCollection<int> readOnlyCollection = value.ReadOnlyCollection;
+			readOnlyCollection = RepeatedSerializer.CreateEnumerable<IReadOnlyCollection<int>, int>().CompleteRepeated(ref collector16, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, readOnlyCollection, state.Context);
+			if (readOnlyCollection != null)
+			{
+				value.ReadOnlyCollection = readOnlyCollection;
+			}
+		}
+		if (collector17.HasValue)
+		{
+			ConcurrentStack<int> concurrentStack = value.ConcurrentStack;
+			concurrentStack = RepeatedSerializer.CreateConcurrentStack<ConcurrentStack<int>, int>().CompleteRepeated(ref collector17, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, concurrentStack, state.Context);
+			if (concurrentStack != null)
+			{
+				value.ConcurrentStack = concurrentStack;
+			}
+		}
+		if (collector18.HasValue)
+		{
+			ImmutableQueue<int> immutableQueue = value.ImmutableQueue;
+			immutableQueue = RepeatedSerializer.CreateImmutableQueue<int>().CompleteRepeated(ref collector18, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableQueue, state.Context);
+			if (immutableQueue != null)
+			{
+				value.ImmutableQueue = immutableQueue;
+			}
+		}
+		if (collector19.HasValue)
+		{
+			IImmutableQueue<int> immutableIQueue = value.ImmutableIQueue;
+			immutableIQueue = RepeatedSerializer.CreateImmutableIQueue<int>().CompleteRepeated(ref collector19, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableIQueue, state.Context);
+			if (immutableIQueue != null)
+			{
+				value.ImmutableIQueue = immutableIQueue;
+			}
+		}
+		if (collector20.HasValue)
+		{
+			ImmutableStack<int> immutableStack = value.ImmutableStack;
+			immutableStack = RepeatedSerializer.CreateImmutableStack<int>().CompleteRepeated(ref collector20, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableStack, state.Context);
+			if (immutableStack != null)
+			{
+				value.ImmutableStack = immutableStack;
+			}
+		}
+		if (collector21.HasValue)
+		{
+			IImmutableStack<int> immutableIStack = value.ImmutableIStack;
+			immutableIStack = RepeatedSerializer.CreateImmutableIStack<int>().CompleteRepeated(ref collector21, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableIStack, state.Context);
+			if (immutableIStack != null)
+			{
+				value.ImmutableIStack = immutableIStack;
+			}
+		}
+		if (collector22.HasValue)
+		{
+			ImmutableHashSet<int> immutableHashSet = value.ImmutableHashSet;
+			immutableHashSet = RepeatedSerializer.CreateImmutableHashSet<int>().CompleteRepeated(ref collector22, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableHashSet, state.Context);
+			if (immutableHashSet != null)
+			{
+				value.ImmutableHashSet = immutableHashSet;
+			}
+		}
+		if (collector23.HasValue)
+		{
+			ImmutableSortedSet<int> immutableSortedSet = value.ImmutableSortedSet;
+			immutableSortedSet = RepeatedSerializer.CreateImmutableSortedSet<int>().CompleteRepeated(ref collector23, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableSortedSet, state.Context);
+			if (immutableSortedSet != null)
+			{
+				value.ImmutableSortedSet = immutableSortedSet;
+			}
+		}
+		if (collector24.HasValue)
+		{
+			IImmutableSet<int> immutableISet = value.ImmutableISet;
+			immutableISet = RepeatedSerializer.CreateImmutableISet<int>().CompleteRepeated(ref collector24, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, immutableISet, state.Context);
+			if (immutableISet != null)
+			{
+				value.ImmutableISet = immutableISet;
 			}
 		}
 		return value;
@@ -419,7 +491,7 @@ internal sealed class ___PBN_Services___ExoticModel : ISerializer<Exotics>
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -430,6 +502,11 @@ internal sealed class ___PBN_Services___ExoticModel : ISerializer<Exotics>
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___ExoticModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class ExoticModel : TypeModel
 {
@@ -437,5 +514,10 @@ public sealed class ExoticModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___ExoticModel, T>();
+	}
+
+	public ExoticModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

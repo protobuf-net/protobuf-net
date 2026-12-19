@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using ProtoBuf.Meta;
 using ProtoBuf.Serializers;
 
@@ -105,6 +106,10 @@ namespace ProtoBuf.Internal.Serializers
             }
             for (int i = 0; i < values.Length; i++)
                 values[i] = GetValue(value, i);
+
+            // a repeated member is collected across the whole message and built once after the loop;
+            // see TypeSerializer.DeserializeBody for why this frame gains one local and no try/finally
+            object[] boxes = null;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -112,14 +117,54 @@ namespace ProtoBuf.Internal.Serializers
                 if (field <= tails.Length)
                 {
                     IRuntimeProtoSerializerNode tail = tails[field - 1];
-                    values[field - 1] = tails[field - 1].Read(ref state, tail.RequiresOldValue ? values[field - 1] : null);
+                    if (!TryCollect(ref state, field - 1, ref boxes))
+                    {
+                        values[field - 1] = tail.Read(ref state, tail.RequiresOldValue ? values[field - 1] : null);
+                    }
                 }
                 else
                 {
                     state.SkipField();
                 }
             }
+            if (boxes is not null)
+            {
+                CompleteCollected(ref state, values, boxes);
+            }
             return invokeCtor ? ctor.Invoke(values) : value;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)] // keep its locals out of Read's frame
+        private bool TryCollect(ref ProtoReader.State state, int index, ref object[] boxes)
+        {
+            if (tails[index] is not IRepeatedCollecting collecting) return false;
+            boxes ??= new object[tails.Length];
+            collecting.Collect(ref state, boxes[index] ??= collecting.CreateBox());
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void CompleteCollected(ref ProtoReader.State state, object[] values, object[] boxes)
+        {
+            try
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] is not { } box) continue;
+                    var collecting = (IRepeatedCollecting)tails[i];
+                    if (collecting.HasValue(box))
+                    {
+                        values[i] = collecting.Complete(ref state, tails[i].RequiresOldValue ? values[i] : null, box);
+                    }
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] is { } box) ((IRepeatedCollecting)tails[i]).Release(box);
+                }
+            }
         }
 
         public void Write(ref ProtoWriter.State state, object value)
@@ -255,6 +300,45 @@ namespace ProtoBuf.Internal.Serializers
 
                 if (!ExpectedType.IsValueType) ctx.MarkLabel(skipOld);
 
+                // a repeated member is collected across the whole message and built once after the
+                // loop - see TypeSerializer, which does the same for ordinary contracts
+                IRepeatedCollecting[] collecting = new IRepeatedCollecting[members.Length];
+                Compiler.Local[] collectors = new Compiler.Local[members.Length];
+                for (int i = 0; i < members.Length; i++)
+                {
+                    if ((collecting[i] = RepeatedDecorator.FindCollecting(tails[i])) is { } node)
+                    {
+                        collectors[i] = new Compiler.Local(ctx, node.CollectorType);
+                        ctx.InitLocal(node.CollectorType, collectors[i]); // locals are pooled, so not necessarily zeroed
+                    }
+                }
+
+                void EmitTailRead(int i)
+                {
+                    IRuntimeProtoSerializerNode tail = tails[i];
+                    Compiler.Local oldValIfNeeded = tail.RequiresOldValue ? locals[i] : null;
+                    ctx.ReadNullCheckedTail(locals[i].Type, tail, oldValIfNeeded);
+                    if (tail.ReturnsValue)
+                    {
+                        if (locals[i].Type.IsValueType)
+                        {
+                            ctx.StoreValue(locals[i]);
+                        }
+                        else
+                        {
+                            Compiler.CodeLabel hasValue = ctx.DefineLabel(), allDone = ctx.DefineLabel();
+
+                            ctx.CopyValue();
+                            ctx.BranchIfTrue(hasValue, true); // interpret null as "don't assign"
+                            ctx.DiscardValue();
+                            ctx.Branch(allDone, true);
+                            ctx.MarkLabel(hasValue);
+                            ctx.StoreValue(locals[i]);
+                            ctx.MarkLabel(allDone);
+                        }
+                    }
+                }
+
                 using (Compiler.Local fieldNumber = new Compiler.Local(ctx, typeof(int)))
                 {
                     Compiler.CodeLabel @continue = ctx.DefineLabel(),
@@ -280,27 +364,13 @@ namespace ProtoBuf.Internal.Serializers
                     for (int i = 0; i < handlers.Length; i++)
                     {
                         ctx.MarkLabel(handlers[i]);
-                        IRuntimeProtoSerializerNode tail = tails[i];
-                        Compiler.Local oldValIfNeeded = tail.RequiresOldValue ? locals[i] : null;
-                        ctx.ReadNullCheckedTail(locals[i].Type, tail, oldValIfNeeded);
-                        if (tail.ReturnsValue)
+                        if (collecting[i] is { } node)
                         {
-                            if (locals[i].Type.IsValueType)
-                            {
-                                ctx.StoreValue(locals[i]);
-                            }
-                            else
-                            {
-                                Compiler.CodeLabel hasValue = ctx.DefineLabel(), allDone = ctx.DefineLabel();
-
-                                ctx.CopyValue();
-                                ctx.BranchIfTrue(hasValue, true); // interpret null as "don't assign"
-                                ctx.DiscardValue();
-                                ctx.Branch(allDone, true);
-                                ctx.MarkLabel(hasValue);
-                                ctx.StoreValue(locals[i]);
-                                ctx.MarkLabel(allDone);
-                            }
+                            node.EmitCollect(ctx, collectors[i]);
+                        }
+                        else
+                        {
+                            EmitTailRead(i);
                         }
                         ctx.Branch(@continue, false);
                     }
@@ -315,6 +385,19 @@ namespace ProtoBuf.Internal.Serializers
                     ctx.StoreValue(fieldNumber);
                     ctx.LoadValue(0);
                     ctx.BranchIfGreater(processField, false);
+                }
+                for (int i = 0; i < members.Length; i++)
+                {
+                    if (collecting[i] is not { } node) continue;
+                    var skip = ctx.DefineLabel();
+                    ctx.LoadAddress(collectors[i], node.CollectorType);
+                    ctx.EmitCall(node.CollectorType.GetProperty(nameof(RepeatedCollector<int>.HasValue)).GetGetMethod());
+                    ctx.BranchIfFalse(skip, false);
+                    ctx.SetCollector(node, collectors[i]);
+                    EmitTailRead(i);
+                    ctx.ClearCollector(node);
+                    ctx.MarkLabel(skip);
+                    collectors[i].Dispose();
                 }
                 for (int i = 0; i < locals.Length; i++)
                 {
