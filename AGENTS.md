@@ -25,7 +25,7 @@ restore a "current on" column to the table below and drop it again when the bran
 wrong-branch claims were shipped the last time it was left off during a stack, one of them in this
 very table.
 
-`v4` last took `main` on **2026-12-15** (#1405, the 3.4.52 security fix). `main` squash-merges, which
+`v4` last took `main` on **2026-12-19** (the 3.4.68 release). `main` squash-merges, which
 drops its ancestry, so a `main` -> `v4` merge PR is landed by fast-forwarding `v4` to the PR's head
 rather than by the merge button - #1398 was squash-merged and left `v4` 21 commits behind.
 `main` is the released line and is no longer ahead of this one; a fix that has to ship before v4
@@ -922,6 +922,7 @@ no behaviour to reproduce and nothing outstanding. These were established by pro
 | `[NullWrappedCollection]` on a non-collection | throws *"can only be used with collection types"* |
 | `[ProtoInclude(tag, "TypeName")]` | resolves at runtime; throws *"Unable to resolve sub-type"* even for a live type |
 | a member or sub-type on a `[ProtoReserved]` number or name | throws *"Field 31 is reserved and cannot be used for…"* |
+| a member or sub-type field number above 536870911 (`[ProtoMember]`, `[ProtoInclude]`, `[ProtoSubType]`) | throws `ArgumentOutOfRangeException` while building the model |
 | a **value-type** `[ProtoInclude]` sub-type | throws *"Unexpected sub-type"* |
 | a **multi-dimensional array** (`int[,]`) | throws *"Repeated data of type System.Int32[,] is not supported"* |
 | a **jagged or nested** collection (`string[][]`, `List<int>[]`, `List<List<int>>`) | throws *"Nested or jagged lists, arrays and maps are not supported"* |

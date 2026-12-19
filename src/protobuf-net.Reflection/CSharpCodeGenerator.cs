@@ -492,6 +492,36 @@ namespace ProtoBuf.Reflection
                             }
                             if (!defaultValue.IsNullOrWhiteSpace())
                             {
+                                // In an expression, a property can hide the first part of a relative type name.
+                                var separator = typeName.IndexOf('.');
+                                var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+                                // Resolve the type denoted by firstPart before comparing member types.
+                                IType? firstType = enumType;
+                                while (firstType != null && FindNameFromCommonAncestor(obj.Parent as IType, firstType, ctx.NameNormalizer) != firstPart)
+                                {
+                                    firstType = firstType.Parent;
+                                }
+                                for (var scope = obj.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
+                                {
+                                    // C# permits "Color Color" when the property has the named type itself.
+                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart
+                                        && (x.label == FieldDescriptorProto.Label.LabelRepeated || firstType == null
+                                            || !ReferenceEquals(ctx.TryFind<IType>(x.TypeName), firstType))))
+                                    {
+                                        var root = enumType.Parent;
+                                        while (root?.Parent is DescriptorProto outer) root = outer;
+                                        var namespaceOverride = (root as DescriptorProto)?.Options?.GetOptions()?.Namespace;
+                                        var fullName = string.IsNullOrWhiteSpace(namespaceOverride)
+                                            ? FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer)
+                                            : namespaceOverride + "." + FindNameFromCommonAncestor(root?.Parent, enumType, ctx.NameNormalizer);
+                                        if (!fullName.IsNullOrWhiteSpace())
+                                        {
+                                            typeName = fullName.StartsWith("global::", StringComparison.Ordinal)
+                                                ? fullName : "global::" + fullName;
+                                        }
+                                        break;
+                                    }
+                                }
                                 defaultValue = typeName + "." + defaultValue;
                             }
                         }
@@ -1329,7 +1359,7 @@ namespace ProtoBuf.Reflection
         //   or the target is a descendent; either way, just concat what is left (including the package
         //   if the package itself was different)
 
-        private string? FindNameFromCommonAncestor(IType declaring, IType target, NameNormalizer normalizer)
+        private string? FindNameFromCommonAncestor(IType? declaring, IType target, NameNormalizer normalizer)
         {
             // trivial case; asking for self, or asking for immediate child
             if (ReferenceEquals(declaring, target) || ReferenceEquals(declaring, target.Parent))

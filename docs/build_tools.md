@@ -5,7 +5,7 @@ example duplicating a field number in a data-contract, or using an incompatible 
 
 Wouldn't it be great if you could see these problems at build time? Well: that's where `protobuf-net.BuildTools` comes in!
 
-`protobuf-net.BuildTools` is a NuGet package that contaings C# "analyzers" that warn you about problems it can see, that works with most build tools,
+`protobuf-net.BuildTools` is a NuGet package that contains C# "analyzers" that warn you about problems it can see, that works with most build tools,
 including Visual Studio and `dotnet build` at the command-line. It has no runtime dependencies and doesn't need to be shipped with your application.
 
 ## Turning it off

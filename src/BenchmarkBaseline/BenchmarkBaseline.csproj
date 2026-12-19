@@ -35,8 +35,12 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="6.0.2" />
     <PackageReference Include="protobuf-net" VersionOverride="[2.4.7]" />
     <PackageReference Include="Pipelines.Sockets.Unofficial" />
+    <PackageReference Include="System.CodeDom" />
+    <PackageReference Include="System.IO.Pipelines" />
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
     <PackageReference Include="System.Runtime.InteropServices.RuntimeInformation" />
     <PackageReference Include="System.Collections.Immutable" />

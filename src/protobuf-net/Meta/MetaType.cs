@@ -126,7 +126,7 @@ namespace ProtoBuf.Meta
         public MetaType AddSubType(int fieldNumber, Type derivedType, DataFormat dataFormat)
         {
             if (derivedType is null) throw new ArgumentNullException(nameof(derivedType));
-            if (fieldNumber < 1) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            AssertValidFieldNumber(fieldNumber);
             if (!(Type.IsClass || Type.IsInterface) || Type.IsSealed)
             {
                 throw new InvalidOperationException("Sub-types can only be added to non-sealed classes: " + Type.NormalizeName());
@@ -2578,9 +2578,21 @@ namespace ProtoBuf.Meta
             }
         }
 
+        /// <summary>
+        /// The largest field number protobuf allows: field numbers are 29 bits on the wire.
+        /// </summary>
+        internal const int MaxFieldNumber = 536870911;
+
         internal static void AssertValidFieldNumber(int fieldNumber)
         {
-            if (fieldNumber < 1) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            // above the maximum, the number does not survive the 3-bit shift into the field header:
+            // depending on the value, the payload either fails to read back or reads back as a
+            // different (often absent) field, silently
+            if (fieldNumber < 1 || fieldNumber > MaxFieldNumber)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fieldNumber), fieldNumber,
+                    "Field numbers must be in the range 1-" + MaxFieldNumber + ".");
+            }
         }
 
         /// <summary>
