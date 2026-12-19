@@ -453,6 +453,15 @@ namespace Google.Protobuf.Reflection
 
             foreach (var file in Files)
             {
+                // protoc (GetDescriptorSetFiles) walks a top-level file's option imports
+                // *before* its ordinary imports, whatever order the source lists them in
+                if (file.IncludeInOutput)
+                {
+                    foreach (var dep in file.OptionDependencies)
+                    {
+                        Observe(TryFindFileByName(dep));
+                    }
+                }
                 Observe(file);
             }
             Files.Sort((x, y) => GetOrder(x).CompareTo(GetOrder(y)));
@@ -838,7 +847,7 @@ namespace Google.Protobuf.Reflection
 
                 if (tokens.ConsumeIf(TokenType.Symbol, ","))
                 {
-                    tokens.Consume();
+                    // the next range follows directly
                 }
                 else if (tokens.ConsumeIf(TokenType.Symbol, "["))
                 {
@@ -1056,7 +1065,22 @@ namespace Google.Protobuf.Reflection
             {
                 var msgFeatures = parent.Apply(message.Options?.Features);
                 message.ResolvedFeatures = msgFeatures;
-                foreach (var field in message.Fields) ApplyFieldFeatures(field, msgFeatures);
+                // a field in a oneof inherits from the oneof, not directly from the message
+                ParsedFeatures[] oneofFeatures = null;
+                if (message.OneofDecls.Exists(static o => o.Options?.Features is not null))
+                {
+                    oneofFeatures = new ParsedFeatures[message.OneofDecls.Count];
+                    for (int i = 0; i < oneofFeatures.Length; i++)
+                    {
+                        oneofFeatures[i] = msgFeatures.Apply(message.OneofDecls[i].Options?.Features);
+                    }
+                }
+                foreach (var field in message.Fields)
+                {
+                    ApplyFieldFeatures(field, oneofFeatures is not null && field.ShouldSerializeOneofIndex()
+                        && field.OneofIndex >= 0 && field.OneofIndex < oneofFeatures.Length
+                        ? oneofFeatures[field.OneofIndex] : msgFeatures);
+                }
                 foreach (var extension in message.Extensions) ApplyFieldFeatures(extension, msgFeatures);
                 foreach (var nested in message.NestedTypes) ApplyFeatures(nested, msgFeatures);
                 foreach (var @enum in message.EnumTypes) ApplyEnumFeatures(@enum, msgFeatures);
@@ -1995,7 +2019,26 @@ namespace Google.Protobuf.Reflection
             /// list value are same-named siblings of the same field, and <see cref="List{T}.Sort"/>
             /// is not stable.
             /// </summary>
-            public int Ordinal { get; }
+            public int Ordinal { get; private set; }
+
+            /// <summary>The name part this node was built from; identifies its statement.</summary>
+            public UninterpretedOption.NamePart Part { get; private set; }
+
+            /// <summary>
+            /// Folds <paramref name="other"/> - the same field reached by a different spelling,
+            /// such as <c>(pkg.opt)</c> and <c>(opt)</c> - into this node, as protoc merges by
+            /// field rather than by name. Its children keep their relative order, after ours.
+            /// </summary>
+            public void Absorb(OptionHive other)
+            {
+                int offset = Children.Count == 0 ? 0 : Children.Max(static x => x.Ordinal) + 1;
+                foreach (var child in other.Children)
+                {
+                    child.Ordinal += offset;
+                    Children.Add(child);
+                }
+                Options.AddRange(other.Options);
+            }
             public int? RepeatIndex { get; }
             public Token Token { get; }
             public List<UninterpretedOption> Options { get; } = new List<UninterpretedOption>();
@@ -2013,12 +2056,16 @@ namespace Google.Protobuf.Reflection
                     OptionHive nextLevel = null;
                     foreach (var name in option.Names)
                     {
-                        nextLevel = level.Children.Find(x => x.Name == name.name_part
-                            && x.IsExtension == name.IsExtension && x.RepeatIndex == name.RepeatIndex);
+                        // one node per *statement*, not per spelling: the parts of one statement
+                        // (and of one list element) are shared instances, and each statement
+                        // has its own. A repeated message field takes one element per statement,
+                        // which merging by name lost; MergeSameFieldSiblings then merges what
+                        // protoc merges - a non-repeated field, however it was spelled.
+                        nextLevel = level.Children.Find(x => ReferenceEquals(x.Part, name));
                         if (nextLevel == null)
                         {
                             nextLevel = new OptionHive(name.name_part, name.IsExtension, name.Token,
-                                level.Children.Count, name.RepeatIndex);
+                                level.Children.Count, name.RepeatIndex) { Part = name };
                             level.Children.Add(nextLevel);
                         }
                         level = nextLevel;
@@ -2030,6 +2077,7 @@ namespace Google.Protobuf.Reflection
         }
         private static void AppendOptions(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, List<OptionHive> options, bool resolveOnly, int depth, bool messageSet)
         {
+            if (resolveOnly && options.Count > 1) MergeSameFieldSiblings(file, extendee, options);
             foreach (var option in options)
                 AppendOption(file, ref state, ctx, extendee, option, resolveOnly, depth, messageSet);
 
@@ -2059,6 +2107,93 @@ namespace Google.Protobuf.Reflection
             } while (raw != 0);
             Array.Resize(ref buffer, len);
             return buffer;
+        }
+        /// <summary>
+        /// Writes text format's expanded <c>Any</c> - <c>[type.googleapis.com/pkg.Type] { ... }</c> -
+        /// as the <c>Any</c> it stands for: the URL as field 1, and the named message, built from
+        /// the block, as the bytes of field 2. Out of line for the same stack reason as below.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AppendAnyOption(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, OptionHive option, bool resolveOnly, int depth)
+        {
+            var typeName = option.Name.Substring(option.Name.LastIndexOf('/') + 1);
+            if (extendee.TrimStart(ParserContext.Period) != "google.protobuf.Any")
+            {
+                if (!resolveOnly) ctx.Errors.Error(option.Token, $"'[{option.Name}]' names a type URL, which is only valid inside a google.protobuf.Any", ErrorCode.MissingCustomOption);
+                return;
+            }
+            if (!file.TryResolveMessage("." + typeName, null, out var type, true))
+            {
+                if (!resolveOnly) ctx.Errors.Error(option.Token, $"unable to resolve the type '{typeName}' named by '[{option.Name}]'", ErrorCode.MissingCustomOption);
+                return;
+            }
+            var typeFile = GetFile(type);
+            bool messageSet = type.Options?.MessageSetWireFormat ?? false;
+            if (resolveOnly)
+            {
+                AppendOptions(typeFile, ref state, ctx, type.FullyQualifiedName, option.Children, true, depth + 1, messageSet);
+                return;
+            }
+            state.WriteFieldHeader(1, WireType.String);
+            state.WriteString(option.Name);
+            state.WriteFieldHeader(2, WireType.String);
+#pragma warning disable CS0618 // legacy StartSubItem API, as AppendOption
+            var payload = state.StartSubItem(null);
+            AppendOptions(typeFile, ref state, ctx, type.FullyQualifiedName, option.Children, false, depth + 1, messageSet);
+            state.EndSubItem(payload);
+#pragma warning restore CS0618
+        }
+
+        /// <summary>
+        /// The hive groups statements by spelling, so <c>(.pkg.opt).a</c>, <c>(pkg.opt).b</c> and
+        /// <c>(opt).c</c> arrive as three siblings; protoc sets one field and writes one message.
+        /// Resolve each sibling's field first and merge those that agree, before anything recurses
+        /// into them, so that their own children are merged in turn.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void MergeSameFieldSiblings(FileDescriptorProto file, string extendee, List<OptionHive> options)
+        {
+            DescriptorProto msg = null;
+            bool msgResolved = false;
+            List<OptionHive> merged = null;
+            foreach (var option in options)
+            {
+                if (option.Field is not null || option.Name is null) continue;
+                if (option.IsExtension)
+                {
+                    if (option.Name.IndexOf('/') < 0 && file.TryResolveExtension(extendee, option.Name, out var ext)) option.Field = ext;
+                }
+                else
+                {
+                    if (!msgResolved)
+                    {
+                        msgResolved = true;
+                        if (!file.TryResolveMessage(extendee, null, out msg, true)) msg = null;
+                    }
+                    option.Field = msg?.Fields.Find(x => x.Name == option.Name);
+                }
+            }
+            for (int i = 0; i < options.Count; i++)
+            {
+                var keep = options[i];
+                if (keep.Field is null || keep.Children.Count == 0
+                    || keep.Field.label == FieldDescriptorProto.Label.LabelRepeated) continue;
+                for (int j = options.Count - 1; j > i; j--)
+                {
+                    var other = options[j];
+                    if (ReferenceEquals(other.Field, keep.Field) && other.RepeatIndex == keep.RepeatIndex && other.Children.Count != 0)
+                    {
+                        // j descends, so absorb in reverse and restore encounter order after
+                        options.RemoveAt(j);
+                        (merged ??= new List<OptionHive>()).Insert(0, other);
+                    }
+                }
+                if (merged is not null)
+                {
+                    foreach (var other in merged) keep.Absorb(other);
+                    merged.Clear();
+                }
+            }
         }
         // AppendOption recurses once per segment of a dotted option path, so these live out of
         // line: inlined, their locals widen every recursive frame, and NestingDepthTests'
@@ -2107,6 +2242,12 @@ namespace Google.Protobuf.Reflection
         {
             static bool ShouldWrite(FieldDescriptorProto f, string v, string d)
                 => f.label != FieldDescriptorProto.Label.LabelOptional || v != (f.DefaultValue ?? d);
+
+            if (option.IsExtension && option.Name.IndexOf('/') >= 0)
+            {
+                AppendAnyOption(file, ref state, ctx, extendee, option, resolveOnly, depth);
+                return;
+            }
 
             // resolve the field for this level
             FieldDescriptorProto field = option.Field;
@@ -3741,6 +3882,12 @@ namespace ProtoBuf.Reflection
                 bool isExtension = tokens.ConsumeIf(TokenType.Symbol, isBlock ? "[" : "(");
                 string key = tokens.Consume(TokenType.AlphaNumeric);
                 var keyToken = tokens.Previous;
+                if (isExtension && isBlock && tokens.ConsumeIf(TokenType.Symbol, "/"))
+                {
+                    // text format's expanded Any: `[type.googleapis.com/pkg.Type] { ... }`; a
+                    // bracketed name containing '/' is a type URL, never an extension
+                    key = key + "/" + tokens.Consume(TokenType.AlphaNumeric);
+                }
                 if (isExtension) tokens.Consume(TokenType.Symbol, isBlock ? "]" : ")");
 
                 if (!isExtension && key.StartsWith("."))
@@ -3898,6 +4045,14 @@ namespace ProtoBuf.Reflection
                 var field = parent as FieldDescriptorProto;
                 bool isField = typeof(T) == typeof(FieldOptions) && field != null;
                 var singleKey = (nameParts.Count == 1 && !nameParts[0].IsExtension) ? nameParts[0].name_part : null;
+                // the aggregate form `features = { enum_type: CLOSED }` arrives here as the two
+                // parts [features, enum_type]; it means exactly `features.enum_type = CLOSED`
+                var featureKey = singleKey;
+                if (nameParts.Count == 2 && !nameParts[0].IsExtension && !nameParts[1].IsExtension
+                    && nameParts[0].name_part == "features" && nameParts[1].RepeatIndex is null)
+                {
+                    featureKey = "features." + nameParts[1].name_part;
+                }
                 if (singleKey == "default" && isField)
                 {
                     string defaultValue = tokens.ConsumeString(field.type == FieldDescriptorProto.Type.TypeBytes);
@@ -3920,7 +4075,7 @@ namespace ProtoBuf.Reflection
                     {
                         obj.Deprecated = tokens.ConsumeBoolean();
                     }
-                    else if (singleKey is not null && singleKey.StartsWith("features.") && TryParseFeature(singleKey, obj, nameParts[0].Token))
+                    else if (featureKey is not null && featureKey.StartsWith("features.") && TryParseFeature(featureKey, obj, nameParts[nameParts.Count - 1].Token))
                     {
                         // handled (or error already reported)
                     }
@@ -4034,6 +4189,9 @@ namespace ProtoBuf.Reflection
                         case "-inf":
                         case "nan":
                             break;
+                        case "-nan":
+                            defaultValue = "nan"; // as protoc normalises it
+                            break;
                         default:
                             if (TokenExtensions.TryParseDouble(defaultValue, out var val))
                             {
@@ -4052,6 +4210,9 @@ namespace ProtoBuf.Reflection
                         case "inf":
                         case "-inf":
                         case "nan":
+                            break;
+                        case "-nan":
+                            defaultValue = "nan"; // as protoc normalises it
                             break;
                         default:
                             if (TokenExtensions.TryParseSingle(defaultValue, out var val))
