@@ -39,7 +39,7 @@ migrating the data too. You aren't stuck *entirely* at this level, though; the c
 - at the individual field/property
 - at the `RuntimeTypeModel`, `MetaType` and `ValueMember`, if you are building runtime-models - see below
 
-This gives you lots of options for configuring an evolving system - exploting new conventions when available, but without breaking old data. For example:
+This gives you lots of options for configuring an evolving system - exploiting new conventions when available, but without breaking old data. For example:
 
 ``` c#
 [module: CompatibilityLevel(CompatibilityLevel.Level300)] // all new types should use the new conventions
@@ -61,7 +61,7 @@ If a member resolves as level `200` **and** is annotated to use `DataFormat.Well
 
 ## Why is this even necessary?
 
-The recommeded options change over time because *new conventions* evolve over time. When `bcl.proto` was created, there *was* no `timestamp.proto` or
+The recommended options change over time because *new conventions* evolve over time. When `bcl.proto` was created, there *was* no `timestamp.proto` or
 `duration.proto`. Likewise, decimals. For guids... frankly, `bcl.proto` just made a bad choice there - not least because of the unusual endianness
 that is used. It is a lot easier to exchange guids as strings. Decimal is also awkward, and is complicated by [this possible future option](https://github.com/protocolbuffers/protobuf/pull/7039),
 but for now: using a regular string is a far more reasonable option than `bcl.proto` presents.
