@@ -1032,6 +1032,7 @@ no behaviour to reproduce and nothing outstanding. These were established by pro
 | `[NullWrappedCollection]` on a non-collection | throws *"can only be used with collection types"* |
 | `[ProtoInclude(tag, "TypeName")]` | resolves at runtime; throws *"Unable to resolve sub-type"* even for a live type |
 | a member or sub-type on a `[ProtoReserved]` number or name | throws *"Field 31 is reserved and cannot be used for…"* |
+| a member or sub-type field number above 536870911 (`[ProtoMember]`, `[ProtoInclude]`, `[ProtoSubType]`) | throws `ArgumentOutOfRangeException` while building the model |
 | a **value-type** `[ProtoInclude]` sub-type | throws *"Unexpected sub-type"* |
 | one type named by **two** `[ProtoInclude]` hierarchies | throws *"can only participate in one inheritance hierarchy"* |
 | `DataFormat.Group` on a collection of **scalars** | throws *"Operation is not valid due to the current state of the object"* |
