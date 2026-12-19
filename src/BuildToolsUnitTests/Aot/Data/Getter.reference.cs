@@ -52,11 +52,8 @@ internal sealed class ___PBN_Services___GetterModel : ISerializer<Getters>, ISer
 				state.ReadString();
 				break;
 			case 6:
-			{
-				byte[] blob = value.Blob;
-				state.AppendBytes(blob);
+				state.AppendBytes((byte[]?)null);
 				break;
-			}
 			case 7:
 				new int?(state.ReadInt32());
 				break;

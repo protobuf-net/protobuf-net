@@ -956,7 +956,7 @@ partial class RawPassModel
                         value.Score = state.ReadRawDouble();
                         break;
                     case (12 << 3) | 2:  // Blob, field 12, length-prefixed
-                        value.Blob = state.AppendRawBytes(value.Blob);
+                        value.Blob = state.ReadRawBytes();
                         break;
                     default:
                         if (state.IsScopeEnd(tag)) return value;

@@ -282,13 +282,19 @@ namespace ProtoBuf.Meta
         }
 
         /// <summary>
-        /// Indicates whether this field should *replace* existing values (the default is false, meaning *append*).
-        /// This option only applies to list/array data.
+        /// Indicates whether this field should *replace* existing values rather than *append* to them.
+        /// For list/array data the default is false (append). For a singular <c>bytes</c> member
+        /// (<c>byte[]</c>, <c>Memory&lt;byte&gt;</c>, <c>ReadOnlyMemory&lt;byte&gt;</c>, <c>ArraySegment&lt;byte&gt;</c>)
+        /// a repeated occurrence replaces the value unless this is explicitly set to false, matching .proto semantics.
         /// </summary>
         public bool OverwriteList
         {
             get { return HasFlag(OPTIONS_OverwriteList); }
-            set { SetFlag(OPTIONS_OverwriteList, value, true); }
+            set
+            {
+                SetFlag(OPTIONS_OverwriteList, value, true);
+                SetFlag(OPTIONS_OverwriteListSpecified, true, true);
+            }
         }
 
         /// <summary>
@@ -515,7 +521,10 @@ namespace ProtoBuf.Meta
                 else
                 {
                     if (NullWrappedCollection) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedCollection)} can only be used with collection types");
-                    ser = TryGetCoreSerializer(model, DataFormat, CompatibilityLevel, MemberType, out WireType wireType, AsReference, DynamicType, OverwriteList, allowComplexTypes: true);
+                    // a singular "bytes" member replaces on a repeated occurrence, as .proto does, unless
+                    // OverwriteList was explicitly set to false; the flag only reaches BlobSerializer here
+                    var overwriteBytes = OverwriteList || !HasFlag(OPTIONS_OverwriteListSpecified);
+                    ser = TryGetCoreSerializer(model, DataFormat, CompatibilityLevel, MemberType, out WireType wireType, AsReference, DynamicType, overwriteBytes, allowComplexTypes: true);
                     if (ser is null) ThrowHelper.NoSerializerDefined(MemberType);
                     if (NullWrappedValue)
                     {
@@ -826,7 +835,8 @@ namespace ProtoBuf.Meta
            OPTIONS_IsMap = 1 << 6,
            OPTIONS_NullWrappedCollection = 1 << 7,
            OPTIONS_NullWrappedCollectionGroup = 1 << 8,
-           OPTIONS_SupportNull = 1 << 9;
+           OPTIONS_SupportNull = 1 << 9,
+           OPTIONS_OverwriteListSpecified = 1 << 10;
 
         private ushort flags;
         private bool HasFlag(ushort flag) { return (flags & flag) == flag; }

@@ -25,6 +25,7 @@ public class Options
 // reached from the repeated and map paths - so protobuf-net silently ignores them. The one exception
 // is OverwriteList on a "bytes" member, which is a scalar here but still reaches BlobSerializer's
 // overwriteList: it selects AppendBytes(default) over AppendBytes(existing), i.e. replace over append.
+// Since v4 replace is the default for "bytes", so appending has to be asked for with OverwriteList = false.
 [ProtoContract]
 public class NotACollection
 {
@@ -32,7 +33,7 @@ public class NotACollection
     [ProtoMember(2, OverwriteList = true)] public int OverwriteScalar { get; set; }
     [ProtoMember(3, IsPacked = true, OverwriteList = true)] public string BothOnString { get; set; }
 
-    [ProtoMember(4)] public byte[] AppendedBytes { get; set; }
+    [ProtoMember(4, OverwriteList = false)] public byte[] AppendedBytes { get; set; }
     [ProtoMember(5, OverwriteList = true)] public byte[] OverwrittenBytes { get; set; }
     [ProtoMember(6, IsPacked = true)] public byte[] PackedBytes { get; set; }
 }

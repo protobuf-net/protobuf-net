@@ -1103,7 +1103,7 @@ namespace ProtoBuf.Meta
             if (member is null || (family == AttributeFamily.None && !isEnum)) return null; // nix
             int fieldNumber = int.MinValue, minAcceptFieldNumber = inferByTagName ? -1 : 1;
             string name = null;
-            bool isPacked = false, ignore = false, done = false, isRequired = false, asReference = false, asReferenceHasValue = false, dynamicType = false, tagIsPinned = false, overwriteList = false;
+            bool isPacked = false, ignore = false, done = false, isRequired = false, asReference = false, asReferenceHasValue = false, dynamicType = false, tagIsPinned = false, overwriteList = false, overwriteListSpecified = false;
             DataFormat dataFormat = DataFormat.Default;
             if (isEnum) forced = true;
             AttributeMap[] attribs = AttributeMap.Create(member, true);
@@ -1135,6 +1135,7 @@ namespace ProtoBuf.Meta
                     GetFieldBoolean(ref isRequired, attrib, "IsRequired");
                     GetFieldBoolean(ref isPacked, attrib, "IsPacked");
                     GetFieldBoolean(ref overwriteList, attrib, "OverwriteList");
+                    overwriteListSpecified |= attrib.Target is ProtoMemberAttribute { OverwriteListSpecified: true };
                     GetDataFormat(ref dataFormat, attrib, "DataFormat");
                     GetFieldBoolean(ref asReferenceHasValue, attrib, "AsReferenceHasValue", false);
 
@@ -1161,6 +1162,7 @@ namespace ProtoBuf.Meta
                             // reading OverwriteList from it silently did nothing. Every neighbouring
                             // line reads ppma; this one did not.
                             GetFieldBoolean(ref overwriteList, ppma, "OverwriteList");
+                            overwriteListSpecified |= ppma.Target is ProtoMemberAttribute { OverwriteListSpecified: true };
                             GetDataFormat(ref dataFormat, ppma, "DataFormat");
                             GetFieldBoolean(ref asReferenceHasValue, attrib, "AsReferenceHasValue", false);
 
@@ -1213,13 +1215,13 @@ namespace ProtoBuf.Meta
 #endif
                 DataFormat = dataFormat,
                 IsPacked = isPacked,
-                OverwriteList = overwriteList,
                 IsRequired = isRequired,
                 Name = string.IsNullOrEmpty(name) ? member.Name : name,
                 Member = member,
                 BackingMember = backingMember,
                 TagIsPinned = tagIsPinned
             };
+            if (overwriteListSpecified) result.OverwriteList = overwriteList;
             return result;
         }
 
@@ -1306,7 +1308,8 @@ namespace ProtoBuf.Meta
                 if (!string.IsNullOrEmpty(normalizedAttribute.Name)) vm.SetName(normalizedAttribute.Name);
                 vm.IsPacked = normalizedAttribute.IsPacked;
                 vm.IsRequired = normalizedAttribute.IsRequired;
-                vm.OverwriteList = normalizedAttribute.OverwriteList;
+                // only when stated: an unstated OverwriteList lets a singular "bytes" member replace
+                if (normalizedAttribute.OverwriteListSpecified) vm.OverwriteList = normalizedAttribute.OverwriteList;
 #if FEAT_DYNAMIC_REF
                 if (normalizedAttribute.AsReferenceHasValue)
                 {

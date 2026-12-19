@@ -37,11 +37,10 @@ internal sealed class ___PBN_Services___RepeatedBytesModel : ISerializer<BytesHo
 				break;
 			case 3:
 			{
-				byte[] single = value.Single;
-				single = state.AppendBytes(single);
-				if (single != null)
+				byte[] array = state.AppendBytes((byte[]?)null);
+				if (array != null)
 				{
-					value.Single = single;
+					value.Single = array;
 				}
 				break;
 			}

@@ -911,7 +911,9 @@ namespace ProtoBuf.BuildTools.Generators
 
                 var atMember = PlanLocation.From(symbol);
                 int? fieldNumber = null, dataMemberOrder = null, xmlOrder = null;
-                bool ignored = false, isPacked = false, overwriteList = false, isRequired = false;
+                bool ignored = false, isPacked = false, isRequired = false;
+                // null = not stated: a singular "bytes" member then replaces (see below)
+                bool? overwriteList = null;
                 bool usesAccessor = false, isReadOnly = false;
                 string? accessorField = null;
                 var accessorReads = false;
@@ -1502,7 +1504,7 @@ namespace ProtoBuf.BuildTools.Generators
 
                     members.Add(new ProtoMemberPlan(fieldNumber.Value, symbol.Name, kind,
                         declaredTypeName: declaredTypeName, map: mapPlan,
-                        isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
+                        isPacked: isPacked, overwriteList: overwriteList ?? false, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
                         dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
                 else if (kind == ProtoMemberKind.Message)
@@ -1550,7 +1552,7 @@ namespace ProtoBuf.BuildTools.Generators
                         isNullable: isNullable, memberIsValueType: message!.IsValueType,
                         repeated: shape.Repeated, elementTypeName: shape.ElementTypeName,
                         declaredTypeName: declaredTypeName,
-                        isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
+                        isPacked: isPacked, overwriteList: overwriteList ?? false, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
                         dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember,
                         accessorField: accessorField, accessorReads: accessorReads, subSerializer: subSerializer, subSerializerIsScalar: subScalar, subSerializerDynamic: subDynamic,
                         subSerializerMeasures: SerializerMeasures(compilation, subSerializerType, message!), mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap));
@@ -1567,7 +1569,9 @@ namespace ProtoBuf.BuildTools.Generators
                         enumTypeName: enumTypeName,
                         repeated: shape.Repeated, elementTypeName: shape.ElementTypeName,
                         declaredTypeName: declaredTypeName,
-                        isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
+                        isPacked: isPacked, // a singular "bytes" member replaces on a repeated occurrence, as .proto does
+                        // (and as MetaType does), unless OverwriteList = false was stated
+                        overwriteList: overwriteList ?? (kind == ProtoMemberKind.Bytes && shape.Repeated.Factory is null), wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
                         dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
             }
@@ -1977,7 +1981,7 @@ namespace ProtoBuf.BuildTools.Generators
         private readonly struct PartialMember
         {
             public PartialMember(string memberName, int fieldNumber, bool isRequired, bool isPacked,
-                ProtoDataFormat dataFormat, bool overwriteList, string? name)
+                ProtoDataFormat dataFormat, bool? overwriteList, string? name)
             {
                 Name = name;
                 MemberName = memberName;
@@ -1996,7 +2000,8 @@ namespace ProtoBuf.BuildTools.Generators
             public bool IsRequired { get; }
             public bool IsPacked { get; }
             public ProtoDataFormat DataFormat { get; }
-            public bool OverwriteList { get; }
+            /// <summary>The stated OverwriteList, or null when the declaration does not state it.</summary>
+            public bool? OverwriteList { get; }
         }
 
         /// <summary>
@@ -2013,7 +2018,8 @@ namespace ProtoBuf.BuildTools.Generators
                 Option(diagnostics, at, type, "this form of [ProtoPartialMember]");
                 return null;
             }
-            bool isRequired = false, isPacked = false, overwriteList = false;
+            bool isRequired = false, isPacked = false;
+            bool? overwriteList = null;
             string? pinnedName = null;
             var dataFormat = ProtoDataFormat.Default;
             foreach (var argument in attribute.NamedArguments)

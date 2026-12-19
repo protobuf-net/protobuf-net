@@ -286,7 +286,7 @@ partial class ListOptionsModel
                         value.OverwrittenBytes = state.ReadRawBytes();
                         break;
                     case (6 << 3) | 2:  // PackedBytes, field 6, length-prefixed
-                        value.PackedBytes = state.AppendRawBytes(value.PackedBytes);
+                        value.PackedBytes = state.ReadRawBytes();
                         break;
                     default:
                         if (state.IsScopeEnd(tag)) return value;
