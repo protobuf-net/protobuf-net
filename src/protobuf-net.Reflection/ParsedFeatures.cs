@@ -21,6 +21,13 @@ namespace Google.Protobuf.Reflection
         public FeatureSet.JsonFormat JsonFormat { get; }
         public FeatureSet.EnforceNamingStyle EnforceNamingStyle { get; }
         public FeatureSet.VisibilityFeature.DefaultSymbolVisibility DefaultSymbolVisibility { get; }
+        public FeatureSet.ProtoLimitsFeature.EnforceProtoLimits EnforceProtoLimits { get; }
+
+        /// <summary>
+        /// STYLE2024 and STYLE2026 both enforce the style guide; STYLE2026 adds the collision checks.
+        /// The enum is not ordered (STYLE_LEGACY sits between them), so this cannot be a comparison.
+        /// </summary>
+        public bool EnforcesNamingStyle => EnforceNamingStyle is FeatureSet.EnforceNamingStyle.Style2024 or FeatureSet.EnforceNamingStyle.Style2026;
 
         private ParsedFeatures(
             FeatureSet.FieldPresence fieldPresence,
@@ -30,7 +37,8 @@ namespace Google.Protobuf.Reflection
             FeatureSet.MessageEncoding messageEncoding,
             FeatureSet.JsonFormat jsonFormat,
             FeatureSet.EnforceNamingStyle enforceNamingStyle,
-            FeatureSet.VisibilityFeature.DefaultSymbolVisibility defaultSymbolVisibility)
+            FeatureSet.VisibilityFeature.DefaultSymbolVisibility defaultSymbolVisibility,
+            FeatureSet.ProtoLimitsFeature.EnforceProtoLimits enforceProtoLimits)
         {
             FieldPresence = fieldPresence;
             EnumType = enumType;
@@ -40,6 +48,7 @@ namespace Google.Protobuf.Reflection
             JsonFormat = jsonFormat;
             EnforceNamingStyle = enforceNamingStyle;
             DefaultSymbolVisibility = defaultSymbolVisibility;
+            EnforceProtoLimits = enforceProtoLimits;
         }
 
         /// <summary>
@@ -58,11 +67,15 @@ namespace Google.Protobuf.Reflection
             messageEncoding: FeatureSet.MessageEncoding.LengthPrefixed,
             jsonFormat: edition < Edition.EditionProto3
                 ? FeatureSet.JsonFormat.LegacyBestEffort : FeatureSet.JsonFormat.Allow,
-            enforceNamingStyle: edition < Edition.Edition2024
-                ? FeatureSet.EnforceNamingStyle.StyleLegacy : FeatureSet.EnforceNamingStyle.Style2024,
-            defaultSymbolVisibility: edition < Edition.Edition2024
-                ? FeatureSet.VisibilityFeature.DefaultSymbolVisibility.ExportAll
-                : FeatureSet.VisibilityFeature.DefaultSymbolVisibility.ExportTopLevel);
+            enforceNamingStyle: edition < Edition.Edition2024 ? FeatureSet.EnforceNamingStyle.StyleLegacy
+                : edition < Edition.Edition2026 ? FeatureSet.EnforceNamingStyle.Style2024
+                : FeatureSet.EnforceNamingStyle.Style2026,
+            defaultSymbolVisibility: edition < Edition.Edition2024 ? FeatureSet.VisibilityFeature.DefaultSymbolVisibility.ExportAll
+                : edition < Edition.Edition2026 ? FeatureSet.VisibilityFeature.DefaultSymbolVisibility.ExportTopLevel
+                : FeatureSet.VisibilityFeature.DefaultSymbolVisibility.Strict,
+            enforceProtoLimits: edition < Edition.Edition2026
+                ? FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.LegacyNoExplicitLimits
+                : FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.ProtoLimits2026);
 
         /// <summary>
         /// Merges explicitly-stated features over this set; unstated fields inherit.
@@ -78,19 +91,20 @@ namespace Google.Protobuf.Reflection
                 features.ShouldSerializemessage_encoding() ? features.message_encoding : MessageEncoding,
                 features.ShouldSerializejson_format() ? features.json_format : JsonFormat,
                 features.ShouldSerializeenforce_naming_style() ? features.enforce_naming_style : EnforceNamingStyle,
-                features.ShouldSerializeDefaultSymbolVisibility() ? features.DefaultSymbolVisibility : DefaultSymbolVisibility);
+                features.ShouldSerializeDefaultSymbolVisibility() ? features.DefaultSymbolVisibility : DefaultSymbolVisibility,
+                features.ShouldSerializeEnforceProtoLimits() ? features.EnforceProtoLimits : EnforceProtoLimits);
         }
 
         public ParsedFeatures With(FeatureSet.FieldPresence fieldPresence) => new(
             fieldPresence, EnumType, RepeatedFieldEncoding, Utf8Validation, MessageEncoding,
-            JsonFormat, EnforceNamingStyle, DefaultSymbolVisibility);
+            JsonFormat, EnforceNamingStyle, DefaultSymbolVisibility, EnforceProtoLimits);
 
         public ParsedFeatures With(FeatureSet.MessageEncoding messageEncoding) => new(
             FieldPresence, EnumType, RepeatedFieldEncoding, Utf8Validation, messageEncoding,
-            JsonFormat, EnforceNamingStyle, DefaultSymbolVisibility);
+            JsonFormat, EnforceNamingStyle, DefaultSymbolVisibility, EnforceProtoLimits);
 
         public ParsedFeatures With(FeatureSet.RepeatedFieldEncoding repeatedFieldEncoding) => new(
             FieldPresence, EnumType, repeatedFieldEncoding, Utf8Validation, MessageEncoding,
-            JsonFormat, EnforceNamingStyle, DefaultSymbolVisibility);
+            JsonFormat, EnforceNamingStyle, DefaultSymbolVisibility, EnforceProtoLimits);
     }
 }

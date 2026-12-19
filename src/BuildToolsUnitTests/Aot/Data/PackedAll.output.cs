@@ -326,6 +326,19 @@ partial class PackedAllModel
         private static global::AotFixtures.PackedAll.EveryPackedShape RawRead_AotFixtures_PackedAll_EveryPackedShape(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.PackedAll.EveryPackedShape value)
         {
             value ??= new global::AotFixtures.PackedAll.EveryPackedShape();
+            global::System.Collections.Generic.List<uint> acc1 = null;
+            global::System.Collections.Generic.List<int> acc4 = null;
+            global::System.Collections.Generic.List<ulong> acc5 = null;
+            global::System.Collections.Generic.List<long> acc6 = null;
+            global::System.Collections.Generic.List<int> acc7 = null;
+            global::System.Collections.Generic.List<long> acc8 = null;
+            global::System.Collections.Generic.List<int> acc9 = null;
+            global::System.Collections.Generic.List<long> acc10 = null;
+            global::System.Collections.Generic.List<bool> acc13 = null;
+            global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level> acc15 = null;
+            global::ProtoBuf.Serializers.RepeatedCollector<uint> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<float> collector11 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<double> collector12 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -333,26 +346,24 @@ partial class PackedAllModel
                 {
                     case (1 << 3) | 0:  // U32Array, field 1, unpacked run (varint)
                     {
-                        var buf1 = new global::System.Collections.Generic.List<uint>();
+                        var buf1 = (acc1 ??= new global::System.Collections.Generic.List<uint>());
                         do { buf1.Add(state.ReadRawVarint32()); }
                         while ((tag = state.ReadRawTag()) == ((1 << 3) | 0));
-                        value.U32Array = ArrayAppend(value.U32Array, buf1);
                         continue;
                     }
                     case (1 << 3) | 2:  // U32Array, field 1, packed
                     {
-                        var buf1p = new global::System.Collections.Generic.List<uint>();
+                        var buf1p = (acc1 ??= new global::System.Collections.Generic.List<uint>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf1p.Add(state.ReadRawVarint32());
                         state.PopScope(scope);
-                        value.U32Array = ArrayAppend(value.U32Array, buf1p);
                         break;
                     }
                     case (1 << 3) | 5:  // U32Array, field 1, fixed32
-                        value.U32Array = ArrayAppend(value.U32Array, state.ReadRawFixed32());
+                        (acc1 ??= new global::System.Collections.Generic.List<uint>()).Add(state.ReadRawFixed32());
                         break;
                     case (1 << 3) | 1:  // U32Array, field 1, fixed64
-                        value.U32Array = ArrayAppend(value.U32Array, checked((uint)state.ReadRawFixed64()));
+                        (acc1 ??= new global::System.Collections.Generic.List<uint>()).Add(checked((uint)state.ReadRawFixed64()));
                         break;
                     case (2 << 3) | 0:  // U32List, field 2, unpacked run (varint)
                         value.U32List ??= new global::System.Collections.Generic.List<uint>();
@@ -383,171 +394,155 @@ partial class PackedAllModel
                     case (3 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp3 = value.U32Immutable;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableArray<uint>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint, tmp3);
-                        value.U32Immutable = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableArray<uint>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint, ref collector3);
                         break;
                     }
                     case (4 << 3) | 0:  // I32Array, field 4, unpacked run (varint)
                     {
-                        var buf4 = new global::System.Collections.Generic.List<int>();
+                        var buf4 = (acc4 ??= new global::System.Collections.Generic.List<int>());
                         do { buf4.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((4 << 3) | 0));
-                        value.I32Array = ArrayAppend(value.I32Array, buf4);
                         continue;
                     }
                     case (4 << 3) | 2:  // I32Array, field 4, packed
                     {
-                        var buf4p = new global::System.Collections.Generic.List<int>();
+                        var buf4p = (acc4 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf4p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.I32Array = ArrayAppend(value.I32Array, buf4p);
                         break;
                     }
                     case (4 << 3) | 5:  // I32Array, field 4, fixed32
-                        value.I32Array = ArrayAppend(value.I32Array, unchecked((int)state.ReadRawFixed32()));
+                        (acc4 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (4 << 3) | 1:  // I32Array, field 4, fixed64
-                        value.I32Array = ArrayAppend(value.I32Array, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc4 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (5 << 3) | 0:  // U64Array, field 5, unpacked run (varint)
                     {
-                        var buf5 = new global::System.Collections.Generic.List<ulong>();
+                        var buf5 = (acc5 ??= new global::System.Collections.Generic.List<ulong>());
                         do { buf5.Add(state.ReadRawVarint64()); }
                         while ((tag = state.ReadRawTag()) == ((5 << 3) | 0));
-                        value.U64Array = ArrayAppend(value.U64Array, buf5);
                         continue;
                     }
                     case (5 << 3) | 2:  // U64Array, field 5, packed
                     {
-                        var buf5p = new global::System.Collections.Generic.List<ulong>();
+                        var buf5p = (acc5 ??= new global::System.Collections.Generic.List<ulong>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf5p.Add(state.ReadRawVarint64());
                         state.PopScope(scope);
-                        value.U64Array = ArrayAppend(value.U64Array, buf5p);
                         break;
                     }
                     case (5 << 3) | 1:  // U64Array, field 5, fixed64
-                        value.U64Array = ArrayAppend(value.U64Array, state.ReadRawFixed64());
+                        (acc5 ??= new global::System.Collections.Generic.List<ulong>()).Add(state.ReadRawFixed64());
                         break;
                     case (5 << 3) | 5:  // U64Array, field 5, fixed32
-                        value.U64Array = ArrayAppend(value.U64Array, (ulong)state.ReadRawFixed32());
+                        (acc5 ??= new global::System.Collections.Generic.List<ulong>()).Add((ulong)state.ReadRawFixed32());
                         break;
                     case (6 << 3) | 0:  // I64Array, field 6, unpacked run (varint)
                     {
-                        var buf6 = new global::System.Collections.Generic.List<long>();
+                        var buf6 = (acc6 ??= new global::System.Collections.Generic.List<long>());
                         do { buf6.Add(unchecked((long)state.ReadRawVarint64())); }
                         while ((tag = state.ReadRawTag()) == ((6 << 3) | 0));
-                        value.I64Array = ArrayAppend(value.I64Array, buf6);
                         continue;
                     }
                     case (6 << 3) | 2:  // I64Array, field 6, packed
                     {
-                        var buf6p = new global::System.Collections.Generic.List<long>();
+                        var buf6p = (acc6 ??= new global::System.Collections.Generic.List<long>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf6p.Add(unchecked((long)state.ReadRawVarint64()));
                         state.PopScope(scope);
-                        value.I64Array = ArrayAppend(value.I64Array, buf6p);
                         break;
                     }
                     case (6 << 3) | 1:  // I64Array, field 6, fixed64
-                        value.I64Array = ArrayAppend(value.I64Array, unchecked((long)state.ReadRawFixed64()));
+                        (acc6 ??= new global::System.Collections.Generic.List<long>()).Add(unchecked((long)state.ReadRawFixed64()));
                         break;
                     case (6 << 3) | 5:  // I64Array, field 6, fixed32
-                        value.I64Array = ArrayAppend(value.I64Array, (long)unchecked((int)state.ReadRawFixed32()));
+                        (acc6 ??= new global::System.Collections.Generic.List<long>()).Add((long)unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (7 << 3) | 0:  // S32Array, field 7, unpacked run (varint)
                     {
-                        var buf7 = new global::System.Collections.Generic.List<int>();
+                        var buf7 = (acc7 ??= new global::System.Collections.Generic.List<int>());
                         do { buf7.Add(state.ReadRawZigZag32()); }
                         while ((tag = state.ReadRawTag()) == ((7 << 3) | 0));
-                        value.S32Array = ArrayAppend(value.S32Array, buf7);
                         continue;
                     }
                     case (7 << 3) | 2:  // S32Array, field 7, packed
                     {
-                        var buf7p = new global::System.Collections.Generic.List<int>();
+                        var buf7p = (acc7 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf7p.Add(state.ReadRawZigZag32());
                         state.PopScope(scope);
-                        value.S32Array = ArrayAppend(value.S32Array, buf7p);
                         break;
                     }
                     case (7 << 3) | 5:  // S32Array, field 7, fixed32
-                        value.S32Array = ArrayAppend(value.S32Array, unchecked((int)state.ReadRawFixed32()));
+                        (acc7 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (7 << 3) | 1:  // S32Array, field 7, fixed64
-                        value.S32Array = ArrayAppend(value.S32Array, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc7 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (8 << 3) | 0:  // S64Array, field 8, unpacked run (varint)
                     {
-                        var buf8 = new global::System.Collections.Generic.List<long>();
+                        var buf8 = (acc8 ??= new global::System.Collections.Generic.List<long>());
                         do { buf8.Add(state.ReadRawZigZag64()); }
                         while ((tag = state.ReadRawTag()) == ((8 << 3) | 0));
-                        value.S64Array = ArrayAppend(value.S64Array, buf8);
                         continue;
                     }
                     case (8 << 3) | 2:  // S64Array, field 8, packed
                     {
-                        var buf8p = new global::System.Collections.Generic.List<long>();
+                        var buf8p = (acc8 ??= new global::System.Collections.Generic.List<long>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf8p.Add(state.ReadRawZigZag64());
                         state.PopScope(scope);
-                        value.S64Array = ArrayAppend(value.S64Array, buf8p);
                         break;
                     }
                     case (8 << 3) | 1:  // S64Array, field 8, fixed64
-                        value.S64Array = ArrayAppend(value.S64Array, unchecked((long)state.ReadRawFixed64()));
+                        (acc8 ??= new global::System.Collections.Generic.List<long>()).Add(unchecked((long)state.ReadRawFixed64()));
                         break;
                     case (8 << 3) | 5:  // S64Array, field 8, fixed32
-                        value.S64Array = ArrayAppend(value.S64Array, (long)unchecked((int)state.ReadRawFixed32()));
+                        (acc8 ??= new global::System.Collections.Generic.List<long>()).Add((long)unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (9 << 3) | 5:  // F32Array, field 9, unpacked run (fixed32)
                     {
-                        var buf9 = new global::System.Collections.Generic.List<int>();
+                        var buf9 = (acc9 ??= new global::System.Collections.Generic.List<int>());
                         do { buf9.Add(unchecked((int)state.ReadRawFixed32())); }
                         while ((tag = state.ReadRawTag()) == ((9 << 3) | 5));
-                        value.F32Array = ArrayAppend(value.F32Array, buf9);
                         continue;
                     }
                     case (9 << 3) | 2:  // F32Array, field 9, packed
                     {
-                        var buf9p = new global::System.Collections.Generic.List<int>();
+                        var buf9p = (acc9 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf9p.Add(unchecked((int)state.ReadRawFixed32()));
                         state.PopScope(scope);
-                        value.F32Array = ArrayAppend(value.F32Array, buf9p);
                         break;
                     }
                     case (9 << 3) | 0:  // F32Array, field 9, varint
-                        value.F32Array = ArrayAppend(value.F32Array, unchecked((int)state.ReadRawVarint32()));
+                        (acc9 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawVarint32()));
                         break;
                     case (9 << 3) | 1:  // F32Array, field 9, fixed64
-                        value.F32Array = ArrayAppend(value.F32Array, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc9 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (10 << 3) | 1:  // F64Array, field 10, unpacked run (fixed64)
                     {
-                        var buf10 = new global::System.Collections.Generic.List<long>();
+                        var buf10 = (acc10 ??= new global::System.Collections.Generic.List<long>());
                         do { buf10.Add(unchecked((long)state.ReadRawFixed64())); }
                         while ((tag = state.ReadRawTag()) == ((10 << 3) | 1));
-                        value.F64Array = ArrayAppend(value.F64Array, buf10);
                         continue;
                     }
                     case (10 << 3) | 2:  // F64Array, field 10, packed
                     {
-                        var buf10p = new global::System.Collections.Generic.List<long>();
+                        var buf10p = (acc10 ??= new global::System.Collections.Generic.List<long>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf10p.Add(unchecked((long)state.ReadRawFixed64()));
                         state.PopScope(scope);
-                        value.F64Array = ArrayAppend(value.F64Array, buf10p);
                         break;
                     }
                     case (10 << 3) | 0:  // F64Array, field 10, varint
-                        value.F64Array = ArrayAppend(value.F64Array, unchecked((long)state.ReadRawVarint64()));
+                        (acc10 ??= new global::System.Collections.Generic.List<long>()).Add(unchecked((long)state.ReadRawVarint64()));
                         break;
                     case (10 << 3) | 5:  // F64Array, field 10, fixed32
-                        value.F64Array = ArrayAppend(value.F64Array, (long)unchecked((int)state.ReadRawFixed32()));
+                        (acc10 ??= new global::System.Collections.Generic.List<long>()).Add((long)unchecked((int)state.ReadRawFixed32()));
                         break;
                     // raw read pass: legacy-mode - member Singles: element kind Single
                     case (11 << 3) | 0:
@@ -557,9 +552,7 @@ partial class PackedAllModel
                     case (11 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp11 = value.Singles;
-                        tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<float>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed32, tmp11);
-                        if (tmp11 != null) value.Singles = tmp11;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<float>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed32, ref collector11);
                         break;
                     }
                     // raw read pass: legacy-mode - member Doubles: repeated Double
@@ -570,33 +563,29 @@ partial class PackedAllModel
                     case (12 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp12 = value.Doubles;
-                        tmp12 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, tmp12);
-                        if (tmp12 != null) value.Doubles = tmp12;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, ref collector12);
                         break;
                     }
                     case (13 << 3) | 0:  // Flags, field 13, unpacked run (varint)
                     {
-                        var buf13 = new global::System.Collections.Generic.List<bool>();
+                        var buf13 = (acc13 ??= new global::System.Collections.Generic.List<bool>());
                         do { buf13.Add(state.ReadRawVarint32() != 0); }
                         while ((tag = state.ReadRawTag()) == ((13 << 3) | 0));
-                        value.Flags = ArrayAppend(value.Flags, buf13);
                         continue;
                     }
                     case (13 << 3) | 2:  // Flags, field 13, packed
                     {
-                        var buf13p = new global::System.Collections.Generic.List<bool>();
+                        var buf13p = (acc13 ??= new global::System.Collections.Generic.List<bool>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf13p.Add(state.ReadRawVarint32() != 0);
                         state.PopScope(scope);
-                        value.Flags = ArrayAppend(value.Flags, buf13p);
                         break;
                     }
                     case (13 << 3) | 5:  // Flags, field 13, fixed32
-                        value.Flags = ArrayAppend(value.Flags, state.ReadRawFixed32() != 0);
+                        (acc13 ??= new global::System.Collections.Generic.List<bool>()).Add(state.ReadRawFixed32() != 0);
                         break;
                     case (13 << 3) | 1:  // Flags, field 13, fixed64
-                        value.Flags = ArrayAppend(value.Flags, state.ReadRawFixed64() != 0);
+                        (acc13 ??= new global::System.Collections.Generic.List<bool>()).Add(state.ReadRawFixed64() != 0);
                         break;
                     case (14 << 3) | 0:  // FlagList, field 14, unpacked run (varint)
                         value.FlagList ??= new global::System.Collections.Generic.List<bool>();
@@ -621,26 +610,24 @@ partial class PackedAllModel
                         break;
                     case (15 << 3) | 0:  // Levels, field 15, unpacked run (varint)
                     {
-                        var buf15 = new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>();
+                        var buf15 = (acc15 ??= new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>());
                         do { buf15.Add((global::AotFixtures.PackedAll.Level)(unchecked((int)state.ReadRawVarint32()))); }
                         while ((tag = state.ReadRawTag()) == ((15 << 3) | 0));
-                        value.Levels = ArrayAppend(value.Levels, buf15);
                         continue;
                     }
                     case (15 << 3) | 2:  // Levels, field 15, packed
                     {
-                        var buf15p = new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>();
+                        var buf15p = (acc15 ??= new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf15p.Add((global::AotFixtures.PackedAll.Level)(unchecked((int)state.ReadRawVarint32())));
                         state.PopScope(scope);
-                        value.Levels = ArrayAppend(value.Levels, buf15p);
                         break;
                     }
                     case (15 << 3) | 5:  // Levels, field 15, fixed32
-                        value.Levels = ArrayAppend(value.Levels, (global::AotFixtures.PackedAll.Level)(unchecked((int)state.ReadRawFixed32())));
+                        (acc15 ??= new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>()).Add((global::AotFixtures.PackedAll.Level)(unchecked((int)state.ReadRawFixed32())));
                         break;
                     case (15 << 3) | 1:  // Levels, field 15, fixed64
-                        value.Levels = ArrayAppend(value.Levels, (global::AotFixtures.PackedAll.Level)(checked((int)unchecked((long)state.ReadRawFixed64()))));
+                        (acc15 ??= new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>()).Add((global::AotFixtures.PackedAll.Level)(checked((int)unchecked((long)state.ReadRawFixed64()))));
                         break;
                     case (16 << 3) | 0:  // LevelList, field 16, unpacked run (varint)
                         value.LevelList ??= new global::System.Collections.Generic.List<global::AotFixtures.PackedAll.Level>();
@@ -685,12 +672,41 @@ partial class PackedAllModel
                         value.Derived.Add(checked((uint)state.ReadRawFixed64()));
                         break;
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (acc1 is not null) value.U32Array = ArrayAppend(value.U32Array, acc1);
+            if (acc4 is not null) value.I32Array = ArrayAppend(value.I32Array, acc4);
+            if (acc5 is not null) value.U64Array = ArrayAppend(value.U64Array, acc5);
+            if (acc6 is not null) value.I64Array = ArrayAppend(value.I64Array, acc6);
+            if (acc7 is not null) value.S32Array = ArrayAppend(value.S32Array, acc7);
+            if (acc8 is not null) value.S64Array = ArrayAppend(value.S64Array, acc8);
+            if (acc9 is not null) value.F32Array = ArrayAppend(value.F32Array, acc9);
+            if (acc10 is not null) value.F64Array = ArrayAppend(value.F64Array, acc10);
+            if (acc13 is not null) value.Flags = ArrayAppend(value.Flags, acc13);
+            if (acc15 is not null) value.Levels = ArrayAppend(value.Levels, acc15);
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.U32Immutable;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableArray<uint>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint, tmp3, state.Context);
+                value.U32Immutable = tmp3;
+            }
+            if (collector11.HasValue)
+            {
+                var tmp11 = value.Singles;
+                tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<float>().CompleteRepeated(ref collector11, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed32, tmp11, state.Context);
+                if (tmp11 != null) value.Singles = tmp11;
+            }
+            if (collector12.HasValue)
+            {
+                var tmp12 = value.Doubles;
+                tmp12 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().CompleteRepeated(ref collector12, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64, tmp12, state.Context);
+                if (tmp12 != null) value.Doubles = tmp12;
             }
             return value;
 

@@ -74,7 +74,7 @@ internal sealed class ___PBN_Services___NestedModel : ISerializer<Invoice>, ISer
 		state.WriteMessage(3, SerializerFeatures.CategoryRepeated, shipTo, this);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -178,6 +178,11 @@ internal sealed class ___PBN_Services___NestedModel : ISerializer<Invoice>, ISer
 		string city = value.City;
 		state.WriteString(1, city);
 	}
+
+	public ___PBN_Services___NestedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class NestedModel : TypeModel
 {
@@ -185,5 +190,10 @@ public sealed class NestedModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___NestedModel, T>();
+	}
+
+	public NestedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

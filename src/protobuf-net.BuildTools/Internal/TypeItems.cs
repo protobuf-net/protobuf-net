@@ -9,8 +9,9 @@ namespace ProtoBuf.BuildTools.Internal
     }
     internal readonly struct Member : IBlame
     {
-        public Member (Location? blame, int fieldNumber, string memberName, string name, ISymbol symbol, bool isRequired)
+        public Member (Location? blame, int fieldNumber, string memberName, string name, ISymbol symbol, bool isRequired, bool overwriteListStated = false)
         {
+            OverwriteListStated = overwriteListStated;
             Blame = blame;
             FieldNumber = fieldNumber;
             MemberName = memberName;
@@ -24,6 +25,8 @@ namespace ProtoBuf.BuildTools.Internal
         public string Name { get; }
         public ISymbol Symbol { get; }
         public bool IsRequired { get; }
+        /// <summary>Whether the attribute names <c>OverwriteList</c> at all, either way.</summary>
+        public bool OverwriteListStated { get; }
 
         public ITypeSymbol? MemberType => Symbol switch
         {

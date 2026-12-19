@@ -1,0 +1,4 @@
+edition = "2024";
+enum Kind {
+  KIND__UNSPECIFIED = 0;
+}

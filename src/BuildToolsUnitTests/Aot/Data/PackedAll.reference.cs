@@ -23,181 +23,232 @@ internal sealed class ___PBN_Services___PackedAllModel : ISerializer<EveryPacked
 			EveryPackedShape everyPackedShape = new EveryPackedShape();
 			value = everyPackedShape;
 		}
+		RepeatedCollector<uint> collector = default;
+		RepeatedCollector<uint> collector2 = default;
+		RepeatedCollector<uint> collector3 = default;
+		RepeatedCollector<int> collector4 = default;
+		RepeatedCollector<ulong> collector5 = default;
+		RepeatedCollector<long> collector6 = default;
+		RepeatedCollector<int> collector7 = default;
+		RepeatedCollector<long> collector8 = default;
+		RepeatedCollector<int> collector9 = default;
+		RepeatedCollector<long> collector10 = default;
+		RepeatedCollector<float> collector11 = default;
+		RepeatedCollector<double> collector12 = default;
+		RepeatedCollector<bool> collector13 = default;
+		RepeatedCollector<bool> collector14 = default;
+		RepeatedCollector<Level> collector15 = default;
+		RepeatedCollector<Level> collector16 = default;
+		RepeatedCollector<uint> collector17 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				uint[] u32Array = value.U32Array;
-				u32Array = RepeatedSerializer.CreateVector<uint>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, u32Array);
-				if (u32Array != null)
-				{
-					value.U32Array = u32Array;
-				}
+				RepeatedSerializer.CreateVector<uint>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector);
 				break;
-			}
 			case 2:
-			{
-				List<uint> u32List = value.U32List;
-				u32List = RepeatedSerializer.CreateList<uint>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, u32List);
-				if (u32List != null)
-				{
-					value.U32List = u32List;
-				}
+				RepeatedSerializer.CreateList<uint>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector2);
 				break;
-			}
 			case 3:
-			{
-				ImmutableArray<uint> u32Immutable = value.U32Immutable;
-				u32Immutable = RepeatedSerializer.CreateImmutableArray<uint>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, u32Immutable);
-				value.U32Immutable = u32Immutable;
+				RepeatedSerializer.CreateImmutableArray<uint>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector3);
 				break;
-			}
 			case 4:
-			{
-				int[] i32Array = value.I32Array;
-				i32Array = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, i32Array);
-				if (i32Array != null)
-				{
-					value.I32Array = i32Array;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector4);
 				break;
-			}
 			case 5:
-			{
-				ulong[] u64Array = value.U64Array;
-				u64Array = RepeatedSerializer.CreateVector<ulong>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, u64Array);
-				if (u64Array != null)
-				{
-					value.U64Array = u64Array;
-				}
+				RepeatedSerializer.CreateVector<ulong>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector5);
 				break;
-			}
 			case 6:
-			{
-				long[] s64Array = value.I64Array;
-				s64Array = RepeatedSerializer.CreateVector<long>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, s64Array);
-				if (s64Array != null)
-				{
-					value.I64Array = s64Array;
-				}
+				RepeatedSerializer.CreateVector<long>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector6);
 				break;
-			}
 			case 7:
-			{
-				int[] i32Array = value.S32Array;
-				i32Array = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeSignedVarint, i32Array);
-				if (i32Array != null)
-				{
-					value.S32Array = i32Array;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeSignedVarint, ref collector7);
 				break;
-			}
 			case 8:
-			{
-				long[] s64Array = value.S64Array;
-				s64Array = RepeatedSerializer.CreateVector<long>().ReadRepeated(ref state, SerializerFeatures.WireTypeSignedVarint, s64Array);
-				if (s64Array != null)
-				{
-					value.S64Array = s64Array;
-				}
+				RepeatedSerializer.CreateVector<long>().CollectRepeated(ref state, SerializerFeatures.WireTypeSignedVarint, ref collector8);
 				break;
-			}
 			case 9:
-			{
-				int[] i32Array = value.F32Array;
-				i32Array = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed32, i32Array);
-				if (i32Array != null)
-				{
-					value.F32Array = i32Array;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed32, ref collector9);
 				break;
-			}
 			case 10:
-			{
-				long[] s64Array = value.F64Array;
-				s64Array = RepeatedSerializer.CreateVector<long>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed64, s64Array);
-				if (s64Array != null)
-				{
-					value.F64Array = s64Array;
-				}
+				RepeatedSerializer.CreateVector<long>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed64, ref collector10);
 				break;
-			}
 			case 11:
-			{
-				float[] singles = value.Singles;
-				singles = RepeatedSerializer.CreateVector<float>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed32, singles);
-				if (singles != null)
-				{
-					value.Singles = singles;
-				}
+				RepeatedSerializer.CreateVector<float>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed32, ref collector11);
 				break;
-			}
 			case 12:
-			{
-				double[] doubles = value.Doubles;
-				doubles = RepeatedSerializer.CreateVector<double>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed64, doubles);
-				if (doubles != null)
-				{
-					value.Doubles = doubles;
-				}
+				RepeatedSerializer.CreateVector<double>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed64, ref collector12);
 				break;
-			}
 			case 13:
-			{
-				bool[] flags = value.Flags;
-				flags = RepeatedSerializer.CreateVector<bool>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, flags);
-				if (flags != null)
-				{
-					value.Flags = flags;
-				}
+				RepeatedSerializer.CreateVector<bool>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector13);
 				break;
-			}
 			case 14:
-			{
-				List<bool> flagList = value.FlagList;
-				flagList = RepeatedSerializer.CreateList<bool>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, flagList);
-				if (flagList != null)
-				{
-					value.FlagList = flagList;
-				}
+				RepeatedSerializer.CreateList<bool>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector14);
 				break;
-			}
 			case 15:
-			{
-				Level[] levels = value.Levels;
-				levels = RepeatedSerializer.CreateVector<Level>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, levels, this as ISerializer<Level>);
-				if (levels != null)
-				{
-					value.Levels = levels;
-				}
+				RepeatedSerializer.CreateVector<Level>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector15, this as ISerializer<Level>);
 				break;
-			}
 			case 16:
-			{
-				List<Level> levelList = value.LevelList;
-				levelList = RepeatedSerializer.CreateList<Level>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, levelList, this as ISerializer<Level>);
-				if (levelList != null)
-				{
-					value.LevelList = levelList;
-				}
+				RepeatedSerializer.CreateList<Level>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector16, this as ISerializer<Level>);
 				break;
-			}
 			case 17:
-			{
-				Readings derived = value.Derived;
-				derived = RepeatedSerializer.CreateList<Readings, uint>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, derived);
-				if (derived != null)
-				{
-					value.Derived = derived;
-				}
+				RepeatedSerializer.CreateList<Readings, uint>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector17);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			uint[] u32Array = value.U32Array;
+			u32Array = RepeatedSerializer.CreateVector<uint>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint, u32Array, state.Context);
+			if (u32Array != null)
+			{
+				value.U32Array = u32Array;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			List<uint> u32List = value.U32List;
+			u32List = RepeatedSerializer.CreateList<uint>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint, u32List, state.Context);
+			if (u32List != null)
+			{
+				value.U32List = u32List;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			ImmutableArray<uint> u32Immutable = value.U32Immutable;
+			u32Immutable = RepeatedSerializer.CreateImmutableArray<uint>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeVarint, u32Immutable, state.Context);
+			value.U32Immutable = u32Immutable;
+		}
+		if (collector4.HasValue)
+		{
+			int[] i32Array = value.I32Array;
+			i32Array = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeVarint, i32Array, state.Context);
+			if (i32Array != null)
+			{
+				value.I32Array = i32Array;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			ulong[] u64Array = value.U64Array;
+			u64Array = RepeatedSerializer.CreateVector<ulong>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeVarint, u64Array, state.Context);
+			if (u64Array != null)
+			{
+				value.U64Array = u64Array;
+			}
+		}
+		if (collector6.HasValue)
+		{
+			long[] i64Array = value.I64Array;
+			i64Array = RepeatedSerializer.CreateVector<long>().CompleteRepeated(ref collector6, SerializerFeatures.WireTypeVarint, i64Array, state.Context);
+			if (i64Array != null)
+			{
+				value.I64Array = i64Array;
+			}
+		}
+		if (collector7.HasValue)
+		{
+			int[] i32Array = value.S32Array;
+			i32Array = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector7, SerializerFeatures.WireTypeSignedVarint, i32Array, state.Context);
+			if (i32Array != null)
+			{
+				value.S32Array = i32Array;
+			}
+		}
+		if (collector8.HasValue)
+		{
+			long[] i64Array = value.S64Array;
+			i64Array = RepeatedSerializer.CreateVector<long>().CompleteRepeated(ref collector8, SerializerFeatures.WireTypeSignedVarint, i64Array, state.Context);
+			if (i64Array != null)
+			{
+				value.S64Array = i64Array;
+			}
+		}
+		if (collector9.HasValue)
+		{
+			int[] i32Array = value.F32Array;
+			i32Array = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector9, SerializerFeatures.WireTypeFixed32, i32Array, state.Context);
+			if (i32Array != null)
+			{
+				value.F32Array = i32Array;
+			}
+		}
+		if (collector10.HasValue)
+		{
+			long[] i64Array = value.F64Array;
+			i64Array = RepeatedSerializer.CreateVector<long>().CompleteRepeated(ref collector10, SerializerFeatures.WireTypeFixed64, i64Array, state.Context);
+			if (i64Array != null)
+			{
+				value.F64Array = i64Array;
+			}
+		}
+		if (collector11.HasValue)
+		{
+			float[] singles = value.Singles;
+			singles = RepeatedSerializer.CreateVector<float>().CompleteRepeated(ref collector11, SerializerFeatures.WireTypeFixed32, singles, state.Context);
+			if (singles != null)
+			{
+				value.Singles = singles;
+			}
+		}
+		if (collector12.HasValue)
+		{
+			double[] doubles = value.Doubles;
+			doubles = RepeatedSerializer.CreateVector<double>().CompleteRepeated(ref collector12, SerializerFeatures.WireTypeFixed64, doubles, state.Context);
+			if (doubles != null)
+			{
+				value.Doubles = doubles;
+			}
+		}
+		if (collector13.HasValue)
+		{
+			bool[] flags = value.Flags;
+			flags = RepeatedSerializer.CreateVector<bool>().CompleteRepeated(ref collector13, SerializerFeatures.WireTypeVarint, flags, state.Context);
+			if (flags != null)
+			{
+				value.Flags = flags;
+			}
+		}
+		if (collector14.HasValue)
+		{
+			List<bool> flagList = value.FlagList;
+			flagList = RepeatedSerializer.CreateList<bool>().CompleteRepeated(ref collector14, SerializerFeatures.WireTypeVarint, flagList, state.Context);
+			if (flagList != null)
+			{
+				value.FlagList = flagList;
+			}
+		}
+		if (collector15.HasValue)
+		{
+			Level[] levels = value.Levels;
+			levels = RepeatedSerializer.CreateVector<Level>().CompleteRepeated(ref collector15, SerializerFeatures.WireTypeVarint, levels, state.Context);
+			if (levels != null)
+			{
+				value.Levels = levels;
+			}
+		}
+		if (collector16.HasValue)
+		{
+			List<Level> levelList = value.LevelList;
+			levelList = RepeatedSerializer.CreateList<Level>().CompleteRepeated(ref collector16, SerializerFeatures.WireTypeVarint, levelList, state.Context);
+			if (levelList != null)
+			{
+				value.LevelList = levelList;
+			}
+		}
+		if (collector17.HasValue)
+		{
+			Readings derived = value.Derived;
+			derived = RepeatedSerializer.CreateList<Readings, uint>().CompleteRepeated(ref collector17, SerializerFeatures.WireTypeVarint, derived, state.Context);
+			if (derived != null)
+			{
+				value.Derived = derived;
 			}
 		}
 		return value;
@@ -306,7 +357,7 @@ internal sealed class ___PBN_Services___PackedAllModel : ISerializer<EveryPacked
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -317,6 +368,11 @@ internal sealed class ___PBN_Services___PackedAllModel : ISerializer<EveryPacked
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___PackedAllModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class PackedAllModel : TypeModel
 {
@@ -324,5 +380,10 @@ public sealed class PackedAllModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___PackedAllModel, T>();
+	}
+
+	public PackedAllModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

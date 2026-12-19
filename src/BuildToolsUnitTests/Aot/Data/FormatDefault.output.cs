@@ -192,6 +192,8 @@ partial class FormatDefaultModel
         private static global::AotFixtures.FormatDefault.Payment RawRead_AotFixtures_FormatDefault_Payment(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.FormatDefault.Payment value)
         {
             value ??= new global::AotFixtures.FormatDefault.Payment();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Guid> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Guid?> collector7 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -227,9 +229,7 @@ partial class FormatDefaultModel
                     case (3 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp3 = value.Batch;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.FixedSize));
-                        if (tmp3 != null) value.Batch = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.FixedSize));
                         break;
                     }
                     case (4 << 3) | 0:  // Amount, field 4, varint
@@ -271,18 +271,29 @@ partial class FormatDefaultModel
                     case (7 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp7 = value.Certs;
-                        tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid?>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid?>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.FixedSize));
-                        if (tmp7 != null) value.Certs = tmp7;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid?>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector7, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid?>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.FixedSize));
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Batch;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Batch = tmp3;
+            }
+            if (collector7.HasValue)
+            {
+                var tmp7 = value.Certs;
+                tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid?>().CompleteRepeated(ref collector7, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7, state.Context);
+                if (tmp7 != null) value.Certs = tmp7;
             }
             return value;
 

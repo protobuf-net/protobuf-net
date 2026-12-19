@@ -518,6 +518,12 @@ namespace ProtoBuf.Reflection
             {
                 tw.Write($", IsRequired := True");
             }
+            if (field.type == FieldDescriptorProto.Type.TypeBytes && !isRepeated && !isMap)
+            {
+                // .proto semantics are "last one wins" for a bytes field that occurs more than once;
+                // without this protobuf-net appends; see the C# generator, which does the same
+                tw.Write($", OverwriteList := True");
+            }
             tw.WriteLine(")> _");
             if (!isRepeated && !defaultValue.IsNullOrWhiteSpace() && !suppressDefaultAttribute)
             {

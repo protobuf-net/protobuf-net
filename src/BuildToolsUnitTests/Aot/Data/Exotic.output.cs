@@ -247,6 +247,31 @@ partial class ExoticModel
         private static global::AotFixtures.Exotic.Exotics RawRead_AotFixtures_Exotic_Exotics(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Exotic.Exotics value)
         {
             value ??= new global::AotFixtures.Exotic.Exotics();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector5 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector6 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector7 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector8 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector9 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector10 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector11 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector12 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<string> collector13 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector14 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector15 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector16 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector17 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector19 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector20 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector21 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector22 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector23 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector24 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector25 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector26 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -260,9 +285,7 @@ partial class ExoticModel
                     case (1 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp1 = value.Interface;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IList<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1);
-                        if (tmp1 != null) value.Interface = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IList<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1);
                         break;
                     }
                     // raw read pass: legacy-mode - member Collection: collection shape CreateEnumerable
@@ -273,9 +296,7 @@ partial class ExoticModel
                     case (2 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp2 = value.Collection;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.ICollection<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2);
-                        if (tmp2 != null) value.Collection = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.ICollection<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2);
                         break;
                     }
                     // raw read pass: legacy-mode - member Enumerable: collection shape CreateEnumerable
@@ -286,9 +307,7 @@ partial class ExoticModel
                     case (3 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp3 = value.Enumerable;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IEnumerable<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) value.Enumerable = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IEnumerable<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     // raw read pass: legacy-mode - member ReadOnlyList: collection shape CreateEnumerable
@@ -299,9 +318,7 @@ partial class ExoticModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = value.ReadOnlyList;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IReadOnlyList<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4);
-                        if (tmp4 != null) value.ReadOnlyList = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IReadOnlyList<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4);
                         break;
                     }
                     // raw read pass: legacy-mode - member Set: collection shape CreateSet
@@ -312,9 +329,7 @@ partial class ExoticModel
                     case (5 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp5 = value.Set;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateSet<global::System.Collections.Generic.HashSet<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5);
-                        if (tmp5 != null) value.Set = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateSet<global::System.Collections.Generic.HashSet<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector5);
                         break;
                     }
                     // raw read pass: legacy-mode - member Queue: collection shape CreateQueue
@@ -325,9 +340,7 @@ partial class ExoticModel
                     case (6 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp6 = value.Queue;
-                        tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::System.Collections.Generic.Queue<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp6);
-                        if (tmp6 != null) value.Queue = tmp6;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::System.Collections.Generic.Queue<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector6);
                         break;
                     }
                     // raw read pass: legacy-mode - member Stack: collection shape CreateStack
@@ -338,9 +351,7 @@ partial class ExoticModel
                     case (7 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp7 = value.Stack;
-                        tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateStack<global::System.Collections.Generic.Stack<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7);
-                        if (tmp7 != null) value.Stack = tmp7;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateStack<global::System.Collections.Generic.Stack<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector7);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableArray: collection shape CreateImmutableArray
@@ -351,9 +362,7 @@ partial class ExoticModel
                     case (8 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp8 = value.ImmutableArray;
-                        tmp8 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableArray<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp8);
-                        value.ImmutableArray = tmp8;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableArray<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector8);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableList: collection shape CreateImmutableList
@@ -364,9 +373,7 @@ partial class ExoticModel
                     case (9 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp9 = value.ImmutableList;
-                        tmp9 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp9);
-                        if (tmp9 != null) value.ImmutableList = tmp9;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector9);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableInterface: collection shape CreateImmutableIList
@@ -377,9 +384,7 @@ partial class ExoticModel
                     case (10 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp10 = value.ImmutableInterface;
-                        tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10);
-                        if (tmp10 != null) value.ImmutableInterface = tmp10;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector10);
                         break;
                     }
                     // raw read pass: legacy-mode - member ConcurrentQueue: collection shape CreateConcurrentQueue
@@ -390,9 +395,7 @@ partial class ExoticModel
                     case (11 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp11 = value.ConcurrentQueue;
-                        tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentQueue<global::System.Collections.Concurrent.ConcurrentQueue<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp11);
-                        if (tmp11 != null) value.ConcurrentQueue = tmp11;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentQueue<global::System.Collections.Concurrent.ConcurrentQueue<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector11);
                         break;
                     }
                     // raw read pass: legacy-mode - member ConcurrentBag: collection shape CreateConcurrentBag
@@ -403,9 +406,7 @@ partial class ExoticModel
                     case (12 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp12 = value.ConcurrentBag;
-                        tmp12 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentBag<global::System.Collections.Concurrent.ConcurrentBag<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp12);
-                        if (tmp12 != null) value.ConcurrentBag = tmp12;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentBag<global::System.Collections.Concurrent.ConcurrentBag<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector12);
                         break;
                     }
                     // raw read pass: legacy-mode - member Strings: collection shape CreateEnumerable
@@ -416,9 +417,7 @@ partial class ExoticModel
                     case (13 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp13 = value.Strings;
-                        tmp13 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IList<string>, string>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp13);
-                        if (tmp13 != null) value.Strings = tmp13;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IList<string>, string>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector13);
                         break;
                     }
                     // raw read pass: legacy-mode - member SortedSet: collection shape CreateEnumerable
@@ -429,9 +428,7 @@ partial class ExoticModel
                     case (14 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp14 = value.SortedSet;
-                        tmp14 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.SortedSet<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp14);
-                        if (tmp14 != null) value.SortedSet = tmp14;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.SortedSet<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector14);
                         break;
                     }
                     // raw read pass: legacy-mode - member ISet: collection shape CreateSet
@@ -442,9 +439,7 @@ partial class ExoticModel
                     case (15 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp15 = value.ISet;
-                        tmp15 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateSet<global::System.Collections.Generic.ISet<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp15);
-                        if (tmp15 != null) value.ISet = tmp15;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateSet<global::System.Collections.Generic.ISet<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector15);
                         break;
                     }
                     // raw read pass: legacy-mode - member ReadOnlyCollection: collection shape CreateEnumerable
@@ -455,9 +450,7 @@ partial class ExoticModel
                     case (16 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp16 = value.ReadOnlyCollection;
-                        tmp16 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IReadOnlyCollection<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp16);
-                        if (tmp16 != null) value.ReadOnlyCollection = tmp16;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IReadOnlyCollection<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector16);
                         break;
                     }
                     // raw read pass: legacy-mode - member ConcurrentStack: collection shape CreateConcurrentStack
@@ -468,9 +461,7 @@ partial class ExoticModel
                     case (17 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp17 = value.ConcurrentStack;
-                        tmp17 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentStack<global::System.Collections.Concurrent.ConcurrentStack<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp17);
-                        if (tmp17 != null) value.ConcurrentStack = tmp17;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentStack<global::System.Collections.Concurrent.ConcurrentStack<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector17);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableQueue: collection shape CreateImmutableQueue
@@ -481,9 +472,7 @@ partial class ExoticModel
                     case (19 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp19 = value.ImmutableQueue;
-                        tmp19 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableQueue<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp19);
-                        if (tmp19 != null) value.ImmutableQueue = tmp19;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableQueue<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector19);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableIQueue: collection shape CreateImmutableIQueue
@@ -494,9 +483,7 @@ partial class ExoticModel
                     case (20 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp20 = value.ImmutableIQueue;
-                        tmp20 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIQueue<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp20);
-                        if (tmp20 != null) value.ImmutableIQueue = tmp20;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIQueue<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector20);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableStack: collection shape CreateImmutableStack
@@ -507,9 +494,7 @@ partial class ExoticModel
                     case (21 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp21 = value.ImmutableStack;
-                        tmp21 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableStack<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp21);
-                        if (tmp21 != null) value.ImmutableStack = tmp21;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableStack<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector21);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableIStack: collection shape CreateImmutableIStack
@@ -520,9 +505,7 @@ partial class ExoticModel
                     case (22 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp22 = value.ImmutableIStack;
-                        tmp22 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIStack<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp22);
-                        if (tmp22 != null) value.ImmutableIStack = tmp22;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIStack<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector22);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableHashSet: collection shape CreateImmutableHashSet
@@ -533,9 +516,7 @@ partial class ExoticModel
                     case (23 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp23 = value.ImmutableHashSet;
-                        tmp23 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableHashSet<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp23);
-                        if (tmp23 != null) value.ImmutableHashSet = tmp23;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableHashSet<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector23);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableSortedSet: collection shape CreateImmutableSortedSet
@@ -546,9 +527,7 @@ partial class ExoticModel
                     case (24 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp24 = value.ImmutableSortedSet;
-                        tmp24 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableSortedSet<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp24);
-                        if (tmp24 != null) value.ImmutableSortedSet = tmp24;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableSortedSet<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector24);
                         break;
                     }
                     // raw read pass: legacy-mode - member ImmutableISet: collection shape CreateImmutableISet
@@ -559,9 +538,7 @@ partial class ExoticModel
                     case (25 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp25 = value.ImmutableISet;
-                        tmp25 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableISet<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp25);
-                        if (tmp25 != null) value.ImmutableISet = tmp25;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableISet<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector25);
                         break;
                     }
                     // raw read pass: legacy-mode - member Linked: collection shape CreateEnumerable
@@ -572,18 +549,167 @@ partial class ExoticModel
                     case (26 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp26 = value.Linked;
-                        tmp26 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.LinkedList<int>, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp26);
-                        if (tmp26 != null) value.Linked = tmp26;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.LinkedList<int>, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector26);
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Interface;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IList<int>, int>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Interface = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Collection;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.ICollection<int>, int>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Collection = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Enumerable;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IEnumerable<int>, int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Enumerable = tmp3;
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.ReadOnlyList;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IReadOnlyList<int>, int>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) value.ReadOnlyList = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.Set;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateSet<global::System.Collections.Generic.HashSet<int>, int>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, state.Context);
+                if (tmp5 != null) value.Set = tmp5;
+            }
+            if (collector6.HasValue)
+            {
+                var tmp6 = value.Queue;
+                tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::System.Collections.Generic.Queue<int>, int>().CompleteRepeated(ref collector6, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp6, state.Context);
+                if (tmp6 != null) value.Queue = tmp6;
+            }
+            if (collector7.HasValue)
+            {
+                var tmp7 = value.Stack;
+                tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateStack<global::System.Collections.Generic.Stack<int>, int>().CompleteRepeated(ref collector7, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7, state.Context);
+                if (tmp7 != null) value.Stack = tmp7;
+            }
+            if (collector8.HasValue)
+            {
+                var tmp8 = value.ImmutableArray;
+                tmp8 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableArray<int>().CompleteRepeated(ref collector8, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp8, state.Context);
+                value.ImmutableArray = tmp8;
+            }
+            if (collector9.HasValue)
+            {
+                var tmp9 = value.ImmutableList;
+                tmp9 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableList<int>().CompleteRepeated(ref collector9, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp9, state.Context);
+                if (tmp9 != null) value.ImmutableList = tmp9;
+            }
+            if (collector10.HasValue)
+            {
+                var tmp10 = value.ImmutableInterface;
+                tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIList<int>().CompleteRepeated(ref collector10, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10, state.Context);
+                if (tmp10 != null) value.ImmutableInterface = tmp10;
+            }
+            if (collector11.HasValue)
+            {
+                var tmp11 = value.ConcurrentQueue;
+                tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentQueue<global::System.Collections.Concurrent.ConcurrentQueue<int>, int>().CompleteRepeated(ref collector11, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp11, state.Context);
+                if (tmp11 != null) value.ConcurrentQueue = tmp11;
+            }
+            if (collector12.HasValue)
+            {
+                var tmp12 = value.ConcurrentBag;
+                tmp12 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentBag<global::System.Collections.Concurrent.ConcurrentBag<int>, int>().CompleteRepeated(ref collector12, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp12, state.Context);
+                if (tmp12 != null) value.ConcurrentBag = tmp12;
+            }
+            if (collector13.HasValue)
+            {
+                var tmp13 = value.Strings;
+                tmp13 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IList<string>, string>().CompleteRepeated(ref collector13, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp13, state.Context);
+                if (tmp13 != null) value.Strings = tmp13;
+            }
+            if (collector14.HasValue)
+            {
+                var tmp14 = value.SortedSet;
+                tmp14 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.SortedSet<int>, int>().CompleteRepeated(ref collector14, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp14, state.Context);
+                if (tmp14 != null) value.SortedSet = tmp14;
+            }
+            if (collector15.HasValue)
+            {
+                var tmp15 = value.ISet;
+                tmp15 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateSet<global::System.Collections.Generic.ISet<int>, int>().CompleteRepeated(ref collector15, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp15, state.Context);
+                if (tmp15 != null) value.ISet = tmp15;
+            }
+            if (collector16.HasValue)
+            {
+                var tmp16 = value.ReadOnlyCollection;
+                tmp16 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.IReadOnlyCollection<int>, int>().CompleteRepeated(ref collector16, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp16, state.Context);
+                if (tmp16 != null) value.ReadOnlyCollection = tmp16;
+            }
+            if (collector17.HasValue)
+            {
+                var tmp17 = value.ConcurrentStack;
+                tmp17 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateConcurrentStack<global::System.Collections.Concurrent.ConcurrentStack<int>, int>().CompleteRepeated(ref collector17, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp17, state.Context);
+                if (tmp17 != null) value.ConcurrentStack = tmp17;
+            }
+            if (collector19.HasValue)
+            {
+                var tmp19 = value.ImmutableQueue;
+                tmp19 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableQueue<int>().CompleteRepeated(ref collector19, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp19, state.Context);
+                if (tmp19 != null) value.ImmutableQueue = tmp19;
+            }
+            if (collector20.HasValue)
+            {
+                var tmp20 = value.ImmutableIQueue;
+                tmp20 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIQueue<int>().CompleteRepeated(ref collector20, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp20, state.Context);
+                if (tmp20 != null) value.ImmutableIQueue = tmp20;
+            }
+            if (collector21.HasValue)
+            {
+                var tmp21 = value.ImmutableStack;
+                tmp21 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableStack<int>().CompleteRepeated(ref collector21, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp21, state.Context);
+                if (tmp21 != null) value.ImmutableStack = tmp21;
+            }
+            if (collector22.HasValue)
+            {
+                var tmp22 = value.ImmutableIStack;
+                tmp22 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableIStack<int>().CompleteRepeated(ref collector22, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp22, state.Context);
+                if (tmp22 != null) value.ImmutableIStack = tmp22;
+            }
+            if (collector23.HasValue)
+            {
+                var tmp23 = value.ImmutableHashSet;
+                tmp23 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableHashSet<int>().CompleteRepeated(ref collector23, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp23, state.Context);
+                if (tmp23 != null) value.ImmutableHashSet = tmp23;
+            }
+            if (collector24.HasValue)
+            {
+                var tmp24 = value.ImmutableSortedSet;
+                tmp24 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableSortedSet<int>().CompleteRepeated(ref collector24, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp24, state.Context);
+                if (tmp24 != null) value.ImmutableSortedSet = tmp24;
+            }
+            if (collector25.HasValue)
+            {
+                var tmp25 = value.ImmutableISet;
+                tmp25 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateImmutableISet<int>().CompleteRepeated(ref collector25, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp25, state.Context);
+                if (tmp25 != null) value.ImmutableISet = tmp25;
+            }
+            if (collector26.HasValue)
+            {
+                var tmp26 = value.Linked;
+                tmp26 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::System.Collections.Generic.LinkedList<int>, int>().CompleteRepeated(ref collector26, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp26, state.Context);
+                if (tmp26 != null) value.Linked = tmp26;
             }
             return value;
 

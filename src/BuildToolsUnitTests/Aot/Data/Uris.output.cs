@@ -140,6 +140,8 @@ partial class UrisModel
         private static global::AotFixtures.Uris.Links RawRead_AotFixtures_Uris_Links(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Uris.Links value)
         {
             value ??= new global::AotFixtures.Uris.Links();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Uri> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Uri> collector5 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -183,9 +185,7 @@ partial class UrisModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = value.All;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Uri>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4);
-                        if (tmp4 != null) value.All = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Uri>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4);
                         break;
                     }
                     // raw read pass: legacy-mode - member More: element kind Uri
@@ -196,9 +196,7 @@ partial class UrisModel
                     case (5 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp5 = value.More;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::System.Uri>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5);
-                        if (tmp5 != null) value.More = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::System.Uri>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector5);
                         break;
                     }
                     // raw read pass: legacy-mode - member ById: map value kind Uri
@@ -227,12 +225,25 @@ partial class UrisModel
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.All;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Uri>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) value.All = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.More;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::System.Uri>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, state.Context);
+                if (tmp5 != null) value.More = tmp5;
             }
             return value;
 

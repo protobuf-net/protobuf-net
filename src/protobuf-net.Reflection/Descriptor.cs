@@ -1564,7 +1564,7 @@ namespace Google.Protobuf.Reflection
         public void ResetDoubleValue() => __pbn__DoubleValue = null;
         private double? __pbn__DoubleValue;
 
-        [global::ProtoBuf.ProtoMember(7, Name = @"string_value")]
+        [global::ProtoBuf.ProtoMember(7, Name = @"string_value", OverwriteList = true)]
         public byte[]? StringValue
         {
             get => __pbn__StringValue;
@@ -1699,6 +1699,17 @@ namespace Google.Protobuf.Reflection
         public void ResetDefaultSymbolVisibility() => __pbn__DefaultSymbolVisibility = null;
         private FeatureSet.VisibilityFeature.DefaultSymbolVisibility? __pbn__DefaultSymbolVisibility;
 
+        [global::ProtoBuf.ProtoMember(9, Name = @"enforce_proto_limits")]
+        [global::System.ComponentModel.DefaultValue(FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.ProtoLimitsUnknown)]
+        public FeatureSet.ProtoLimitsFeature.EnforceProtoLimits EnforceProtoLimits
+        {
+            get => __pbn__EnforceProtoLimits ?? FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.ProtoLimitsUnknown;
+            set => __pbn__EnforceProtoLimits = value;
+        }
+        public bool ShouldSerializeEnforceProtoLimits() => __pbn__EnforceProtoLimits != null;
+        public void ResetEnforceProtoLimits() => __pbn__EnforceProtoLimits = null;
+        private FeatureSet.ProtoLimitsFeature.EnforceProtoLimits? __pbn__EnforceProtoLimits;
+
         [global::ProtoBuf.ProtoContract()]
         public partial class VisibilityFeature : global::ProtoBuf.IExtensible
         {
@@ -1719,6 +1730,26 @@ namespace Google.Protobuf.Reflection
                 LocalAll = 3,
                 [global::ProtoBuf.ProtoEnum(Name = @"STRICT")]
                 Strict = 4,
+            }
+
+        }
+
+        [global::ProtoBuf.ProtoContract()]
+        public partial class ProtoLimitsFeature : global::ProtoBuf.IExtensible
+        {
+            private global::ProtoBuf.IExtension? __pbn__extensionData;
+            global::ProtoBuf.IExtension? global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+                => global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+
+            [global::ProtoBuf.ProtoContract()]
+            public enum EnforceProtoLimits
+            {
+                [global::ProtoBuf.ProtoEnum(Name = @"PROTO_LIMITS_UNKNOWN")]
+                ProtoLimitsUnknown = 0,
+                [global::ProtoBuf.ProtoEnum(Name = @"LEGACY_NO_EXPLICIT_LIMITS")]
+                LegacyNoExplicitLimits = 1,
+                [global::ProtoBuf.ProtoEnum(Name = @"PROTO_LIMITS2026")]
+                ProtoLimits2026 = 2,
             }
 
         }

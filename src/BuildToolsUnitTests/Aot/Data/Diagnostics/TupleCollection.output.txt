@@ -1,0 +1,7 @@
+Generator produced 3 diagnostics:
+Warning PBN3001 Aot/Data/Diagnostics/TupleCollection.input.cs L19 C18
+Contract 'AotFixtures.TupleCollection.WithArray' is omitted from the AOT model: member 'Values' is a collection or map ('int[]'), which is not yet supported on an auto-tuple.
+Warning PBN3001 Aot/Data/Diagnostics/TupleCollection.input.cs L29 C36
+Contract 'AotFixtures.TupleCollection.WithMap' is omitted from the AOT model: member 'Lookup' is a collection or map ('System.Collections.Generic.Dictionary<int, string>'), which is not yet supported on an auto-tuple.
+Warning PBN3004 Aot/Data/Diagnostics/TupleCollection.input.cs L33 C14
+Contract 'AotFixtures.TupleCollection.Holder' is omitted from the AOT model because 'AotFixtures.TupleCollection.WithArray', which it references, is also omitted.

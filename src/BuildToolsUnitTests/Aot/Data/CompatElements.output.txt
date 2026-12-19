@@ -32,11 +32,11 @@ Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModel
 'DataFormat.WellKnown' is obsolete: 'This option is replaced with CompatibilityLevel, and is only used for Level200, where it changes this field to Level240'
 Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L366 C545
 'DataFormat.WellKnown' is obsolete: 'This option is replaced with CompatibilityLevel, and is only used for Level200, where it changes this field to Level240'
-Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L677 C452
+Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L703 C452
 'DataFormat.WellKnown' is obsolete: 'This option is replaced with CompatibilityLevel, and is only used for Level200, where it changes this field to Level240'
-Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L682 C452
+Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L708 C452
 'DataFormat.WellKnown' is obsolete: 'This option is replaced with CompatibilityLevel, and is only used for Level200, where it changes this field to Level240'
-Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L708 C407
+Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L736 C413
 'DataFormat.WellKnown' is obsolete: 'This option is replaced with CompatibilityLevel, and is only used for Level200, where it changes this field to Level240'
-Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L721 C407
+Warning CS0618 protobuf-net.BuildTools/ProtoBuf.BuildTools.Generators.ProtoModelGenerator/AotFixtures.CompatElements.CompatElementsModel.ProtoModel.g.cs L747 C413
 'DataFormat.WellKnown' is obsolete: 'This option is replaced with CompatibilityLevel, and is only used for Level200, where it changes this field to Level240'

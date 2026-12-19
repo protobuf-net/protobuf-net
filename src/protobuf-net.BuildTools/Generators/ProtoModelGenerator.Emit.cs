@@ -634,6 +634,24 @@ namespace ProtoBuf.BuildTools.Generators
                 // placement is ref-emit's: after construction, before the field loop
                 EmitCallback(sb, indent + 1, contract, "value", ProtoCallbackKind.BeforeDeserialize);
             }
+            // what is built once, after the loop (GHSA-73q2): a native ARRAY member's accumulator,
+            // and the RepeatedCollector of a legacy-mode repeated member, whose arm is the classic
+            // body verbatim and so collects rather than building per run
+            var rawArrays = contract.Members.Where(m => m.Repeated.Factory == "CreateVector"
+                && m.Map.Factory is null && !fallback.ContainsKey(m.Name)).ToList();
+            var rawCollectors = contract.Members.Where(m => UsesCollector(m) && fallback.ContainsKey(m.Name)).ToList();
+            foreach (var member in rawArrays)
+            {
+                Line(sb, indent + 1, $"global::System.Collections.Generic.List<{member.ElementTypeName}> acc{member.FieldNumber.ToString(CultureInfo.InvariantCulture)} = null;");
+            }
+            foreach (var member in rawCollectors)
+            {
+                Line(sb, indent + 1, $"global::ProtoBuf.Serializers.RepeatedCollector<{member.ElementTypeName}> {CollectorName(member)} = default;");
+            }
+            // both exits must complete what was accumulated, so with anything to complete the
+            // scope-end exit takes the same goto the after-deserialize hook already needs
+            var hasTail = hasAfter || rawArrays.Count != 0 || rawCollectors.Count != 0;
+
             // the tag lives in a local and the loop reads at the BOTTOM, so a repeated-field run
             // can make the tag read its own do-while condition and hand a miss straight back to
             // dispatch via continue - the run-consumption shape, see notes/nano-core.md
@@ -649,8 +667,8 @@ namespace ProtoBuf.BuildTools.Generators
             foreach (var st in contract.SubTypes)
             {
                 var stn = st.FieldNumber;
-                Line(sb, indent + 3, $"case ({stn} << 3) | 2:  // sub-type {st.TypeName}, field {stn}");
-                Line(sb, indent + 3, $"case ({stn} << 3) | 3:");
+                Line(sb, indent + 3, $"case ({TagBase(stn)} << 3) | 2:  // sub-type {st.TypeName}, field {stn}");
+                Line(sb, indent + 3, $"case ({TagBase(stn)} << 3) | 3:");
                 Line(sb, indent + 4, "state.StashTag(tag);");
                 Line(sb, indent + 4, $"value.ReadSubType<{st.TypeName}>(ref state, s_default);");
                 Line(sb, indent + 4, "break;");
@@ -667,11 +685,11 @@ namespace ProtoBuf.BuildTools.Generators
                     // whole bridge: field number and wire type land where the stateful surface
                     // expects them, and the body below is the classic emission, verbatim.
                     Line(sb, indent + 3, $"// raw read pass: legacy-mode - member {member.Name}: {reason}");
-                    Line(sb, indent + 3, $"case ({n} << 3) | 0:");
-                    Line(sb, indent + 3, $"case ({n} << 3) | 1:");
-                    Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}");
-                    Line(sb, indent + 3, $"case ({n} << 3) | 3:");
-                    Line(sb, indent + 3, $"case ({n} << 3) | 5:");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 0:");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 1:");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 3:");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 5:");
                     Line(sb, indent + 3, "{");
                     Line(sb, indent + 4, "state.StashTag(tag);");
                     EmitClassicMemberBody(sb, indent + 1, contract, member, instance, self: "s_default");
@@ -694,7 +712,7 @@ namespace ProtoBuf.BuildTools.Generators
                     var insert = map.IsValidProtobufMap && !member.DisableMap
                         ? $"{instance}.{name}[k{n}] = v{n};"
                         : $"{instance}.{name}.Add(k{n}, v{n});";
-                    Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, map entry run");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, map entry run");
                     Line(sb, indent + 3, "{");
                     Line(sb, indent + 4, $"{instance}.{name} ??= new {member.DeclaredTypeName}();");
                     Line(sb, indent + 4, "var last = tag;");
@@ -766,27 +784,27 @@ namespace ProtoBuf.BuildTools.Generators
                 }
                 if (member.Repeated.Factory == "CreateVector")
                 {
-                    // an ARRAY member: a run is collected into a scratch list, then append-merged
-                    // into a NEW array and assigned back - ref-emit's vector semantics, held to
-                    // byte-and-merge identity by the differential suite. Eligibility guaranteed a
-                    // plain setter, so the assignment is direct.
-                    var element = member.ElementTypeName!;
-                    var buffer = $"new global::System.Collections.Generic.List<{element}>()";
+                    // an ARRAY member: every run, and every lone element, appends to ONE
+                    // accumulator spanning the whole message (declared before the loop), and the
+                    // array is append-merged and assigned once, after it - see
+                    // RawArrayAccumulator. Merging per run made a payload that interleaves the
+                    // field with others quadratic (GHSA-73q2); per lone element, quadratic outright.
+                    // Ref-emit's vector semantics are unchanged: the existing array is appended to.
+                    var buffer = RawArrayAccumulator(member);
                     switch (member.Kind)
                     {
                         case ProtoMemberKind.String:
-                            Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed run");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed run");
                             Line(sb, indent + 3, "{");
                             Line(sb, indent + 4, $"var buf{n} = {buffer};");
                             Line(sb, indent + 4, $"do {{ buf{n}.Add(state.ReadRawString()); }}");
-                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({n} << 3) | 2));");
-                            Line(sb, indent + 4, $"{instance}.{name} = ArrayAppend({instance}.{name}, buf{n});");
+                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({TagBase(n)} << 3) | 2));");
                             Line(sb, indent + 4, "continue;");
                             Line(sb, indent + 3, "}");
                             break;
                         case ProtoMemberKind.Message:
-                            Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
-                            Line(sb, indent + 3, $"case ({n} << 3) | 3:  // {member.Name}, field {n}, group");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 3:  // {member.Name}, field {n}, group");
                             Line(sb, indent + 3, "{");
                             Line(sb, indent + 4, $"var buf{n} = {buffer};");
                             Line(sb, indent + 4, "var last = tag;");
@@ -796,34 +814,31 @@ namespace ProtoBuf.BuildTools.Generators
                             Line(sb, indent + 5, $"buf{n}.Add(RawRead_{Sanitise(member.TypeName!)}(ref state, null));");
                             Line(sb, indent + 5, "state.PopScope(scope);");
                             Line(sb, indent + 4, "} while ((tag = state.ReadRawTag()) == last);");
-                            Line(sb, indent + 4, $"{instance}.{name} = ArrayAppend({instance}.{name}, buf{n});");
                             Line(sb, indent + 4, "continue;");
                             Line(sb, indent + 3, "}");
                             break;
                         default: // varint-kind scalar or enum element
                         {
                             var forms = RawScalarForms(member.Kind, member.EnumTypeName, member.DataFormat);
-                            Line(sb, indent + 3, $"case ({n} << 3) | {forms[0].Wire}:  // {member.Name}, field {n}, unpacked run ({WireName(forms[0].Wire)})");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | {forms[0].Wire}:  // {member.Name}, field {n}, unpacked run ({WireName(forms[0].Wire)})");
                             Line(sb, indent + 3, "{");
                             Line(sb, indent + 4, $"var buf{n} = {buffer};");
                             Line(sb, indent + 4, $"do {{ buf{n}.Add({forms[0].Read}); }}");
-                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({n} << 3) | {forms[0].Wire}));");
-                            Line(sb, indent + 4, $"{instance}.{name} = ArrayAppend({instance}.{name}, buf{n});");
+                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({TagBase(n)} << 3) | {forms[0].Wire}));");
                             Line(sb, indent + 4, "continue;");
                             Line(sb, indent + 3, "}");
-                            Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, packed");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, packed");
                             Line(sb, indent + 3, "{");
                             Line(sb, indent + 4, $"var buf{n}p = {buffer};");
                             Line(sb, indent + 4, "var scope = state.PushLengthPrefix();");
                             Line(sb, indent + 4, $"while (!state.AtScopeEnd) buf{n}p.Add({forms[0].Read});");
                             Line(sb, indent + 4, "state.PopScope(scope);");
-                            Line(sb, indent + 4, $"{instance}.{name} = ArrayAppend({instance}.{name}, buf{n}p);");
                             Line(sb, indent + 4, "break;");
                             Line(sb, indent + 3, "}");
                             for (int i = 1; i < forms.Length; i++)
                             {
-                                Line(sb, indent + 3, $"case ({n} << 3) | {forms[i].Wire}:  // {member.Name}, field {n}, {WireName(forms[i].Wire)}");
-                                Line(sb, indent + 4, $"{instance}.{name} = ArrayAppend({instance}.{name}, {forms[i].Read});");
+                                Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | {forms[i].Wire}:  // {member.Name}, field {n}, {WireName(forms[i].Wire)}");
+                                Line(sb, indent + 4, $"{buffer}.Add({forms[i].Read});");
                                 Line(sb, indent + 4, "break;");
                             }
                             break;
@@ -855,15 +870,15 @@ namespace ProtoBuf.BuildTools.Generators
                     switch (member.Kind)
                     {
                         case ProtoMemberKind.String:
-                            Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed run");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed run");
                             if (ensure is not null) Line(sb, indent + 4, ensure);
                             Line(sb, indent + 4, $"do {{ {instance}.{name}.Add(state.ReadRawString()); }}");
-                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({n} << 3) | 2));");
+                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({TagBase(n)} << 3) | 2));");
                             Line(sb, indent + 4, "continue;");
                             break;
                         case ProtoMemberKind.Message:
-                            Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
-                            Line(sb, indent + 3, $"case ({n} << 3) | 3:  // {member.Name}, field {n}, group");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 3:  // {member.Name}, field {n}, group");
                             Line(sb, indent + 3, "{");
                             if (ensure is not null) Line(sb, indent + 4, ensure);
                             Line(sb, indent + 4, "var last = tag;");
@@ -879,12 +894,12 @@ namespace ProtoBuf.BuildTools.Generators
                         default: // varint-kind scalar or enum element
                         {
                             var forms = RawScalarForms(member.Kind, member.EnumTypeName, member.DataFormat);
-                            Line(sb, indent + 3, $"case ({n} << 3) | {forms[0].Wire}:  // {member.Name}, field {n}, unpacked run ({WireName(forms[0].Wire)})");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | {forms[0].Wire}:  // {member.Name}, field {n}, unpacked run ({WireName(forms[0].Wire)})");
                             if (ensure is not null) Line(sb, indent + 4, ensure);
                             Line(sb, indent + 4, $"do {{ {instance}.{name}.Add({forms[0].Read}); }}");
-                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({n} << 3) | {forms[0].Wire}));");
+                            Line(sb, indent + 4, $"while ((tag = state.ReadRawTag()) == (({TagBase(n)} << 3) | {forms[0].Wire}));");
                             Line(sb, indent + 4, "continue;");
-                            Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, packed");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, packed");
                             // a nullable element (List<int?>) takes every OTHER form unchanged -
                             // int converts to int? implicitly on Add, and the wire is identical -
                             // but the library fast path is typed List<int>, so it falls to the
@@ -913,7 +928,7 @@ namespace ProtoBuf.BuildTools.Generators
                             }
                             for (int i = 1; i < forms.Length; i++)
                             {
-                                Line(sb, indent + 3, $"case ({n} << 3) | {forms[i].Wire}:  // {member.Name}, field {n}, {WireName(forms[i].Wire)}");
+                                Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | {forms[i].Wire}:  // {member.Name}, field {n}, {WireName(forms[i].Wire)}");
                                 if (ensure is not null) Line(sb, indent + 4, ensure);
                                 Line(sb, indent + 4, $"{instance}.{name}.Add({forms[i].Read});");
                                 Line(sb, indent + 4, "break;");
@@ -934,15 +949,15 @@ namespace ProtoBuf.BuildTools.Generators
                     // written) reads natively; the OTHER framings the stateful path tolerated -
                     // StartGroup for all four, Fixed64 raw ticks for DateTime/TimeSpan - take a
                     // StashTag arm to the wire-aware BclHelpers read, so acceptance is unchanged
-                    Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
                     Line(sb, indent + 4, $"{instance}.{name} = {bclRead};");
                     if (setSpecified is not null) Line(sb, indent + 4, setSpecified);
                     Line(sb, indent + 4, "break;");
                     if (member.Kind is ProtoMemberKind.DateTime or ProtoMemberKind.TimeSpan)
                     {
-                        Line(sb, indent + 3, $"case ({n} << 3) | 1:  // {member.Name}, field {n}, fixed64 ticks");
+                        Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 1:  // {member.Name}, field {n}, fixed64 ticks");
                     }
-                    Line(sb, indent + 3, $"case ({n} << 3) | 3:  // {member.Name}, field {n}, group");
+                    Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 3:  // {member.Name}, field {n}, group");
                     Line(sb, indent + 3, "{");
                     Line(sb, indent + 4, "state.StashTag(tag);");
                     Line(sb, indent + 4, $"{instance}.{name} = {ScalarRead(member)};");
@@ -954,8 +969,8 @@ namespace ProtoBuf.BuildTools.Generators
                 switch (member.Kind)
                 {
                     case ProtoMemberKind.Message:
-                        Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
-                        Line(sb, indent + 3, $"case ({n} << 3) | 3:  // {member.Name}, field {n}, group");
+                        Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
+                        Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 3:  // {member.Name}, field {n}, group");
                         Line(sb, indent + 3, "{");
                         Line(sb, indent + 4, "var scope = state.PushScope(tag);");
                         Line(sb, indent + 4, $"{instance}.{name} = RawRead_{Sanitise(member.TypeName!)}(ref state, {instance}.{name});");
@@ -966,7 +981,7 @@ namespace ProtoBuf.BuildTools.Generators
                         break;
                     case ProtoMemberKind.String:
                         // same semantics as the legacy read: a null string does not overwrite
-                        Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
+                        Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
                         Line(sb, indent + 3, "{");
                         Line(sb, indent + 4, $"var tmp{n} = state.ReadRawString();");
                         Line(sb, indent + 4, $"if (tmp{n} != null) {instance}.{name} = tmp{n};");
@@ -980,7 +995,7 @@ namespace ProtoBuf.BuildTools.Generators
                         // from - caught by RepeatedFieldOccurrencesMergeIdentically the moment the
                         // interface read routed here. OverwriteList opts into replace, which the
                         // raw form on the forms table already is, so that shape falls through.
-                        Line(sb, indent + 3, $"case ({n} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
+                        Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | 2:  // {member.Name}, field {n}, length-prefixed");
                         Line(sb, indent + 4, $"{instance}.{name} = state.AppendRawBytes({instance}.{name});");
                         if (setSpecified is not null) Line(sb, indent + 4, setSpecified);
                         Line(sb, indent + 4, "break;");
@@ -996,7 +1011,7 @@ namespace ProtoBuf.BuildTools.Generators
                         // takes the same assignment.
                         foreach (var (wire, read) in RawScalarForms(member.Kind, member.EnumTypeName, member.DataFormat))
                         {
-                            Line(sb, indent + 3, $"case ({n} << 3) | {wire}:  // {member.Name}, field {n}, {WireName(wire)}");
+                            Line(sb, indent + 3, $"case ({TagBase(n)} << 3) | {wire}:  // {member.Name}, field {n}, {WireName(wire)}");
                             Line(sb, indent + 4, $"{instance}.{name} = {read};");
                             if (setSpecified is not null) Line(sb, indent + 4, setSpecified);
                             Line(sb, indent + 4, "break;");
@@ -1012,7 +1027,7 @@ namespace ProtoBuf.BuildTools.Generators
                 .OrderBy(static n => n)
                 .ToArray();
             Line(sb, indent + 3, "default:");
-            Line(sb, indent + 4, hasAfter
+            Line(sb, indent + 4, hasTail
                 ? "if (state.IsScopeEnd(tag)) goto afterRead;"
                 : $"if (state.IsScopeEnd(tag)) {exit}");
             if (knownFields.Length != 0)
@@ -1031,10 +1046,19 @@ namespace ProtoBuf.BuildTools.Generators
             Line(sb, indent + 2, "}");
             Line(sb, indent + 2, $"tag = {readTag};");
             Line(sb, indent + 1, "}");
-            if (hasAfter)
+            if (hasTail)
             {
                 Line(sb, indent + 1, "afterRead:");
-                EmitCallback(sb, indent + 1, contract, subType ? "value.Value" : "value", ProtoCallbackKind.AfterDeserialize);
+                // built before the hook, which observes the instance
+                foreach (var member in rawArrays)
+                {
+                    var n = member.FieldNumber.ToString(CultureInfo.InvariantCulture);
+                    var name = Escape(member.Name);
+                    Line(sb, indent + 1, $"if (acc{n} is not null) {instance}.{name} = ArrayAppend({instance}.{name}, acc{n});");
+                }
+                EmitCompleteCollectors(sb, indent + 1, contract, instance, fromSubTypeState: false,
+                    only: rawCollectors.Count == 0 ? static _ => false : m => rawCollectors.Contains(m));
+                if (hasAfter) EmitCallback(sb, indent + 1, contract, subType ? "value.Value" : "value", ProtoCallbackKind.AfterDeserialize);
             }
             Line(sb, indent + 1, exit);
             if (knownFields.Length != 0)
@@ -1948,6 +1972,16 @@ namespace ProtoBuf.BuildTools.Generators
                 return;
             }
 
+            // a repeated member's elements may arrive in several runs, interleaved with other
+            // fields; they are collected across the whole message and the collection is built once,
+            // after the loop - building it per run is quadratic for an array-shaped collection
+            foreach (var member in contract.Members)
+            {
+                if (UsesCollector(member))
+                {
+                    Line(sb, indent, $"global::ProtoBuf.Serializers.RepeatedCollector<{member.ElementTypeName}> {CollectorName(member)} = default;");
+                }
+            }
             Line(sb, indent, "int field;");
             Line(sb, indent, "while ((field = state.ReadFieldHeader()) > 0)");
             Line(sb, indent, "{");
@@ -1982,6 +2016,7 @@ namespace ProtoBuf.BuildTools.Generators
             Line(sb, indent + 3, "break;");
             Line(sb, indent + 1, "}");
             Line(sb, indent, "}");
+            EmitCompleteCollectors(sb, indent, contract, instance, fromSubTypeState);
         }
 
         /// <summary>
@@ -2025,24 +2060,12 @@ namespace ProtoBuf.BuildTools.Generators
                     }
                     return;
                 }
-                if (member.Repeated.Factory is not null)
+                if (UsesCollector(member))
                 {
-                    // same merge shape as a sub-message: the existing collection is passed in, and
-                    // the result assigned back only if non-null
-                    Line(sb, indent + 3, $"var {tmp} = {target};");
-                    var readRepeated = $"{Repeated(member)}.ReadRepeated(ref state, {RepeatedFeatures(member)}, {tmp}{RepeatedSubSerializer(member, self)})";
-                    if (member.IsReadOnly)
-                    {
-                        Line(sb, indent + 3, $"{readRepeated};");
-                    }
-                    else
-                    {
-                        Line(sb, indent + 3, $"{tmp} = {readRepeated};");
-                        // ImmutableArray<T> is a struct and can never be null
-                        Line(sb, indent + 3, member.Repeated.IsValueType
-                            ? Assign(contract, member, instance, target, $"{tmp}")
-                            : $"if ({tmp} != null) {Assign(contract, member, instance, target, $"{tmp}")}");
-                    }
+                    // only gathers; the collection is built once the whole message is read - see
+                    // EmitCompleteCollectors. A raw body's legacy-mode arm lands here too, so
+                    // EmitRawRead declares and completes the same collectors for those members
+                    Line(sb, indent + 3, $"{Repeated(member)}.CollectRepeated(ref state, {RepeatedFeatures(member)}, ref {CollectorName(member)}{RepeatedSubSerializer(member, self)});");
                     return;
                 }
                 // a lone wrapped value has its own API: the extra message layer is not expressible
@@ -2189,6 +2212,74 @@ namespace ProtoBuf.BuildTools.Generators
                 {
                     Line(sb, indent + 3, $"{instance}.{specified} = true;");
                 }
+        }
+
+        /// <summary>
+        /// A native raw array member's message-wide accumulator, created on first use - an empty
+        /// packed run creates it too, so an empty array still arrives exactly as it used to.
+        /// </summary>
+        private static string RawArrayAccumulator(ProtoMemberPlan member)
+            => $"(acc{member.FieldNumber.ToString(CultureInfo.InvariantCulture)} ??= new global::System.Collections.Generic.List<{member.ElementTypeName}>())";
+
+        /// <summary>
+        /// A field number as the left operand of an emitted <c>(n &lt;&lt; 3) | wire</c> tag. Above
+        /// 2^28 - 1 the shift overflows <c>int</c> - the maximum, 536870911, gives a negative constant,
+        /// which a <c>uint</c> tag cannot match and <c>WriteRawTag(uint)</c> will not take - so those
+        /// are emitted as <c>uint</c>. Below it the plain literal is kept, so ordinary output is unchanged.
+        /// </summary>
+        private static string TagBase(int fieldNumber)
+            => fieldNumber > 0x0FFFFFFF
+                ? fieldNumber.ToString(CultureInfo.InvariantCulture) + "u"
+                : fieldNumber.ToString(CultureInfo.InvariantCulture);
+
+        private static string TagBase(string fieldNumber)
+            => TagBase(int.Parse(fieldNumber, NumberStyles.None, CultureInfo.InvariantCulture));
+
+        private static bool UsesCollector(ProtoMemberPlan member)
+            => member.Repeated.Factory is not null && member.Map.Factory is null;
+
+        private static string CollectorName(ProtoMemberPlan member)
+            => "collector" + member.FieldNumber.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Builds each repeated member from what its collector gathered, once, after the field loop
+        /// and before anything that observes the instance (callbacks, tuple construction).
+        /// </summary>
+        /// <remarks>
+        /// Same merge shape as a sub-message: the existing collection is passed in, and the result
+        /// assigned back only if non-null. A member whose field never arrived is left exactly as it
+        /// was, which <c>CompleteRepeated</c> also guarantees; the test here just avoids touching it.
+        /// </remarks>
+        private static void EmitCompleteCollectors(StringBuilder sb, int indent, ProtoContractPlan contract,
+            string instance, bool fromSubTypeState, Func<ProtoMemberPlan, bool>? only = null)
+        {
+            foreach (var member in contract.Members)
+            {
+                if (!UsesCollector(member) || (only is not null && !only(member))) continue;
+                var number = member.FieldNumber.ToString(CultureInfo.InvariantCulture);
+                var collector = CollectorName(member);
+                var target = contract.IsTuple ? $"arg{number}" : MemberAccess(contract, member, instance);
+                Line(sb, indent, $"if ({collector}.HasValue)");
+                Line(sb, indent, "{");
+                // the field arrived, so reading the sub-type state's instance cannot be what
+                // constructs it - the case that collected already did
+                if (fromSubTypeState) Line(sb, indent + 1, $"var {instance} = value.Value;");
+                Line(sb, indent + 1, $"var tmp{number} = {target};");
+                var complete = $"{Repeated(member)}.CompleteRepeated(ref {collector}, {RepeatedFeatures(member)}, tmp{number}, state.Context)";
+                if (member.IsReadOnly)
+                {
+                    Line(sb, indent + 1, $"{complete};");
+                }
+                else
+                {
+                    Line(sb, indent + 1, $"tmp{number} = {complete};");
+                    // ImmutableArray<T> is a struct and can never be null
+                    Line(sb, indent + 1, member.Repeated.IsValueType
+                        ? Assign(contract, member, instance, target, $"tmp{number}")
+                        : $"if (tmp{number} != null) {Assign(contract, member, instance, target, $"tmp{number}")}");
+                }
+                Line(sb, indent, "}");
+            }
         }
 
         /// <summary>
@@ -2508,7 +2599,7 @@ namespace ProtoBuf.BuildTools.Generators
                         Line(sb, indent, "{");
                         if (raw)
                         {
-                            Line(sb, indent + 1, $"state.WriteRawTag(({member.FieldNumber} << 3) | 2);  // {member.Name}");
+                            Line(sb, indent + 1, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 2);  // {member.Name}");
                             Line(sb, indent + 1, $"state.WriteRawString({tmp});");
                         }
                         else
@@ -2522,7 +2613,7 @@ namespace ProtoBuf.BuildTools.Generators
                         // performed internally; the bytes are identical
                         Line(sb, indent, $"if ({tmp} != null)");
                         Line(sb, indent, "{");
-                        Line(sb, indent + 1, $"state.WriteRawTag(({member.FieldNumber} << 3) | 2);  // {member.Name}");
+                        Line(sb, indent + 1, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 2);  // {member.Name}");
                         Line(sb, indent + 1, $"state.WriteRawString({tmp});");
                         Line(sb, indent, "}");
                         break;
@@ -2550,7 +2641,7 @@ namespace ProtoBuf.BuildTools.Generators
                         Line(sb, indent, "{");
                         if (raw)
                         {
-                            Line(sb, indent + 1, $"state.WriteRawTag(({member.FieldNumber} << 3) | 2);  // {member.Name}");
+                            Line(sb, indent + 1, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 2);  // {member.Name}");
                             Line(sb, indent + 1, $"state.WriteRawString({tmp}.OriginalString);");
                         }
                         else
@@ -2571,7 +2662,7 @@ namespace ProtoBuf.BuildTools.Generators
                         // classic overload resolution below
                         Line(sb, indent, $"if ({tmp} != null)");
                         Line(sb, indent, "{");
-                        Line(sb, indent + 1, $"state.WriteRawTag(({member.FieldNumber} << 3) | 2);  // {member.Name}");
+                        Line(sb, indent + 1, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 2);  // {member.Name}");
                         Line(sb, indent + 1, $"state.WriteRawBytes({tmp});");
                         Line(sb, indent, "}");
                         break;
@@ -2621,13 +2712,13 @@ namespace ProtoBuf.BuildTools.Generators
                             // ABSENT. A fully-grouped tree therefore writes without a single
                             // measure pass. The read side pays for it by scanning for the
                             // sentinel instead of being able to skip a known span.
-                            Line(sb, inner, $"state.WriteRawTag(({member.FieldNumber} << 3) | 3);  // {member.Name} (start group)");
+                            Line(sb, inner, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 3);  // {member.Name} (start group)");
                             Line(sb, inner, $"{RawWriteEntry(target)}(ref state, {tmp}, {depth});");
-                            Line(sb, inner, $"state.WriteRawTag(({member.FieldNumber} << 3) | 4);  // {member.Name} (end group)");
+                            Line(sb, inner, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 4);  // {member.Name} (end group)");
                             if (!target.DeclaredIsValueType) Line(sb, indent, "}");
                             break;
                         }
-                        Line(sb, inner, $"state.WriteRawTag(({member.FieldNumber} << 3) | 2);  // {member.Name}");
+                        Line(sb, inner, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 2);  // {member.Name}");
                         // the eager measure pass already put this child's length in a slot;
                         // read it back by position. Both walks are pre-order over the same guards,
                         // so a bare Next() lands on the right one - no probe, no hash, no index
@@ -2828,13 +2919,13 @@ namespace ProtoBuf.BuildTools.Generators
                     Line(body, indent + 2, "{");
                     if (subType.IsGroup)
                     {
-                        Line(body, indent + 3, $"state.WriteRawTag(({tag} << 3) | 3);  // {subType.TypeName} (start group)");
+                        Line(body, indent + 3, $"state.WriteRawTag(({TagBase(tag)} << 3) | 3);  // {subType.TypeName} (start group)");
                         Line(body, indent + 3, $"RawWriteSub_{subSan}(ref state, {layer}, depth);");
-                        Line(body, indent + 3, $"state.WriteRawTag(({tag} << 3) | 4);  // {subType.TypeName} (end group)");
+                        Line(body, indent + 3, $"state.WriteRawTag(({TagBase(tag)} << 3) | 4);  // {subType.TypeName} (end group)");
                     }
                     else
                     {
-                        Line(body, indent + 3, $"state.WriteRawTag(({tag} << 3) | 2);  // {subType.TypeName}");
+                        Line(body, indent + 3, $"state.WriteRawTag(({TagBase(tag)} << 3) | 2);  // {subType.TypeName}");
                         // the measure reserved exactly here, in this order; a bare Next() lands on it
                         Line(body, indent + 3, "len = state.RawSlots.Next();");
                         Line(body, indent + 3, "state.WriteRawVarint64((ulong)len);");
@@ -3751,10 +3842,10 @@ namespace ProtoBuf.BuildTools.Generators
                 // collapses to a single op - and at the dominant single-byte tag, to one store
                 if (member.Kind == ProtoMemberKind.Bool)
                 {
-                    Line(sb, indent, $"state.WriteRawTagBool(({member.FieldNumber} << 3) | 0, {expression});  // {member.Name}");
+                    Line(sb, indent, $"state.WriteRawTagBool(({TagBase(member.FieldNumber)} << 3) | 0, {expression});  // {member.Name}");
                     return;
                 }
-                Line(sb, indent, $"state.WriteRawTag(({member.FieldNumber} << 3) | {RawScalarWireBits(member.Kind)});  // {member.Name}");
+                Line(sb, indent, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | {RawScalarWireBits(member.Kind)});  // {member.Name}");
                 Line(sb, indent, rawWrite);
                 return;
             }
@@ -4410,12 +4501,12 @@ namespace ProtoBuf.BuildTools.Generators
             {
                 Line(sb, indent + 1, $"if ({item} is null) global::ProtoBuf.ProtoWriter.State.ThrowNullRepeatedContents<{member.ElementTypeName}>();");
             }
-            Line(sb, indent + 1, $"state.WriteRawTag(({member.FieldNumber} << 3) | {wire});  // {member.Name}");
+            Line(sb, indent + 1, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | {wire});  // {member.Name}");
             if (grouped)
             {
                 // no length prefix, so nothing to measure and nothing for the drift check to prove
                 Line(sb, indent + 1, $"{RawWriteEntry(messageTarget!)}(ref state, {item}, {depth});");
-                Line(sb, indent + 1, $"state.WriteRawTag(({member.FieldNumber} << 3) | 4);  // {member.Name} (end group)");
+                Line(sb, indent + 1, $"state.WriteRawTag(({TagBase(member.FieldNumber)} << 3) | 4);  // {member.Name} (end group)");
             }
             else if (messageTarget is not null)
             {

@@ -93,6 +93,8 @@ namespace ProtoBuf.Internal
 
         public readonly bool IsEmpty => _count == 0;
 
+        public readonly bool IsAllocated => _arr is not null;
+
         public readonly int Count => _count;
 
         public readonly ArraySegment<T> Segment => new ArraySegment<T>(_arr, 0, _count);

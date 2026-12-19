@@ -22,6 +22,7 @@ internal sealed class ___PBN_Services___SurrogateModel : ISerializer<Holder>, IS
 			Holder holder = new Holder();
 			value = holder;
 		}
+		RepeatedCollector<Money> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -52,11 +53,8 @@ internal sealed class ___PBN_Services___SurrogateModel : ISerializer<Holder>, IS
 				break;
 			}
 			case 4:
-			{
-				List<Money> amounts = value.Amounts;
-				RepeatedSerializer.CreateList<Money>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, amounts, this);
+				RepeatedSerializer.CreateList<Money>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			case 5:
 			{
 				Dictionary<int, Tag> tags = value.Tags;
@@ -67,6 +65,11 @@ internal sealed class ___PBN_Services___SurrogateModel : ISerializer<Holder>, IS
 				state.SkipField();
 				break;
 			}
+		}
+		if (collector.HasValue)
+		{
+			List<Money> amounts = value.Amounts;
+			RepeatedSerializer.CreateList<Money>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, amounts, state.Context);
 		}
 		return value;
 	}
@@ -94,7 +97,7 @@ internal sealed class ___PBN_Services___SurrogateModel : ISerializer<Holder>, IS
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -350,6 +353,11 @@ internal sealed class ___PBN_Services___SurrogateModel : ISerializer<Holder>, IS
 			state.WriteInt32Varint(1, value2);
 		}
 	}
+
+	public ___PBN_Services___SurrogateModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class SurrogateModel : TypeModel
 {
@@ -357,5 +365,10 @@ public sealed class SurrogateModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___SurrogateModel, T>();
+	}
+
+	public SurrogateModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

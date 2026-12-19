@@ -684,6 +684,7 @@ partial class SurrogateModel
         private static global::AotFixtures.Surrogate.Holder RawRead_AotFixtures_Surrogate_Holder(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Surrogate.Holder value)
         {
             value ??= new global::AotFixtures.Surrogate.Holder();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Surrogate.Money> collector4 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -734,9 +735,7 @@ partial class SurrogateModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = value.Amounts;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Surrogate.Money>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, s_default);
-                        if (tmp4 != null) Field_AotFixtures_Surrogate_Holder_Amounts(value) = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Surrogate.Money>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4, s_default);
                         break;
                     }
                     // raw read pass: legacy-mode - member Tags: map without a plain setter
@@ -753,12 +752,19 @@ partial class SurrogateModel
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.Amounts;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Surrogate.Money>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) Field_AotFixtures_Surrogate_Holder_Amounts(value) = tmp4;
             }
             return value;
 

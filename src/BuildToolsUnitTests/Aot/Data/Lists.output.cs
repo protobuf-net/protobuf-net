@@ -557,6 +557,12 @@ partial class ListsModel
         private static global::AotFixtures.Lists.Repeated RawRead_AotFixtures_Lists_Repeated(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Lists.Repeated value)
         {
             value ??= new global::AotFixtures.Lists.Repeated();
+            global::System.Collections.Generic.List<int> acc1 = null;
+            global::System.Collections.Generic.List<string> acc6 = null;
+            global::System.Collections.Generic.List<global::AotFixtures.Lists.Inner> acc10 = null;
+            global::ProtoBuf.Serializers.RepeatedCollector<double> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<float> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Lists.Small> collector13 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -564,26 +570,24 @@ partial class ListsModel
                 {
                     case (1 << 3) | 0:  // Int32Array, field 1, unpacked run (varint)
                     {
-                        var buf1 = new global::System.Collections.Generic.List<int>();
+                        var buf1 = (acc1 ??= new global::System.Collections.Generic.List<int>());
                         do { buf1.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((1 << 3) | 0));
-                        value.Int32Array = ArrayAppend(value.Int32Array, buf1);
                         continue;
                     }
                     case (1 << 3) | 2:  // Int32Array, field 1, packed
                     {
-                        var buf1p = new global::System.Collections.Generic.List<int>();
+                        var buf1p = (acc1 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf1p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.Int32Array = ArrayAppend(value.Int32Array, buf1p);
                         break;
                     }
                     case (1 << 3) | 5:  // Int32Array, field 1, fixed32
-                        value.Int32Array = ArrayAppend(value.Int32Array, unchecked((int)state.ReadRawFixed32()));
+                        (acc1 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (1 << 3) | 1:  // Int32Array, field 1, fixed64
-                        value.Int32Array = ArrayAppend(value.Int32Array, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc1 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (2 << 3) | 0:  // Int32List, field 2, unpacked run (varint)
                         value.Int32List ??= new global::System.Collections.Generic.List<int>();
@@ -610,9 +614,7 @@ partial class ListsModel
                     case (3 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp3 = value.DoubleArray;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64 | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) value.DoubleArray = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64 | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     // raw read pass: legacy-mode - member SingleArray: element kind Single
@@ -623,9 +625,7 @@ partial class ListsModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = value.SingleArray;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<float>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed32 | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4);
-                        if (tmp4 != null) value.SingleArray = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<float>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed32 | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4);
                         break;
                     }
                     case (5 << 3) | 0:  // BoolList, field 5, unpacked run (varint)
@@ -651,10 +651,9 @@ partial class ListsModel
                         break;
                     case (6 << 3) | 2:  // StringArray, field 6, length-prefixed run
                     {
-                        var buf6 = new global::System.Collections.Generic.List<string>();
+                        var buf6 = (acc6 ??= new global::System.Collections.Generic.List<string>());
                         do { buf6.Add(state.ReadRawString()); }
                         while ((tag = state.ReadRawTag()) == ((6 << 3) | 2));
-                        value.StringArray = ArrayAppend(value.StringArray, buf6);
                         continue;
                     }
                     case (7 << 3) | 2:  // StringList, field 7, length-prefixed run
@@ -678,7 +677,7 @@ partial class ListsModel
                     case (10 << 3) | 2:  // MessageArray, field 10, length-prefixed
                     case (10 << 3) | 3:  // MessageArray, field 10, group
                     {
-                        var buf10 = new global::System.Collections.Generic.List<global::AotFixtures.Lists.Inner>();
+                        var buf10 = (acc10 ??= new global::System.Collections.Generic.List<global::AotFixtures.Lists.Inner>());
                         var last = tag;
                         do
                         {
@@ -686,7 +685,6 @@ partial class ListsModel
                             buf10.Add(RawRead_AotFixtures_Lists_Inner(ref state, null));
                             state.PopScope(scope);
                         } while ((tag = state.ReadRawTag()) == last);
-                        value.MessageArray = ArrayAppend(value.MessageArray, buf10);
                         continue;
                     }
                     case (11 << 3) | 0:  // Scalar, field 11, varint
@@ -727,9 +725,7 @@ partial class ListsModel
                     case (13 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp13 = value.Smalls;
-                        tmp13 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::AotFixtures.Lists.Small>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp13);
-                        if (tmp13 != null) value.Smalls = tmp13;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::AotFixtures.Lists.Small>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector13);
                         break;
                     }
                     case (14 << 3) | 0:  // SingleColour, field 14, varint
@@ -742,12 +738,34 @@ partial class ListsModel
                         value.SingleColour = (global::AotFixtures.Lists.Colour)(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (acc1 is not null) value.Int32Array = ArrayAppend(value.Int32Array, acc1);
+            if (acc6 is not null) value.StringArray = ArrayAppend(value.StringArray, acc6);
+            if (acc10 is not null) value.MessageArray = ArrayAppend(value.MessageArray, acc10);
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.DoubleArray;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<double>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed64 | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.DoubleArray = tmp3;
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.SingleArray;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<float>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeFixed32 | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) value.SingleArray = tmp4;
+            }
+            if (collector13.HasValue)
+            {
+                var tmp13 = value.Smalls;
+                tmp13 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::AotFixtures.Lists.Small>().CompleteRepeated(ref collector13, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp13, state.Context);
+                if (tmp13 != null) value.Smalls = tmp13;
             }
             return value;
 

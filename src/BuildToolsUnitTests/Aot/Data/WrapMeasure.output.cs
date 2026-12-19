@@ -1033,6 +1033,19 @@ partial class WrapMeasureModel
         private static global::AotFixtures.WrapMeasure.Crate RawRead_AotFixtures_WrapMeasure_Crate(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.WrapMeasure.Crate value)
         {
             value ??= new global::AotFixtures.WrapMeasure.Crate();
+            global::ProtoBuf.Serializers.RepeatedCollector<int?> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int?> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<string> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.WrapMeasure.Tint?> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector5 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector6 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<string> collector7 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int?> collector8 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.WrapMeasure.Leaf> collector10 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.WrapMeasure.Leaf> collector11 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.WrapMeasure.Leaf> collector12 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.WrapMeasure.Leaf> collector13 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int?> collector21 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -1046,9 +1059,7 @@ partial class WrapMeasureModel
                     case (1 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp1 = value.Counts;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp1);
-                        if (tmp1 != null) value.Counts = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector1);
                         break;
                     }
                     // raw read pass: legacy-mode - member Grouped: null-wrapped
@@ -1059,9 +1070,7 @@ partial class WrapMeasureModel
                     case (2 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp2 = value.Grouped;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp2);
-                        if (tmp2 != null) value.Grouped = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector2);
                         break;
                     }
                     // raw read pass: legacy-mode - member Labels: null-wrapped
@@ -1072,9 +1081,7 @@ partial class WrapMeasureModel
                     case (3 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp3 = value.Labels;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp3);
-                        if (tmp3 != null) value.Labels = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector3);
                         break;
                     }
                     // raw read pass: legacy-mode - member Shades: null-wrapped
@@ -1085,9 +1092,7 @@ partial class WrapMeasureModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = value.Shades;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Tint?>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp4);
-                        if (tmp4 != null) value.Shades = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Tint?>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector4);
                         break;
                     }
                     // raw read pass: legacy-mode - member Sizes: null-wrapped
@@ -1098,9 +1103,7 @@ partial class WrapMeasureModel
                     case (5 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp5 = value.Sizes;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp5);
-                        if (tmp5 != null) value.Sizes = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, ref collector5);
                         break;
                     }
                     // raw read pass: legacy-mode - member GroupedSizes: null-wrapped
@@ -1111,9 +1114,7 @@ partial class WrapMeasureModel
                     case (6 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp6 = value.GroupedSizes;
-                        tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollectionGroup, tmp6);
-                        if (tmp6 != null) value.GroupedSizes = tmp6;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollectionGroup, ref collector6);
                         break;
                     }
                     // raw read pass: legacy-mode - member Names: null-wrapped
@@ -1124,9 +1125,7 @@ partial class WrapMeasureModel
                     case (7 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp7 = value.Names;
-                        tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp7);
-                        if (tmp7 != null) value.Names = tmp7;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, ref collector7);
                         break;
                     }
                     // raw read pass: legacy-mode - member Both: null-wrapped
@@ -1137,9 +1136,7 @@ partial class WrapMeasureModel
                     case (8 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp8 = value.Both;
-                        tmp8 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp8);
-                        if (tmp8 != null) value.Both = tmp8;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, ref collector8);
                         break;
                     }
                     case (9 << 3) | 0:  // Trailer, field 9, varint
@@ -1159,9 +1156,7 @@ partial class WrapMeasureModel
                     case (10 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp10 = value.Parts;
-                        tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp10, s_default);
-                        if (tmp10 != null) value.Parts = tmp10;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector10, s_default);
                         break;
                     }
                     // raw read pass: legacy-mode - member GroupedParts: null-wrapped
@@ -1172,9 +1167,7 @@ partial class WrapMeasureModel
                     case (11 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp11 = value.GroupedParts;
-                        tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp11, s_default);
-                        if (tmp11 != null) value.GroupedParts = tmp11;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector11, s_default);
                         break;
                     }
                     // raw read pass: legacy-mode - member Bundle: null-wrapped
@@ -1185,9 +1178,7 @@ partial class WrapMeasureModel
                     case (12 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp12 = value.Bundle;
-                        tmp12 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp12, s_default);
-                        if (tmp12 != null) value.Bundle = tmp12;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, ref collector12, s_default);
                         break;
                     }
                     // raw read pass: legacy-mode - member BundledParts: null-wrapped
@@ -1198,9 +1189,7 @@ partial class WrapMeasureModel
                     case (13 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp13 = value.BundledParts;
-                        tmp13 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp13, s_default);
-                        if (tmp13 != null) value.BundledParts = tmp13;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, ref collector13, s_default);
                         break;
                     }
                     // raw read pass: legacy-mode - member Far: null-wrapped
@@ -1211,18 +1200,95 @@ partial class WrapMeasureModel
                     case (21 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp21 = value.Far;
-                        tmp21 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp21);
-                        if (tmp21 != null) value.Far = tmp21;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, ref collector21);
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Counts;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp1, state.Context);
+                if (tmp1 != null) value.Counts = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Grouped;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp2, state.Context);
+                if (tmp2 != null) value.Grouped = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Labels;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp3, state.Context);
+                if (tmp3 != null) value.Labels = tmp3;
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.Shades;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Tint?>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp4, state.Context);
+                if (tmp4 != null) value.Shades = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.Sizes;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp5, state.Context);
+                if (tmp5 != null) value.Sizes = tmp5;
+            }
+            if (collector6.HasValue)
+            {
+                var tmp6 = value.GroupedSizes;
+                tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector6, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollectionGroup, tmp6, state.Context);
+                if (tmp6 != null) value.GroupedSizes = tmp6;
+            }
+            if (collector7.HasValue)
+            {
+                var tmp7 = value.Names;
+                tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().CompleteRepeated(ref collector7, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp7, state.Context);
+                if (tmp7 != null) value.Names = tmp7;
+            }
+            if (collector8.HasValue)
+            {
+                var tmp8 = value.Both;
+                tmp8 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CompleteRepeated(ref collector8, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp8, state.Context);
+                if (tmp8 != null) value.Both = tmp8;
+            }
+            if (collector10.HasValue)
+            {
+                var tmp10 = value.Parts;
+                tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CompleteRepeated(ref collector10, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp10, state.Context);
+                if (tmp10 != null) value.Parts = tmp10;
+            }
+            if (collector11.HasValue)
+            {
+                var tmp11 = value.GroupedParts;
+                tmp11 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CompleteRepeated(ref collector11, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueGroup | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp11, state.Context);
+                if (tmp11 != null) value.GroupedParts = tmp11;
+            }
+            if (collector12.HasValue)
+            {
+                var tmp12 = value.Bundle;
+                tmp12 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CompleteRepeated(ref collector12, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp12, state.Context);
+                if (tmp12 != null) value.Bundle = tmp12;
+            }
+            if (collector13.HasValue)
+            {
+                var tmp13 = value.BundledParts;
+                tmp13 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.WrapMeasure.Leaf>().CompleteRepeated(ref collector13, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedCollection, tmp13, state.Context);
+                if (tmp13 != null) value.BundledParts = tmp13;
+            }
+            if (collector21.HasValue)
+            {
+                var tmp21 = value.Far;
+                tmp21 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int?>().CompleteRepeated(ref collector21, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValue | global::ProtoBuf.Serializers.SerializerFeatures.OptionWrappedValueFieldPresence, tmp21, state.Context);
+                if (tmp21 != null) value.Far = tmp21;
             }
             return value;
 

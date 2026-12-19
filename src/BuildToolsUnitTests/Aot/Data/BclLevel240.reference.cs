@@ -100,7 +100,7 @@ internal sealed class ___PBN_Services___BclLevel240Model : ISerializer<Level240>
 		BclHelpers.WriteDuration(ref state, took);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -111,6 +111,11 @@ internal sealed class ___PBN_Services___BclLevel240Model : ISerializer<Level240>
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___BclLevel240Model()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class BclLevel240Model : TypeModel
 {
@@ -118,5 +123,10 @@ public sealed class BclLevel240Model : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___BclLevel240Model, T>();
+	}
+
+	public BclLevel240Model()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

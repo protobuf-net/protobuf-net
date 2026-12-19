@@ -22,31 +22,19 @@ internal sealed class ___PBN_Services___RepeatedBytesModel : ISerializer<BytesHo
 			BytesHolder bytesHolder = new BytesHolder();
 			value = bytesHolder;
 		}
+		RepeatedCollector<byte[]> collector = default;
+		RepeatedCollector<byte[]> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<byte[]> chunks = value.Chunks;
-				chunks = RepeatedSerializer.CreateList<byte[]>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, chunks);
-				if (chunks != null)
-				{
-					value.Chunks = chunks;
-				}
+				RepeatedSerializer.CreateList<byte[]>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
-			{
-				byte[][] blocks = value.Blocks;
-				blocks = RepeatedSerializer.CreateVector<byte[]>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, blocks);
-				if (blocks != null)
-				{
-					value.Blocks = blocks;
-				}
+				RepeatedSerializer.CreateVector<byte[]>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			case 3:
 			{
 				byte[] single = value.Single;
@@ -60,6 +48,24 @@ internal sealed class ___PBN_Services___RepeatedBytesModel : ISerializer<BytesHo
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<byte[]> chunks = value.Chunks;
+			chunks = RepeatedSerializer.CreateList<byte[]>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, chunks, state.Context);
+			if (chunks != null)
+			{
+				value.Chunks = chunks;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			byte[][] blocks = value.Blocks;
+			blocks = RepeatedSerializer.CreateVector<byte[]>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, blocks, state.Context);
+			if (blocks != null)
+			{
+				value.Blocks = blocks;
 			}
 		}
 		return value;
@@ -89,7 +95,7 @@ internal sealed class ___PBN_Services___RepeatedBytesModel : ISerializer<BytesHo
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -100,6 +106,11 @@ internal sealed class ___PBN_Services___RepeatedBytesModel : ISerializer<BytesHo
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___RepeatedBytesModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class RepeatedBytesModel : TypeModel
 {
@@ -107,5 +118,10 @@ public sealed class RepeatedBytesModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___RepeatedBytesModel, T>();
+	}
+
+	public RepeatedBytesModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

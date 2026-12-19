@@ -148,6 +148,49 @@ public class HookedHolder
     [ProtoMember(1)] public HookedBase Inner { get; set; }
 }
 
+// the System.Runtime.Serialization spelling on a hierarchy, which is the route that has to thread
+// a StreamingContext through the OnBeforeDeserialize lambda
+[ProtoContract]
+[ProtoInclude(10, typeof(StandardDerived))]
+public class StandardBase
+{
+    [ProtoMember(1)] public int Value { get; set; }
+
+    public string Trace { get; set; } = "";
+
+    [OnSerializing] public void OnSer(StreamingContext context) => Trace += "base-os;";
+    [OnSerialized] public void OnSerd(StreamingContext context) => Trace += "base-od;";
+    [OnDeserializing] public void OnDes(StreamingContext context) => Trace += "base-ds;";
+    [OnDeserialized] public void OnDesd(StreamingContext context) => Trace += "base-dd;";
+}
+
+[ProtoContract]
+public class StandardDerived : StandardBase
+{
+    [ProtoMember(2)] public int Extra { get; set; }
+}
+
+// a root that validates after deserializing: the generated model must reject what the runtime
+// model rejects, whichever layer the payload names
+[ProtoContract]
+[ProtoInclude(10, typeof(GuardedDerived))]
+public class Guarded
+{
+    [ProtoMember(1)] public int Value { get; set; }
+
+    [ProtoAfterDeserialization]
+    public void Validate()
+    {
+        if (Value < 0) throw new System.IO.InvalidDataException("Value must not be negative");
+    }
+}
+
+[ProtoContract]
+public class GuardedDerived : Guarded
+{
+    [ProtoMember(2)] public string Tier { get; set; }
+}
+
 public static class CallbacksSamples
 {
     public static object[] Values =>
@@ -165,6 +208,10 @@ public static class CallbacksSamples
         new HookedBase { Value = 10 },
         new HookedDerived { Value = 11, Extra = 12 },
         new HookedHolder { Inner = new HookedDerived { Value = 13, Extra = 14 } },
+        new StandardBase { Value = 15 },
+        new StandardDerived { Value = 16, Extra = 17 },
+        new Guarded { Value = 18 },
+        new GuardedDerived { Value = 19, Tier = "gold" },
     ];
 }
 
@@ -178,6 +225,8 @@ public static class CallbacksSamples
 [ProtoSerializable(typeof(Mixed))]
 [ProtoSerializable(typeof(HookedBase))]
 [ProtoSerializable(typeof(HookedHolder))]
+[ProtoSerializable(typeof(StandardBase))]
+[ProtoSerializable(typeof(Guarded))]
 public partial class CallbacksModel : TypeModel
 {
 }

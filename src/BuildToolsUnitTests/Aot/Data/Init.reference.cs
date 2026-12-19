@@ -84,7 +84,7 @@ internal sealed class ___PBN_Services___InitModel : ISerializer<Inits>, ISeriali
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -167,6 +167,11 @@ internal sealed class ___PBN_Services___InitModel : ISerializer<Inits>, ISeriali
 			state.WriteInt32Varint(1, id);
 		}
 	}
+
+	public ___PBN_Services___InitModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class InitModel : TypeModel
 {
@@ -174,5 +179,10 @@ public sealed class InitModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___InitModel, T>();
+	}
+
+	public InitModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

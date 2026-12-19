@@ -1,0 +1,11 @@
+syntax = "proto2";
+import "google/protobuf/descriptor.proto";
+package optiondup.blockthenstmt;
+
+// protoc accepts: a block, then a statement reaching a different leaf
+message Sub { optional int32 x = 1; optional int32 y = 2; }
+message Holder { optional Sub sub = 1; repeated Sub subs = 2; }
+extend google.protobuf.MessageOptions { optional Holder holder = 50000; }
+message Block {
+  option (holder) = { sub { x: 1 } }; option (holder).sub.y = 2;
+}

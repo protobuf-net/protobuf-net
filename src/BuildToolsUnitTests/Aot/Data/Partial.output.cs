@@ -437,6 +437,8 @@ partial class PartialModel
         private static global::AotFixtures.Partial.Described RawRead_AotFixtures_Partial_Described(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Partial.Described value)
         {
             value ??= new global::AotFixtures.Partial.Described();
+            global::System.Collections.Generic.List<int> acc5 = null;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector6 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -477,26 +479,24 @@ partial class PartialModel
                         break;
                     case (5 << 3) | 0:  // Values, field 5, unpacked run (varint)
                     {
-                        var buf5 = new global::System.Collections.Generic.List<int>();
+                        var buf5 = (acc5 ??= new global::System.Collections.Generic.List<int>());
                         do { buf5.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((5 << 3) | 0));
-                        value.Values = ArrayAppend(value.Values, buf5);
                         continue;
                     }
                     case (5 << 3) | 2:  // Values, field 5, packed
                     {
-                        var buf5p = new global::System.Collections.Generic.List<int>();
+                        var buf5p = (acc5 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf5p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.Values = ArrayAppend(value.Values, buf5p);
                         break;
                     }
                     case (5 << 3) | 5:  // Values, field 5, fixed32
-                        value.Values = ArrayAppend(value.Values, unchecked((int)state.ReadRawFixed32()));
+                        (acc5 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (5 << 3) | 1:  // Values, field 5, fixed64
-                        value.Values = ArrayAppend(value.Values, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc5 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     // raw read pass: legacy-mode - member Replaced: OverwriteList collection
                     case (6 << 3) | 0:
@@ -506,18 +506,24 @@ partial class PartialModel
                     case (6 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp6 = value.Replaced;
-                        tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, tmp6);
-                        if (tmp6 != null) value.Replaced = tmp6;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, ref collector6);
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (acc5 is not null) value.Values = ArrayAppend(value.Values, acc5);
+            if (collector6.HasValue)
+            {
+                var tmp6 = value.Replaced;
+                tmp6 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector6, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled | global::ProtoBuf.Serializers.SerializerFeatures.OptionClearCollection, tmp6, state.Context);
+                if (tmp6 != null) value.Replaced = tmp6;
             }
             return value;
 

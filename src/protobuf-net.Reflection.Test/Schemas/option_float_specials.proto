@@ -1,0 +1,28 @@
+syntax = "proto2";
+
+package options.nan;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.MessageOptions {
+  optional double d_nan = 50001;
+  optional double d_neg_nan = 50002;
+  optional float f_nan = 50003;
+  optional float f_neg_nan = 50004;
+  optional double d_inf = 50005;
+  optional double d_neg_inf = 50006;
+  optional float f_inf = 50007;
+  optional float f_neg_inf = 50008;
+}
+
+message Values {
+  option (d_nan) = nan;
+  option (d_neg_nan) = -nan;
+  option (f_nan) = nan;
+  option (f_neg_nan) = -nan;
+  option (d_inf) = inf;
+  option (d_neg_inf) = -inf;
+  option (f_inf) = inf;
+  option (f_neg_inf) = -inf;
+  optional double with_default = 1 [default = -nan];
+}

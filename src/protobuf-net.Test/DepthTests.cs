@@ -161,6 +161,63 @@ namespace ProtoBuf.Test
             Assert.Equal($"Maximum model depth exceeded (see TypeModel.MaxDepth): {maxDepth}", ex.Message);
         }
 
+        [ProtoContract]
+        public class RecursiveCollectingModel
+        {
+            [ProtoMember(1)]
+            public RecursiveCollectingModel Tail { get; set; }
+
+            [ProtoMember(2)]
+            public int[] Values { get; set; }
+        }
+
+        /// <summary>
+        /// A repeated member is collected across the whole message and built after the field loop,
+        /// and the field loop is on the stack once per level of nesting - so whatever collecting
+        /// adds to that frame is paid at every level. A first cut did its work inline and
+        /// overflowed the stack at a valid depth on net472, killing the process; this pins that a
+        /// message at the depth limit, with a collected member interleaved at every level, still
+        /// reads within 1 MB on every path.
+        /// </summary>
+        [Theory]
+        [InlineData(false)] // the reflection path
+        [InlineData(true)]  // compiled in place
+        public void CollectedMembersAtMaxDepthFitTheStack(bool autoCompile)
+        {
+            const int MaxDepth = 512;
+            var model = RuntimeTypeModel.Create();
+            model.AutoCompile = autoCompile;
+            model.MaxDepth = MaxDepth;
+
+            // each level: Values=1, Tail=<next>, Values=2 - the two runs of field 2 are split by field 1
+            byte[] payload = Array.Empty<byte>();
+            for (int i = 0; i < MaxDepth - 1; i++)
+            {
+                var next = new List<byte> { 0x10, 0x01, 0x0A };
+                var len = (uint)payload.Length;
+                while (len > 127)
+                {
+                    next.Add((byte)(len | 0x80));
+                    len >>= 7;
+                }
+                next.Add((byte)len);
+                next.AddRange(payload);
+                next.Add(0x10);
+                next.Add(0x02);
+                payload = next.ToArray();
+            }
+
+            var obj = RunWithFixedStack(() => model.Deserialize<RecursiveCollectingModel>(new MemoryStream(payload)));
+            int depth = 0;
+            while (obj.Tail is { } tail)
+            {
+                Assert.Equal([1, 2], obj.Values);
+                obj = tail;
+                depth++;
+            }
+            Assert.Equal(MaxDepth - 1, depth);
+        }
+
         /// <summary>Field 1, length-prefixed, nested <paramref name="levels"/> deep.</summary>
         private static byte[] NestedChildren(int levels)
         {

@@ -23,6 +23,8 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 			Payment payment = new Payment();
 			value = payment;
 		}
+		RepeatedCollector<Guid> collector = default;
+		RepeatedCollector<Guid?> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -41,15 +43,8 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 				break;
 			}
 			case 3:
-			{
-				List<Guid> batch = value.Batch;
-				batch = RepeatedSerializer.CreateList<Guid>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, batch, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.FixedSize));
-				if (batch != null)
-				{
-					value.Batch = batch;
-				}
+				RepeatedSerializer.CreateList<Guid>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.FixedSize));
 				break;
-			}
 			case 4:
 			{
 				state.Hint(WireType.SignedVariant);
@@ -66,7 +61,7 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 			case 6:
 			{
 				Dictionary<int, Guid> byId = value.ById;
-				byId = MapSerializer.CreateDictionary<int, Guid>().ReadMap(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, byId, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+				byId = MapSerializer.CreateDictionary<int, Guid>().ReadMap(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, byId, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 				if (byId != null)
 				{
 					value.ById = byId;
@@ -74,18 +69,29 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 				break;
 			}
 			case 7:
-			{
-				List<Guid?> certs = value.Certs;
-				certs = RepeatedSerializer.CreateList<Guid?>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, certs, TypeModel.GetInbuiltSerializer<Guid?>(CompatibilityLevel.Level300, DataFormat.FixedSize));
-				if (certs != null)
-				{
-					value.Certs = certs;
-				}
+				RepeatedSerializer.CreateList<Guid?>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector2, TypeModel.GetInbuiltSerializer<Guid?>(CompatibilityLevel.Level300, DataFormat.FixedSize));
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Guid> batch = value.Batch;
+			batch = RepeatedSerializer.CreateList<Guid>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, batch, state.Context);
+			if (batch != null)
+			{
+				value.Batch = batch;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			List<Guid?> certs = value.Certs;
+			certs = RepeatedSerializer.CreateList<Guid?>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, certs, state.Context);
+			if (certs != null)
+			{
+				value.Certs = certs;
 			}
 		}
 		return value;
@@ -130,7 +136,7 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 		if (byId != null)
 		{
 			Dictionary<int, Guid> values2 = byId;
-			MapSerializer.CreateDictionary<int, Guid>().WriteMap(ref state, 6, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values2, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+			MapSerializer.CreateDictionary<int, Guid>().WriteMap(ref state, 6, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values2, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
 		List<Guid?> certs = value.Certs;
 		if (certs != null)
@@ -140,7 +146,7 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -189,6 +195,11 @@ internal sealed class ___PBN_Services___FormatDefaultModel : ISerializer<Payment
 		DateTime value2 = when;
 		BclHelpers.WriteTimestamp(ref state, value2);
 	}
+
+	public ___PBN_Services___FormatDefaultModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class FormatDefaultModel : TypeModel
 {
@@ -196,5 +207,10 @@ public sealed class FormatDefaultModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___FormatDefaultModel, T>();
+	}
+
+	public FormatDefaultModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

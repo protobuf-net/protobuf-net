@@ -171,6 +171,8 @@ partial class RepeatedBytesModel
         private static global::AotFixtures.RepeatedBytes.BytesHolder RawRead_AotFixtures_RepeatedBytes_BytesHolder(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.RepeatedBytes.BytesHolder value)
         {
             value ??= new global::AotFixtures.RepeatedBytes.BytesHolder();
+            global::ProtoBuf.Serializers.RepeatedCollector<byte[]> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<byte[]> collector2 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -184,9 +186,7 @@ partial class RepeatedBytesModel
                     case (1 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp1 = value.Chunks;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<byte[]>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1);
-                        if (tmp1 != null) value.Chunks = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<byte[]>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1);
                         break;
                     }
                     // raw read pass: legacy-mode - member Blocks: repeated Bytes
@@ -197,21 +197,32 @@ partial class RepeatedBytesModel
                     case (2 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp2 = value.Blocks;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<byte[]>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2);
-                        if (tmp2 != null) value.Blocks = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<byte[]>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2);
                         break;
                     }
                     case (3 << 3) | 2:  // Single, field 3, length-prefixed
                         value.Single = state.AppendRawBytes(value.Single);
                         break;
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Chunks;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<byte[]>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Chunks = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Blocks;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<byte[]>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Blocks = tmp2;
             }
             return value;
 

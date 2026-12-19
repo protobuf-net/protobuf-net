@@ -315,6 +315,7 @@ partial class TupleLevelsModel
         private static global::AotFixtures.TupleLevels.Agreeing RawRead_AotFixtures_TupleLevels_Agreeing(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.TupleLevels.Agreeing value)
         {
             value ??= new global::AotFixtures.TupleLevels.Agreeing();
+            global::ProtoBuf.Serializers.RepeatedCollector<(global::System.Guid, decimal)> collector2 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -340,18 +341,23 @@ partial class TupleLevelsModel
                     case (2 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp2 = value.Two;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<(global::System.Guid, decimal)>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, s_default);
-                        if (tmp2 != null) value.Two = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<(global::System.Guid, decimal)>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, s_default);
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Two;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<(global::System.Guid, decimal)>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Two = tmp2;
             }
             return value;
 

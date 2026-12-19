@@ -265,6 +265,7 @@ partial class GroupedRepeatedModel
         private static global::AotFixtures.GroupedRepeated.Node RawRead_AotFixtures_GroupedRepeated_Node(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.GroupedRepeated.Node value)
         {
             value ??= new global::AotFixtures.GroupedRepeated.Node();
+            global::System.Collections.Generic.List<global::AotFixtures.GroupedRepeated.Node> acc4 = null;
             uint tag = state.ReadRawTag();
             while (tag != 0)
             {
@@ -303,7 +304,7 @@ partial class GroupedRepeatedModel
                     case (4 << 3) | 2:  // More, field 4, length-prefixed
                     case (4 << 3) | 3:  // More, field 4, group
                     {
-                        var buf4 = new global::System.Collections.Generic.List<global::AotFixtures.GroupedRepeated.Node>();
+                        var buf4 = (acc4 ??= new global::System.Collections.Generic.List<global::AotFixtures.GroupedRepeated.Node>());
                         var last = tag;
                         do
                         {
@@ -311,7 +312,6 @@ partial class GroupedRepeatedModel
                             buf4.Add(RawRead_AotFixtures_GroupedRepeated_Node(ref state, null));
                             state.PopScope(scope);
                         } while ((tag = state.ReadRawTag()) == last);
-                        value.More = ArrayAppend(value.More, buf4);
                         continue;
                     }
                     case (5 << 3) | 2:  // Prefixed, field 5, length-prefixed
@@ -328,13 +328,15 @@ partial class GroupedRepeatedModel
                         continue;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTag();
             }
+            afterRead:
+            if (acc4 is not null) value.More = ArrayAppend(value.More, acc4);
             return value;
 
             static bool IsKnownField(uint tag) => (tag >> 3) is (>= 1 and <= 5);

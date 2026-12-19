@@ -22,6 +22,9 @@ internal sealed class ___PBN_Services___GroupedRepeatedModel : ISerializer<Node>
 			Node node = new Node();
 			value = node;
 		}
+		RepeatedCollector<Node> collector = default;
+		RepeatedCollector<Node> collector2 = default;
+		RepeatedCollector<Node> collector3 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -44,38 +47,44 @@ internal sealed class ___PBN_Services___GroupedRepeatedModel : ISerializer<Node>
 				break;
 			}
 			case 3:
-			{
-				List<Node> prefixed = value.Children;
-				prefixed = RepeatedSerializer.CreateList<Node>().ReadRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, prefixed, this);
-				if (prefixed != null)
-				{
-					value.Children = prefixed;
-				}
+				RepeatedSerializer.CreateList<Node>().CollectRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			case 4:
-			{
-				Node[] more = value.More;
-				more = RepeatedSerializer.CreateVector<Node>().ReadRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, more, this);
-				if (more != null)
-				{
-					value.More = more;
-				}
+				RepeatedSerializer.CreateVector<Node>().CollectRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, ref collector2, this);
 				break;
-			}
 			case 5:
-			{
-				List<Node> prefixed = value.Prefixed;
-				prefixed = RepeatedSerializer.CreateList<Node>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, prefixed, this);
-				if (prefixed != null)
-				{
-					value.Prefixed = prefixed;
-				}
+				RepeatedSerializer.CreateList<Node>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector3, this);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Node> children = value.Children;
+			children = RepeatedSerializer.CreateList<Node>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, children, state.Context);
+			if (children != null)
+			{
+				value.Children = children;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			Node[] more = value.More;
+			more = RepeatedSerializer.CreateVector<Node>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, more, state.Context);
+			if (more != null)
+			{
+				value.More = more;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			List<Node> children = value.Prefixed;
+			children = RepeatedSerializer.CreateList<Node>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, children, state.Context);
+			if (children != null)
+			{
+				value.Prefixed = children;
 			}
 		}
 		return value;
@@ -111,7 +120,7 @@ internal sealed class ___PBN_Services___GroupedRepeatedModel : ISerializer<Node>
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -122,6 +131,11 @@ internal sealed class ___PBN_Services___GroupedRepeatedModel : ISerializer<Node>
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___GroupedRepeatedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class GroupedRepeatedModel : TypeModel
 {
@@ -129,5 +143,10 @@ public sealed class GroupedRepeatedModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___GroupedRepeatedModel, T>();
+	}
+
+	public GroupedRepeatedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

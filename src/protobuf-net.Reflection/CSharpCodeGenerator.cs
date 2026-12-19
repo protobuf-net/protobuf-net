@@ -545,6 +545,13 @@ namespace ProtoBuf.Reflection
                 {
                     tw.Write($", IsRequired = true");
                 }
+                if (field.type == FieldDescriptorProto.Type.TypeBytes && !isRepeated && !isMap)
+                {
+                    // .proto semantics are "last one wins" for a bytes field that occurs more than once;
+                    // without this protobuf-net appends, which disagrees with other implementations
+                    // and costs quadratic time when a field is repeated many times
+                    tw.Write($", OverwriteList = true");
+                }
                 tw.WriteLine(")]");
             }
 

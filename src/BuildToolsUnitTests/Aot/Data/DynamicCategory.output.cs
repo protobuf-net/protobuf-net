@@ -141,6 +141,8 @@ partial class DynamicCategoryModel
         private static global::AotFixtures.DynamicCategory.Reading RawRead_AotFixtures_DynamicCategory_Reading(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.DynamicCategory.Reading value)
         {
             value ??= new global::AotFixtures.DynamicCategory.Reading();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.DynamicCategory.Measure> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.DynamicCategory.Label> collector5 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -189,9 +191,7 @@ partial class DynamicCategoryModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = value.Scalars;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.DynamicCategory.Measure>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, global::ProtoBuf.Serializers.SerializerCache.Get<global::AotFixtures.DynamicCategory.MeasureSerializer, global::AotFixtures.DynamicCategory.Measure>());
-                        if (tmp4 != null) value.Scalars = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.DynamicCategory.Measure>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4, global::ProtoBuf.Serializers.SerializerCache.Get<global::AotFixtures.DynamicCategory.MeasureSerializer, global::AotFixtures.DynamicCategory.Measure>());
                         break;
                     }
                     // raw read pass: legacy-mode - member Messages: hand-written serializer
@@ -202,9 +202,7 @@ partial class DynamicCategoryModel
                     case (5 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp5 = value.Messages;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.DynamicCategory.Label>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, global::ProtoBuf.Serializers.SerializerCache.Get<global::AotFixtures.DynamicCategory.LabelSerializer, global::AotFixtures.DynamicCategory.Label>());
-                        if (tmp5 != null) value.Messages = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.DynamicCategory.Label>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector5, global::ProtoBuf.Serializers.SerializerCache.Get<global::AotFixtures.DynamicCategory.LabelSerializer, global::AotFixtures.DynamicCategory.Label>());
                         break;
                     }
                     // raw read pass: legacy-mode - member NullableScalar: hand-written serializer
@@ -221,12 +219,25 @@ partial class DynamicCategoryModel
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.Scalars;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.DynamicCategory.Measure>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) value.Scalars = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.Messages;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.DynamicCategory.Label>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, state.Context);
+                if (tmp5 != null) value.Messages = tmp5;
             }
             return value;
 

@@ -21,41 +21,23 @@ internal sealed class ___PBN_Services___DerivedModel : ISerializer<Derives>, ISe
 			Derives derives = new Derives();
 			value = derives;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<int> collector2 = default;
+		RepeatedCollector<int> collector3 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				MyList list = value.List;
-				list = RepeatedSerializer.CreateList<MyList, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, list);
-				if (list != null)
-				{
-					value.List = list;
-				}
+				RepeatedSerializer.CreateList<MyList, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
-			{
-				MySet set = value.Set;
-				set = RepeatedSerializer.CreateEnumerable<MySet, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, set);
-				if (set != null)
-				{
-					value.Set = set;
-				}
+				RepeatedSerializer.CreateEnumerable<MySet, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			case 3:
-			{
-				MyQueue queue = value.Queue;
-				queue = RepeatedSerializer.CreateQueue<MyQueue, int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, queue);
-				if (queue != null)
-				{
-					value.Queue = queue;
-				}
+				RepeatedSerializer.CreateQueue<MyQueue, int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector3);
 				break;
-			}
 			case 4:
 			{
 				Ambiguous ambiguous = value.Ambiguous;
@@ -69,6 +51,33 @@ internal sealed class ___PBN_Services___DerivedModel : ISerializer<Derives>, ISe
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			MyList list = value.List;
+			list = RepeatedSerializer.CreateList<MyList, int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, list, state.Context);
+			if (list != null)
+			{
+				value.List = list;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			MySet set = value.Set;
+			set = RepeatedSerializer.CreateEnumerable<MySet, int>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, set, state.Context);
+			if (set != null)
+			{
+				value.Set = set;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			MyQueue queue = value.Queue;
+			queue = RepeatedSerializer.CreateQueue<MyQueue, int>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, queue, state.Context);
+			if (queue != null)
+			{
+				value.Queue = queue;
 			}
 		}
 		return value;
@@ -99,7 +108,7 @@ internal sealed class ___PBN_Services___DerivedModel : ISerializer<Derives>, ISe
 		state.WriteMessage(4, SerializerFeatures.CategoryRepeated, ambiguous, this);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -149,6 +158,11 @@ internal sealed class ___PBN_Services___DerivedModel : ISerializer<Derives>, ISe
 		string label = value.Label;
 		state.WriteString(1, label);
 	}
+
+	public ___PBN_Services___DerivedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class DerivedModel : TypeModel
 {
@@ -156,5 +170,10 @@ public sealed class DerivedModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___DerivedModel, T>();
+	}
+
+	public DerivedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

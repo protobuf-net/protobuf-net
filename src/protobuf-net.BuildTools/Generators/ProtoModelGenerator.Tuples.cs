@@ -196,6 +196,14 @@ namespace ProtoBuf.BuildTools.Generators
                     return Member(diagnostics, PlanLocation.From(member), name, member.Name,
                         $"has unsupported type '{memberType.ToDisplayString()}'");
                 }
+                // the plan below carries only the element's kind, so a collection or map member would
+                // be emitted as a bare element read - code that does not compile. ref-emit does
+                // handle this shape, so this is a gap of ours rather than a match
+                if (shape.Repeated.Factory is not null || shape.Map.Factory is not null)
+                {
+                    return Member(diagnostics, PlanLocation.From(member), name, member.Name,
+                        $"is a collection or map ('{memberType.ToDisplayString()}'), which is not yet supported on an auto-tuple");
+                }
                 if (shape.Message is not null) reachable.Add(shape.Message);
 
                 members.Add(new ProtoMemberPlan(i + 1, member.Name, shape.Kind,

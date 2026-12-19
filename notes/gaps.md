@@ -2253,7 +2253,7 @@ Its measure-first cost is recorded in **B26**, which is where the work is. The r
   under `FixedSize`). The first also carries a second `long` member with no attribute of its own, so
   a per-member rather than per-type default would show up.
 
-**Item 3 — DONE 2026-08-22, as `PBN0027`.** A declaration naming a type the resolver can never be
+**Item 3 — DONE 2026-08-22, as `PBN0031`** (it was `PBN0027` until the 2026-12-19 merge of `main`, where 3.4.57 had shipped that id for the bytes `OverwriteList` warning first). A declaration naming a type the resolver can never be
 asked about (`typeof(Guid?)`, `typeof(List<Guid>)`, `typeof(Guid[])`) is now a warning naming the
 type to use instead. The analyzer is the right layer rather than the generator: the declaration is
 wrong wherever it sits, whether or not any contract in *this* compilation reaches it.

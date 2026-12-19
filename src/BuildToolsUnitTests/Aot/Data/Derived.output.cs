@@ -272,6 +272,8 @@ partial class DerivedModel
         private static global::AotFixtures.Derived.Derives RawRead_AotFixtures_Derived_Derives(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Derived.Derives value)
         {
             value ??= new global::AotFixtures.Derived.Derives();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -306,9 +308,7 @@ partial class DerivedModel
                     case (2 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp2 = value.Set;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::AotFixtures.Derived.MySet, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2);
-                        if (tmp2 != null) value.Set = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::AotFixtures.Derived.MySet, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2);
                         break;
                     }
                     // raw read pass: legacy-mode - member Queue: collection shape CreateQueue
@@ -319,9 +319,7 @@ partial class DerivedModel
                     case (3 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp3 = value.Queue;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::AotFixtures.Derived.MyQueue, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) value.Queue = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::AotFixtures.Derived.MyQueue, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     case (4 << 3) | 2:  // Ambiguous, field 4, length-prefixed
@@ -333,12 +331,25 @@ partial class DerivedModel
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Set;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::AotFixtures.Derived.MySet, int>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Set = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Queue;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::AotFixtures.Derived.MyQueue, int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Queue = tmp3;
             }
             return value;
 

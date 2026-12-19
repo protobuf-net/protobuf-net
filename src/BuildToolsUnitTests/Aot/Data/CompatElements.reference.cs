@@ -23,64 +23,79 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 			Level300Lists level300Lists = new Level300Lists();
 			value = level300Lists;
 		}
+		RepeatedCollector<Guid> collector = default;
+		RepeatedCollector<decimal> collector2 = default;
+		RepeatedCollector<DateTime> collector3 = default;
+		RepeatedCollector<TimeSpan> collector4 = default;
+		RepeatedCollector<Guid> collector5 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<Guid> values = value.Guids;
-				values = RepeatedSerializer.CreateList<Guid>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
-				if (values != null)
-				{
-					value.Guids = values;
-				}
+				RepeatedSerializer.CreateList<Guid>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 				break;
-			}
 			case 2:
-			{
-				List<decimal> decimals = value.Decimals;
-				decimals = RepeatedSerializer.CreateList<decimal>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, decimals, TypeModel.GetInbuiltSerializer<decimal>(CompatibilityLevel.Level300));
-				if (decimals != null)
-				{
-					value.Decimals = decimals;
-				}
+				RepeatedSerializer.CreateList<decimal>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector2, TypeModel.GetInbuiltSerializer<decimal>(CompatibilityLevel.Level300, DataFormat.Default));
 				break;
-			}
 			case 3:
-			{
-				List<DateTime> dates = value.Dates;
-				dates = RepeatedSerializer.CreateList<DateTime>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, dates, TypeModel.GetInbuiltSerializer<DateTime>(CompatibilityLevel.Level300));
-				if (dates != null)
-				{
-					value.Dates = dates;
-				}
+				RepeatedSerializer.CreateList<DateTime>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector3, TypeModel.GetInbuiltSerializer<DateTime>(CompatibilityLevel.Level300, DataFormat.Default));
 				break;
-			}
 			case 4:
-			{
-				List<TimeSpan> spans = value.Spans;
-				spans = RepeatedSerializer.CreateList<TimeSpan>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, spans, TypeModel.GetInbuiltSerializer<TimeSpan>(CompatibilityLevel.Level300));
-				if (spans != null)
-				{
-					value.Spans = spans;
-				}
+				RepeatedSerializer.CreateList<TimeSpan>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector4, TypeModel.GetInbuiltSerializer<TimeSpan>(CompatibilityLevel.Level300, DataFormat.Default));
 				break;
-			}
 			case 5:
-			{
-				List<Guid> values = value.Fixed;
-				values = RepeatedSerializer.CreateList<Guid>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.FixedSize));
-				if (values != null)
-				{
-					value.Fixed = values;
-				}
+				RepeatedSerializer.CreateList<Guid>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector5, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.FixedSize));
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Guid> guids = value.Guids;
+			guids = RepeatedSerializer.CreateList<Guid>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, guids, state.Context);
+			if (guids != null)
+			{
+				value.Guids = guids;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			List<decimal> decimals = value.Decimals;
+			decimals = RepeatedSerializer.CreateList<decimal>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, decimals, state.Context);
+			if (decimals != null)
+			{
+				value.Decimals = decimals;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			List<DateTime> dates = value.Dates;
+			dates = RepeatedSerializer.CreateList<DateTime>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, dates, state.Context);
+			if (dates != null)
+			{
+				value.Dates = dates;
+			}
+		}
+		if (collector4.HasValue)
+		{
+			List<TimeSpan> spans = value.Spans;
+			spans = RepeatedSerializer.CreateList<TimeSpan>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, spans, state.Context);
+			if (spans != null)
+			{
+				value.Spans = spans;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			List<Guid> guids = value.Fixed;
+			guids = RepeatedSerializer.CreateList<Guid>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, guids, state.Context);
+			if (guids != null)
+			{
+				value.Fixed = guids;
 			}
 		}
 		return value;
@@ -93,25 +108,25 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 		if (guids != null)
 		{
 			List<Guid> values = guids;
-			RepeatedSerializer.CreateList<Guid>().WriteRepeated(ref state, 1, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+			RepeatedSerializer.CreateList<Guid>().WriteRepeated(ref state, 1, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
 		List<decimal> decimals = value.Decimals;
 		if (decimals != null)
 		{
 			List<decimal> values2 = decimals;
-			RepeatedSerializer.CreateList<decimal>().WriteRepeated(ref state, 2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values2, TypeModel.GetInbuiltSerializer<decimal>(CompatibilityLevel.Level300));
+			RepeatedSerializer.CreateList<decimal>().WriteRepeated(ref state, 2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values2, TypeModel.GetInbuiltSerializer<decimal>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
 		List<DateTime> dates = value.Dates;
 		if (dates != null)
 		{
 			List<DateTime> values3 = dates;
-			RepeatedSerializer.CreateList<DateTime>().WriteRepeated(ref state, 3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values3, TypeModel.GetInbuiltSerializer<DateTime>(CompatibilityLevel.Level300));
+			RepeatedSerializer.CreateList<DateTime>().WriteRepeated(ref state, 3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values3, TypeModel.GetInbuiltSerializer<DateTime>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
 		List<TimeSpan> spans = value.Spans;
 		if (spans != null)
 		{
 			List<TimeSpan> values4 = spans;
-			RepeatedSerializer.CreateList<TimeSpan>().WriteRepeated(ref state, 4, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values4, TypeModel.GetInbuiltSerializer<TimeSpan>(CompatibilityLevel.Level300));
+			RepeatedSerializer.CreateList<TimeSpan>().WriteRepeated(ref state, 4, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values4, TypeModel.GetInbuiltSerializer<TimeSpan>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
 		List<Guid> list = value.Fixed;
 		if (list != null)
@@ -121,7 +136,7 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -158,44 +173,53 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 			WellKnownLists wellKnownLists = new WellKnownLists();
 			value = wellKnownLists;
 		}
+		RepeatedCollector<DateTime> collector = default;
+		RepeatedCollector<TimeSpan> collector2 = default;
+		RepeatedCollector<DateTime> collector3 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<DateTime> plain = value.Dates;
-				plain = RepeatedSerializer.CreateList<DateTime>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, plain, TypeModel.GetInbuiltSerializer<DateTime>(CompatibilityLevel.Level240, DataFormat.WellKnown));
-				if (plain != null)
-				{
-					value.Dates = plain;
-				}
+				RepeatedSerializer.CreateList<DateTime>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, TypeModel.GetInbuiltSerializer<DateTime>(CompatibilityLevel.Level240, DataFormat.WellKnown));
 				break;
-			}
 			case 2:
-			{
-				List<TimeSpan> spans = value.Spans;
-				spans = RepeatedSerializer.CreateList<TimeSpan>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, spans, TypeModel.GetInbuiltSerializer<TimeSpan>(CompatibilityLevel.Level240, DataFormat.WellKnown));
-				if (spans != null)
-				{
-					value.Spans = spans;
-				}
+				RepeatedSerializer.CreateList<TimeSpan>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector2, TypeModel.GetInbuiltSerializer<TimeSpan>(CompatibilityLevel.Level240, DataFormat.WellKnown));
 				break;
-			}
 			case 3:
-			{
-				List<DateTime> plain = value.Plain;
-				plain = RepeatedSerializer.CreateList<DateTime>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, plain);
-				if (plain != null)
-				{
-					value.Plain = plain;
-				}
+				RepeatedSerializer.CreateList<DateTime>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector3);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<DateTime> dates = value.Dates;
+			dates = RepeatedSerializer.CreateList<DateTime>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, dates, state.Context);
+			if (dates != null)
+			{
+				value.Dates = dates;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			List<TimeSpan> spans = value.Spans;
+			spans = RepeatedSerializer.CreateList<TimeSpan>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, spans, state.Context);
+			if (spans != null)
+			{
+				value.Spans = spans;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			List<DateTime> dates = value.Plain;
+			dates = RepeatedSerializer.CreateList<DateTime>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, dates, state.Context);
+			if (dates != null)
+			{
+				value.Plain = dates;
 			}
 		}
 		return value;
@@ -376,7 +400,7 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 			case 1:
 			{
 				Dictionary<int, Guid> byIndex = value.ByIndex;
-				byIndex = MapSerializer.CreateDictionary<int, Guid>().ReadMap(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, byIndex, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+				byIndex = MapSerializer.CreateDictionary<int, Guid>().ReadMap(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, byIndex, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 				if (byIndex != null)
 				{
 					value.ByIndex = byIndex;
@@ -386,7 +410,7 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 			case 2:
 			{
 				Dictionary<Guid, int> byGuid = value.ByGuid;
-				byGuid = MapSerializer.CreateDictionary<Guid, int>().ReadMap(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, byGuid, SerializerFeatures.WireTypeString, SerializerFeatures.WireTypeVarint, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+				byGuid = MapSerializer.CreateDictionary<Guid, int>().ReadMap(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, byGuid, SerializerFeatures.WireTypeString, SerializerFeatures.WireTypeVarint, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 				if (byGuid != null)
 				{
 					value.ByGuid = byGuid;
@@ -408,14 +432,19 @@ internal sealed class ___PBN_Services___CompatElementsModel : ISerializer<Level3
 		if (byIndex != null)
 		{
 			Dictionary<int, Guid> values = byIndex;
-			MapSerializer.CreateDictionary<int, Guid>().WriteMap(ref state, 1, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+			MapSerializer.CreateDictionary<int, Guid>().WriteMap(ref state, 1, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, SerializerFeatures.WireTypeVarint, SerializerFeatures.WireTypeString, null, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
 		Dictionary<Guid, int> byGuid = value.ByGuid;
 		if (byGuid != null)
 		{
 			Dictionary<Guid, int> values2 = byGuid;
-			MapSerializer.CreateDictionary<Guid, int>().WriteMap(ref state, 2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values2, SerializerFeatures.WireTypeString, SerializerFeatures.WireTypeVarint, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300));
+			MapSerializer.CreateDictionary<Guid, int>().WriteMap(ref state, 2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values2, SerializerFeatures.WireTypeString, SerializerFeatures.WireTypeVarint, TypeModel.GetInbuiltSerializer<Guid>(CompatibilityLevel.Level300, DataFormat.Default));
 		}
+	}
+
+	public ___PBN_Services___CompatElementsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }
 public sealed class CompatElementsModel : TypeModel
@@ -424,5 +453,10 @@ public sealed class CompatElementsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___CompatElementsModel, T>();
+	}
+
+	public CompatElementsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

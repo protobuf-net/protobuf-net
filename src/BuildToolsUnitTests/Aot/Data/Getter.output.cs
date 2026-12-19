@@ -427,6 +427,7 @@ partial class GetterModel
         private static global::AotFixtures.Getter.Getters RawRead_AotFixtures_Getter_Getters(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Getter.Getters value)
         {
             value ??= new global::AotFixtures.Getter.Getters();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector10 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -552,9 +553,7 @@ partial class GetterModel
                     case (10 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp10 = value.Array;
-                        tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10);
-                        if (tmp10 != null) Field_AotFixtures_Getter_Getters_Array(value) = tmp10;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector10);
                         break;
                     }
                     // raw read pass: legacy-mode - member Where: accessor-reached setter
@@ -582,12 +581,19 @@ partial class GetterModel
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector10.HasValue)
+            {
+                var tmp10 = value.Array;
+                tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector10, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10, state.Context);
+                if (tmp10 != null) Field_AotFixtures_Getter_Getters_Array(value) = tmp10;
             }
             return value;
 

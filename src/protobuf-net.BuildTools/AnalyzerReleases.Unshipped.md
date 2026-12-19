@@ -15,8 +15,9 @@ PBN3020  | ProtoBuf         | Warning  | No additional file matches a `[ProtoSch
 PBN3021  | ProtoBuf         | Warning  | A `[ProtoSchema]` path matches more than one additional file
 PBN3022  | ProtoBuf         | Warning  | A `[ProtoSchema]` file could not be parsed
 PBN3023  | ProtoBuf         | Warning  | A `[ProtoSchema]` shape is not supported by the AOT model yet
-PBN0027  | Usage            | Warning  | A `[ProtoDataFormat]` declaration whose type can never be matched
+PBN0031  | Usage            | Warning  | A `[ProtoDataFormat]` declaration whose type can never be matched
 PBN3014  | ProtoBuf         | Warning  | Extension accessor needs a model for this value type
+PBN0027  | Usage            | Warning  | Bytes member does not state `OverwriteList`, so repeated occurrences append (`DataContractAnalyzer`)
 PBN3005  | ProtoBuf         | Info     | No canonical protobuf JSON mapping for a contract (`ProtoModelGenerator`)
 PBN5000  | ProtoBuf.Connect | Warning  | Language version below the C# 12 floor (`ProtoConnectGenerator`)
 PBN5001  | ProtoBuf.Connect | Warning  | Service method shape not emitted (`ProtoConnectGenerator`)

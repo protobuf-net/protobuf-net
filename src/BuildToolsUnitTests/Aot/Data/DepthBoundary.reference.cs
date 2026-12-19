@@ -87,7 +87,7 @@ internal sealed class ___PBN_Services___DepthBoundaryModel : ISerializer<Rung>, 
 		state.WriteGroup(4, SerializerFeatures.CategoryRepeated, next, this);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -233,6 +233,11 @@ internal sealed class ___PBN_Services___DepthBoundaryModel : ISerializer<Rung>, 
 		Step target = value.Target;
 		state.WriteGroup(1, SerializerFeatures.CategoryRepeated, target, this);
 	}
+
+	public ___PBN_Services___DepthBoundaryModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class DepthBoundaryModel : TypeModel
 {
@@ -240,5 +245,10 @@ public sealed class DepthBoundaryModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___DepthBoundaryModel, T>();
+	}
+
+	public DepthBoundaryModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

@@ -23,17 +23,16 @@ internal sealed class ___PBN_Services___GetterModel : ISerializer<Getters>, ISer
 			Getters getters = new Getters();
 			value = getters;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<int> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<int> numbers = value.Numbers;
-				RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, numbers);
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
 			{
 				Dictionary<int, string> map = value.Map;
@@ -68,11 +67,8 @@ internal sealed class ___PBN_Services___GetterModel : ISerializer<Getters>, ISer
 				BclHelpers.ReadDateTime(ref state);
 				break;
 			case 10:
-			{
-				int[] array = value.Array;
-				RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, array);
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			case 11:
 			{
 				Point valueOrDefault = value.Where;
@@ -89,6 +85,16 @@ internal sealed class ___PBN_Services___GetterModel : ISerializer<Getters>, ISer
 				state.SkipField();
 				break;
 			}
+		}
+		if (collector.HasValue)
+		{
+			List<int> numbers = value.Numbers;
+			RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, numbers, state.Context);
+		}
+		if (collector2.HasValue)
+		{
+			int[] array = value.Array;
+			RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, array, state.Context);
 		}
 		return value;
 	}
@@ -156,7 +162,7 @@ internal sealed class ___PBN_Services___GetterModel : ISerializer<Getters>, ISer
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -239,6 +245,11 @@ internal sealed class ___PBN_Services___GetterModel : ISerializer<Getters>, ISer
 			state.WriteInt32Varint(1, id);
 		}
 	}
+
+	public ___PBN_Services___GetterModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class GetterModel : TypeModel
 {
@@ -246,5 +257,10 @@ public sealed class GetterModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___GetterModel, T>();
+	}
+
+	public GetterModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

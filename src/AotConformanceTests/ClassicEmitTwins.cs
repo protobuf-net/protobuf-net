@@ -52,6 +52,8 @@ namespace AotFixtures.Callbacks
     [ProtoSerializable(typeof(Mixed))]
     [ProtoSerializable(typeof(HookedBase))]
     [ProtoSerializable(typeof(HookedHolder))]
+    [ProtoSerializable(typeof(StandardBase))]
+    [ProtoSerializable(typeof(Guarded))]
     public partial class CallbacksClassicModel : TypeModel { }
 }
 

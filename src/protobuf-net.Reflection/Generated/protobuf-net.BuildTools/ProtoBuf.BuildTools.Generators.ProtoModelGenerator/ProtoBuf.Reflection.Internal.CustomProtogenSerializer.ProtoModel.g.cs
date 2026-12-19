@@ -3929,6 +3929,7 @@ partial class CustomProtogenSerializer
             global::Google.Protobuf.Reflection.FeatureSet.JsonFormat tmp_Google_Protobuf_Reflection_FeatureSet_JsonFormat;
             global::Google.Protobuf.Reflection.FeatureSet.EnforceNamingStyle tmp_Google_Protobuf_Reflection_FeatureSet_EnforceNamingStyle;
             global::Google.Protobuf.Reflection.FeatureSet.VisibilityFeature.DefaultSymbolVisibility tmp_Google_Protobuf_Reflection_FeatureSet_VisibilityFeature_DefaultSymbolVisibility;
+            global::Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits tmp_Google_Protobuf_Reflection_FeatureSet_ProtoLimitsFeature_EnforceProtoLimits;
             if (value.ShouldSerializefield_presence())
             {
                 tmp_Google_Protobuf_Reflection_FeatureSet_FieldPresence = value.field_presence;
@@ -3977,6 +3978,12 @@ partial class CustomProtogenSerializer
                 state.WriteRawTag((8 << 3) | 0);  // DefaultSymbolVisibility
                 state.WriteRawVarint64(unchecked((ulong)(long)(int)tmp_Google_Protobuf_Reflection_FeatureSet_VisibilityFeature_DefaultSymbolVisibility));
             }
+            if (value.ShouldSerializeEnforceProtoLimits())
+            {
+                tmp_Google_Protobuf_Reflection_FeatureSet_ProtoLimitsFeature_EnforceProtoLimits = value.EnforceProtoLimits;
+                state.WriteRawTag((9 << 3) | 0);  // EnforceProtoLimits
+                state.WriteRawVarint64(unchecked((ulong)(long)(int)tmp_Google_Protobuf_Reflection_FeatureSet_ProtoLimitsFeature_EnforceProtoLimits));
+            }
             state.AppendExtensionData(value);
         }
 
@@ -3992,6 +3999,7 @@ partial class CustomProtogenSerializer
             global::Google.Protobuf.Reflection.FeatureSet.JsonFormat tmp_Google_Protobuf_Reflection_FeatureSet_JsonFormat;
             global::Google.Protobuf.Reflection.FeatureSet.EnforceNamingStyle tmp_Google_Protobuf_Reflection_FeatureSet_EnforceNamingStyle;
             global::Google.Protobuf.Reflection.FeatureSet.VisibilityFeature.DefaultSymbolVisibility tmp_Google_Protobuf_Reflection_FeatureSet_VisibilityFeature_DefaultSymbolVisibility;
+            global::Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits tmp_Google_Protobuf_Reflection_FeatureSet_ProtoLimitsFeature_EnforceProtoLimits;
             if (value.ShouldSerializefield_presence())
             {
                 tmp_Google_Protobuf_Reflection_FeatureSet_FieldPresence = value.field_presence;
@@ -4031,6 +4039,11 @@ partial class CustomProtogenSerializer
             {
                 tmp_Google_Protobuf_Reflection_FeatureSet_VisibilityFeature_DefaultSymbolVisibility = value.DefaultSymbolVisibility;
                 len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64(unchecked((ulong)(long)(int)tmp_Google_Protobuf_Reflection_FeatureSet_VisibilityFeature_DefaultSymbolVisibility));  // DefaultSymbolVisibility
+            }
+            if (value.ShouldSerializeEnforceProtoLimits())
+            {
+                tmp_Google_Protobuf_Reflection_FeatureSet_ProtoLimitsFeature_EnforceProtoLimits = value.EnforceProtoLimits;
+                len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64(unchecked((ulong)(long)(int)tmp_Google_Protobuf_Reflection_FeatureSet_ProtoLimitsFeature_EnforceProtoLimits));  // EnforceProtoLimits
             }
             len += global::ProtoBuf.ProtoWriter.State.MeasureRawExtensionData(value);
             return len;
@@ -4125,6 +4138,15 @@ partial class CustomProtogenSerializer
                     case (8 << 3) | 1:  // DefaultSymbolVisibility, field 8, fixed64
                         value.DefaultSymbolVisibility = (global::Google.Protobuf.Reflection.FeatureSet.VisibilityFeature.DefaultSymbolVisibility)(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
+                    case (9 << 3) | 0:  // EnforceProtoLimits, field 9, varint
+                        value.EnforceProtoLimits = (global::Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits)(unchecked((int)state.ReadRawVarint32()));
+                        break;
+                    case (9 << 3) | 5:  // EnforceProtoLimits, field 9, fixed32
+                        value.EnforceProtoLimits = (global::Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits)(unchecked((int)state.ReadRawFixed32()));
+                        break;
+                    case (9 << 3) | 1:  // EnforceProtoLimits, field 9, fixed64
+                        value.EnforceProtoLimits = (global::Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits)(checked((int)unchecked((long)state.ReadRawFixed64())));
+                        break;
                     default:
                         if (state.IsScopeEnd(tag)) return value;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
@@ -4135,7 +4157,7 @@ partial class CustomProtogenSerializer
             }
             return value;
 
-            static bool IsKnownField(uint tag) => (tag >> 3) is (>= 1 and <= 8);
+            static bool IsKnownField(uint tag) => (tag >> 3) is (>= 1 and <= 9);
         }
 
         global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::Google.Protobuf.Reflection.FieldDescriptorProto>.Features
@@ -5506,6 +5528,8 @@ partial class CustomProtogenSerializer
         private static global::Google.Protobuf.Reflection.FileDescriptorProto RawRead_Google_Protobuf_Reflection_FileDescriptorProto(ref global::ProtoBuf.ProtoReader.State state, global::Google.Protobuf.Reflection.FileDescriptorProto value)
         {
             value ??= new global::Google.Protobuf.Reflection.FileDescriptorProto();
+            global::System.Collections.Generic.List<int> acc10 = null;
+            global::System.Collections.Generic.List<int> acc11 = null;
             uint tag = state.ReadRawTag();
             while (tag != 0)
             {
@@ -5593,49 +5617,45 @@ partial class CustomProtogenSerializer
                     }
                     case (10 << 3) | 0:  // PublicDependencies, field 10, unpacked run (varint)
                     {
-                        var buf10 = new global::System.Collections.Generic.List<int>();
+                        var buf10 = (acc10 ??= new global::System.Collections.Generic.List<int>());
                         do { buf10.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((10 << 3) | 0));
-                        value.PublicDependencies = ArrayAppend(value.PublicDependencies, buf10);
                         continue;
                     }
                     case (10 << 3) | 2:  // PublicDependencies, field 10, packed
                     {
-                        var buf10p = new global::System.Collections.Generic.List<int>();
+                        var buf10p = (acc10 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf10p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.PublicDependencies = ArrayAppend(value.PublicDependencies, buf10p);
                         break;
                     }
                     case (10 << 3) | 5:  // PublicDependencies, field 10, fixed32
-                        value.PublicDependencies = ArrayAppend(value.PublicDependencies, unchecked((int)state.ReadRawFixed32()));
+                        (acc10 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (10 << 3) | 1:  // PublicDependencies, field 10, fixed64
-                        value.PublicDependencies = ArrayAppend(value.PublicDependencies, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc10 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (11 << 3) | 0:  // WeakDependencies, field 11, unpacked run (varint)
                     {
-                        var buf11 = new global::System.Collections.Generic.List<int>();
+                        var buf11 = (acc11 ??= new global::System.Collections.Generic.List<int>());
                         do { buf11.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((11 << 3) | 0));
-                        value.WeakDependencies = ArrayAppend(value.WeakDependencies, buf11);
                         continue;
                     }
                     case (11 << 3) | 2:  // WeakDependencies, field 11, packed
                     {
-                        var buf11p = new global::System.Collections.Generic.List<int>();
+                        var buf11p = (acc11 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf11p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.WeakDependencies = ArrayAppend(value.WeakDependencies, buf11p);
                         break;
                     }
                     case (11 << 3) | 5:  // WeakDependencies, field 11, fixed32
-                        value.WeakDependencies = ArrayAppend(value.WeakDependencies, unchecked((int)state.ReadRawFixed32()));
+                        (acc11 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (11 << 3) | 1:  // WeakDependencies, field 11, fixed64
-                        value.WeakDependencies = ArrayAppend(value.WeakDependencies, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc11 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (12 << 3) | 2:  // Syntax, field 12, length-prefixed
                     {
@@ -5657,13 +5677,16 @@ partial class CustomProtogenSerializer
                         while ((tag = state.ReadRawTag()) == ((15 << 3) | 2));
                         continue;
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.AppendExtensionData(tag, value);
                         break;
                 }
                 tag = state.ReadRawTag();
             }
+            afterRead:
+            if (acc10 is not null) value.PublicDependencies = ArrayAppend(value.PublicDependencies, acc10);
+            if (acc11 is not null) value.WeakDependencies = ArrayAppend(value.WeakDependencies, acc11);
             return value;
 
             static bool IsKnownField(uint tag)
@@ -7833,6 +7856,8 @@ partial class CustomProtogenSerializer
         private static global::Google.Protobuf.Reflection.SourceCodeInfo.Location RawRead_Google_Protobuf_Reflection_SourceCodeInfo_Location(ref global::ProtoBuf.ProtoReader.State state, global::Google.Protobuf.Reflection.SourceCodeInfo.Location value)
         {
             value ??= new global::Google.Protobuf.Reflection.SourceCodeInfo.Location();
+            global::System.Collections.Generic.List<int> acc1 = null;
+            global::System.Collections.Generic.List<int> acc2 = null;
             uint tag = state.ReadRawTag();
             while (tag != 0)
             {
@@ -7840,49 +7865,45 @@ partial class CustomProtogenSerializer
                 {
                     case (1 << 3) | 0:  // Paths, field 1, unpacked run (varint)
                     {
-                        var buf1 = new global::System.Collections.Generic.List<int>();
+                        var buf1 = (acc1 ??= new global::System.Collections.Generic.List<int>());
                         do { buf1.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((1 << 3) | 0));
-                        value.Paths = ArrayAppend(value.Paths, buf1);
                         continue;
                     }
                     case (1 << 3) | 2:  // Paths, field 1, packed
                     {
-                        var buf1p = new global::System.Collections.Generic.List<int>();
+                        var buf1p = (acc1 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf1p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.Paths = ArrayAppend(value.Paths, buf1p);
                         break;
                     }
                     case (1 << 3) | 5:  // Paths, field 1, fixed32
-                        value.Paths = ArrayAppend(value.Paths, unchecked((int)state.ReadRawFixed32()));
+                        (acc1 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (1 << 3) | 1:  // Paths, field 1, fixed64
-                        value.Paths = ArrayAppend(value.Paths, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc1 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (2 << 3) | 0:  // Spans, field 2, unpacked run (varint)
                     {
-                        var buf2 = new global::System.Collections.Generic.List<int>();
+                        var buf2 = (acc2 ??= new global::System.Collections.Generic.List<int>());
                         do { buf2.Add(unchecked((int)state.ReadRawVarint32())); }
                         while ((tag = state.ReadRawTag()) == ((2 << 3) | 0));
-                        value.Spans = ArrayAppend(value.Spans, buf2);
                         continue;
                     }
                     case (2 << 3) | 2:  // Spans, field 2, packed
                     {
-                        var buf2p = new global::System.Collections.Generic.List<int>();
+                        var buf2p = (acc2 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf2p.Add(unchecked((int)state.ReadRawVarint32()));
                         state.PopScope(scope);
-                        value.Spans = ArrayAppend(value.Spans, buf2p);
                         break;
                     }
                     case (2 << 3) | 5:  // Spans, field 2, fixed32
-                        value.Spans = ArrayAppend(value.Spans, unchecked((int)state.ReadRawFixed32()));
+                        (acc2 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (2 << 3) | 1:  // Spans, field 2, fixed64
-                        value.Spans = ArrayAppend(value.Spans, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc2 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (3 << 3) | 2:  // LeadingComments, field 3, length-prefixed
                     {
@@ -7901,13 +7922,16 @@ partial class CustomProtogenSerializer
                         while ((tag = state.ReadRawTag()) == ((6 << 3) | 2));
                         continue;
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.AppendExtensionData(tag, value);
                         break;
                 }
                 tag = state.ReadRawTag();
             }
+            afterRead:
+            if (acc1 is not null) value.Paths = ArrayAppend(value.Paths, acc1);
+            if (acc2 is not null) value.Spans = ArrayAppend(value.Spans, acc2);
             return value;
 
             static bool IsKnownField(uint tag) => (tag >> 3) is (>= 1 and <= 4) or 6;
@@ -8128,7 +8152,7 @@ partial class CustomProtogenSerializer
                         value.DoubleValue = state.ReadRawDouble();
                         break;
                     case (7 << 3) | 2:  // StringValue, field 7, length-prefixed
-                        value.StringValue = state.AppendRawBytes(value.StringValue);
+                        value.StringValue = state.ReadRawBytes();
                         break;
                     case (8 << 3) | 2:  // AggregateValue, field 8, length-prefixed
                     {

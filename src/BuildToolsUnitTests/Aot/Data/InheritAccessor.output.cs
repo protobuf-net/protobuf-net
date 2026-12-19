@@ -340,6 +340,7 @@ partial class InheritAccessorModel
 
         private static global::AotFixtures.InheritAccessor.Base RawReadSub_AotFixtures_InheritAccessor_Base(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.InheritAccessor.Base> value)
         {
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector4 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -392,18 +393,23 @@ partial class InheritAccessorModel
                     case (4 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp4 = Field_AotFixtures_InheritAccessor_Base__values(value.Value);
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4);
-                        if (tmp4 != null) Field_AotFixtures_InheritAccessor_Base__values(value.Value) = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4);
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value.Value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector4.HasValue)
+            {
+                var tmp4 = Field_AotFixtures_InheritAccessor_Base__values(value.Value);
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) Field_AotFixtures_InheritAccessor_Base__values(value.Value) = tmp4;
             }
             return value.Value;
 

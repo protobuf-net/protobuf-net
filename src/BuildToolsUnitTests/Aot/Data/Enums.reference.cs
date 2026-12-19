@@ -205,7 +205,7 @@ internal sealed class ___PBN_Services___EnumsModel : ISerializer<WithEnums>
 			}
 		}
 		char character = value.Character;
-		if (character != 0)
+		if (character != '\0')
 		{
 			state.WriteFieldHeader(13, WireType.Variant);
 			ushort value5 = character;
@@ -221,7 +221,7 @@ internal sealed class ___PBN_Services___EnumsModel : ISerializer<WithEnums>
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -232,6 +232,11 @@ internal sealed class ___PBN_Services___EnumsModel : ISerializer<WithEnums>
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___EnumsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class EnumsModel : TypeModel
 {
@@ -239,5 +244,10 @@ public sealed class EnumsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___EnumsModel, T>();
+	}
+
+	public EnumsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

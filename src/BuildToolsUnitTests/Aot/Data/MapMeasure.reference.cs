@@ -191,7 +191,7 @@ internal sealed class ___PBN_Services___MapMeasureModel : ISerializer<Lookup>, I
 		state.WriteMessage(10, SerializerFeatures.CategoryRepeated, tail, this);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -222,6 +222,7 @@ internal sealed class ___PBN_Services___MapMeasureModel : ISerializer<Lookup>, I
 			Note note = new Note();
 			value = note;
 		}
+		RepeatedCollector<Tag> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -243,18 +244,20 @@ internal sealed class ___PBN_Services___MapMeasureModel : ISerializer<Lookup>, I
 				break;
 			}
 			case 3:
-			{
-				List<Tag> tags = value.Tags;
-				tags = RepeatedSerializer.CreateList<Tag>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, tags, this);
-				if (tags != null)
-				{
-					value.Tags = tags;
-				}
+				RepeatedSerializer.CreateList<Tag>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Tag> tags = value.Tags;
+			tags = RepeatedSerializer.CreateList<Tag>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, tags, state.Context);
+			if (tags != null)
+			{
+				value.Tags = tags;
 			}
 		}
 		return value;
@@ -310,6 +313,11 @@ internal sealed class ___PBN_Services___MapMeasureModel : ISerializer<Lookup>, I
 		string name = value.Name;
 		state.WriteString(1, name);
 	}
+
+	public ___PBN_Services___MapMeasureModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class MapMeasureModel : TypeModel
 {
@@ -317,5 +325,10 @@ public sealed class MapMeasureModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___MapMeasureModel, T>();
+	}
+
+	public MapMeasureModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

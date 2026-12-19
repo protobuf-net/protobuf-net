@@ -347,18 +347,18 @@ namespace ProtoBuf.Serializers
             }
         }
 
-        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection? values, ISerializer<TItem>? serializer)
+        private void CollectNullWrapped(ref ProtoReader.State state, SerializerFeatures features, ref RepeatedCollector<TItem> collector, ISerializer<TItem>? serializer)
         {
             features &= ~(SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup);
             int fieldNumber;
             var tok = state.StartSubItem();
-            bool needInit = true;
+            // the wrapper's presence is what makes the collection non-null, even with no elements
+            collector.MarkStarted();
             while ((fieldNumber = state.ReadFieldHeader()) > 0)
             {
                 if (fieldNumber == TypeModel.ListItemTag)
                 {
-                    values = ReadRepeated(ref state, features, values, serializer);
-                    needInit = false;
+                    CollectRepeated(ref state, features, ref collector, serializer);
                 }
                 else
                 {
@@ -366,25 +366,37 @@ namespace ProtoBuf.Serializers
                 }
             }
             state.EndSubItem(tok);
-            if (needInit)
-            {
-                values = Initialize(values, state.Context);
-            }
-            // either branch above assigned a collection (the read, or Initialize), but the compiler
-            // cannot tie that to needInit for an unconstrained TCollection
-            #pragma warning disable CS8603 // possible null reference return
-            return values;
-            #pragma warning restore CS8603
         }
 
         /// <summary>
         /// Deserializes a sequence of values from the supplied reader
         /// </summary>
+        /// <remarks>
+        /// This builds the collection for one occurrence of the field. A message whose elements are
+        /// not contiguous on the wire reaches this once per run, which for an array-shaped
+        /// collection copies the whole collection each time; a caller that owns the message's read
+        /// loop should prefer <see cref="CollectRepeated(ref ProtoReader.State, SerializerFeatures, ref RepeatedCollector{TItem}, ISerializer{TItem})"/>
+        /// per occurrence, and <see cref="CompleteRepeated(ref RepeatedCollector{TItem}, SerializerFeatures, TCollection, ISerializationContext)"/>
+        /// once after the loop.
+        /// </remarks>
         public TCollection ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection? values, ISerializer<TItem>? serializer = null)
+        {
+            var collector = default(RepeatedCollector<TItem>);
+            CollectRepeated(ref state, features, ref collector, serializer);
+            // CollectRepeated always starts the collector, so the collection is always built
+            return Build(ref collector, features, values, state.Context);
+        }
+
+        /// <summary>
+        /// Reads one occurrence of a repeated field, appending its elements to <paramref name="collector"/>
+        /// without building the collection; see <see cref="RepeatedCollector{T}"/>.
+        /// </summary>
+        public void CollectRepeated(ref ProtoReader.State state, SerializerFeatures features, ref RepeatedCollector<TItem> collector, ISerializer<TItem>? serializer = null)
         {
             if (features.HasAny(SerializerFeatures.OptionWrappedCollection))
             {
-                return ReadNullWrapped(ref state, features, values, serializer);
+                CollectNullWrapped(ref state, features, ref collector, serializer);
+                return;
             }
 
             serializer ??= TypeModel.ResolveSerializer<TItem>(state.Model);
@@ -395,13 +407,33 @@ namespace ProtoBuf.Serializers
             if (features.HasAny(SerializerFeatures.OptionWrappedValue))
                 features |= SerializerFeatures.OptionWrappedValueFieldPresence;
 
-            var ctx = state.Context;
-            values = Initialize(values, ctx);
-            using var buffer = state.FillBuffer<ISerializer<TItem>, TItem>(features, serializer, features.DefaultFor<TItem>());
-            if ((features & SerializerFeatures.OptionClearCollection) != 0) values = Clear(values, ctx);
-            if (buffer.IsEmpty) return values;
-            var segment = buffer.Segment;
-            return AddRange(values, ref segment, ctx);
+            collector.Start();
+            state.AppendToBuffer<ISerializer<TItem>, TItem>(features, serializer, ref collector._buffer);
+        }
+
+        /// <summary>
+        /// Builds the collection from everything <paramref name="collector"/> gathered, merging onto
+        /// <paramref name="values"/>, and releases the collector's storage. If the field was never
+        /// encountered, <paramref name="values"/> is returned unchanged.
+        /// </summary>
+        [return: NotNullIfNotNull(nameof(values))]
+        public TCollection? CompleteRepeated(ref RepeatedCollector<TItem> collector, SerializerFeatures features, TCollection? values, ISerializationContext context)
+            => collector.HasValue ? Build(ref collector, features, values, context) : values;
+
+        // the collector was started, so a collection results even if no element arrived
+        private TCollection Build(ref RepeatedCollector<TItem> collector, SerializerFeatures features, TCollection? existing, ISerializationContext context)
+        {
+            var values = Initialize(existing, context);
+            // once per message rather than once per occurrence, so an interleaved field keeps
+            // every element it carried
+            if ((features & SerializerFeatures.OptionClearCollection) != 0) values = Clear(values, context);
+            if (collector.Count != 0)
+            {
+                var segment = collector.Segment;
+                values = AddRange(values, ref segment, context);
+            }
+            collector.Dispose();
+            return values;
         }
 
 
@@ -478,8 +510,19 @@ namespace ProtoBuf.Serializers
         }
         protected override TList AddRange(TList values, ref ArraySegment<T> newValues, ISerializationContext context)
         {
-            values.AddRange(newValues);
+            AppendTo(values, newValues);
             return values;
+        }
+
+        /// <summary>One block copy into the list's storage, with no boxing of the segment where the runtime allows</summary>
+        internal static void AppendTo(List<T> list, ArraySegment<T> newValues)
+        {
+#if NET8_0_OR_GREATER
+            // grows once to fit and copies span-to-span; List<T>.AddRange(IEnumerable<T>) would box the segment
+            System.Collections.Generic.CollectionExtensions.AddRange(list, new ReadOnlySpan<T>(newValues.Array, newValues.Offset, newValues.Count));
+#else
+            list.AddRange(newValues);
+#endif
         }
 
         protected override int TryGetCount(TList values) => values is null ? 0 : values.Count;
@@ -577,7 +620,7 @@ namespace ProtoBuf.Serializers
             switch (values)
             {
                 case List<T> list:
-                    list.AddRange(newValues);
+                    ListSerializer<List<T>, T>.AppendTo(list, newValues);
                     break;
                 case ICollection<T> collection when !collection.IsReadOnly:
                     foreach (var item in newValues.AsSpan())

@@ -23,6 +23,8 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 			Links links = new Links();
 			value = links;
 		}
+		RepeatedCollector<Uri> collector = default;
+		RepeatedCollector<Uri> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -30,8 +32,8 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 			{
 			case 1:
 			{
-				string text4 = state.ReadString();
-				Uri uri = ((text4.Length != 0) ? new Uri(text4, UriKind.RelativeOrAbsolute) : null);
+				string text3 = state.ReadString();
+				Uri uri = ((text3.Length != 0) ? new Uri(text3, UriKind.RelativeOrAbsolute) : null);
 				if ((object)uri != null)
 				{
 					value.Home = uri;
@@ -40,17 +42,17 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 			}
 			case 2:
 			{
-				string text2 = state.ReadString();
-				if (text2 != null)
+				string text4 = state.ReadString();
+				if (text4 != null)
 				{
-					value.Name = text2;
+					value.Name = text4;
 				}
 				break;
 			}
 			case 3:
 			{
-				string text3 = state.ReadString();
-				Uri uri = ((text3.Length != 0) ? new Uri(text3, UriKind.RelativeOrAbsolute) : null);
+				string text2 = state.ReadString();
+				Uri uri = ((text2.Length != 0) ? new Uri(text2, UriKind.RelativeOrAbsolute) : null);
 				if ((object)uri != null)
 				{
 					value.Relative = uri;
@@ -58,25 +60,11 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 				break;
 			}
 			case 4:
-			{
-				List<Uri> all = value.All;
-				all = RepeatedSerializer.CreateList<Uri>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, all);
-				if (all != null)
-				{
-					value.All = all;
-				}
+				RepeatedSerializer.CreateList<Uri>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 5:
-			{
-				Uri[] more = value.More;
-				more = RepeatedSerializer.CreateVector<Uri>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, more);
-				if (more != null)
-				{
-					value.More = more;
-				}
+				RepeatedSerializer.CreateVector<Uri>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			case 6:
 			{
 				Dictionary<int, Uri> byId = value.ById;
@@ -101,6 +89,24 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Uri> all = value.All;
+			all = RepeatedSerializer.CreateList<Uri>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, all, state.Context);
+			if (all != null)
+			{
+				value.All = all;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			Uri[] more = value.More;
+			more = RepeatedSerializer.CreateVector<Uri>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, more, state.Context);
+			if (more != null)
+			{
+				value.More = more;
 			}
 		}
 		return value;
@@ -150,7 +156,7 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -161,6 +167,11 @@ internal sealed class ___PBN_Services___UrisModel : ISerializer<Links>
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___UrisModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class UrisModel : TypeModel
 {
@@ -168,5 +179,10 @@ public sealed class UrisModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___UrisModel, T>();
+	}
+
+	public UrisModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

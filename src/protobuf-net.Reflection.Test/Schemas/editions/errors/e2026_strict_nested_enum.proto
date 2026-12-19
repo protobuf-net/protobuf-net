@@ -1,0 +1,7 @@
+edition = "2026";
+message Outer {
+  int32 a = 1;
+  export enum Kind {
+    KIND_UNSPECIFIED = 0;
+  }
+}

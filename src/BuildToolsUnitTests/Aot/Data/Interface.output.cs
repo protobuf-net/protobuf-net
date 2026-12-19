@@ -1048,6 +1048,7 @@ partial class InterfaceModel
         private static global::AotFixtures.Interface.Zoo RawRead_AotFixtures_Interface_Zoo(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Interface.Zoo value)
         {
             value ??= new global::AotFixtures.Interface.Zoo();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Interface.IAnimal> collector2 = default;
             uint tag = state.ReadRawTagOrPending();
             while (tag != 0)
             {
@@ -1074,9 +1075,7 @@ partial class InterfaceModel
                     case (2 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp2 = value.All;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Interface.IAnimal>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, s_default);
-                        if (tmp2 != null) value.All = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Interface.IAnimal>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, s_default);
                         break;
                     }
                     // raw read pass: legacy-mode - member Tag: target type not raw-eligible
@@ -1106,12 +1105,19 @@ partial class InterfaceModel
                         break;
                     }
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTagOrPending();
+            }
+            afterRead:
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.All;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Interface.IAnimal>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.All = tmp2;
             }
             return value;
 

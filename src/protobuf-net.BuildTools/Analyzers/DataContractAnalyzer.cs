@@ -244,12 +244,21 @@ internal static readonly DiagnosticDescriptor DeclaredAndIgnored = new(
             isEnabledByDefault: true);
 
         internal static readonly DiagnosticDescriptor DataFormatDeclarationCannotMatch = new(
-            id: "PBN0027",
+            id: "PBN0031",
             title: nameof(DataContractAnalyzer) + "." + nameof(DataFormatDeclarationCannotMatch),
             messageFormat: "[ProtoDataFormat(typeof({0}), ...)] can never apply to anything: the default is keyed on the {1}, so this declaration is silently ignored - use typeof({2}) instead.",
             category: Literals.CategoryUsage,
             defaultSeverity: DiagnosticSeverity.Warning,
             isEnabledByDefault: true);
+
+        internal static readonly DiagnosticDescriptor BytesAppendByDefault = new(
+            id: "PBN0027",
+            title: nameof(DataContractAnalyzer) + "." + nameof(BytesAppendByDefault),
+            messageFormat: "Bytes member '{0}' does not state OverwriteList; if the field occurs more than once in a payload, protobuf-net appends each occurrence, where other protobuf implementations keep only the last - and appending costs time quadratic in the number of occurrences. Set OverwriteList = true to keep the last value, or OverwriteList = false to keep appending.",
+            category: Literals.CategoryUsage,
+            defaultSeverity: DiagnosticSeverity.Warning,
+            isEnabledByDefault: true,
+            helpLinkUri: "https://docs.protobuf-net.dev/rules/PBN0027");
 
         private static readonly ImmutableArray<DiagnosticDescriptor> s_SupportedDiagnostics = Utils.GetDeclared(typeof(DataContractAnalyzer));
 

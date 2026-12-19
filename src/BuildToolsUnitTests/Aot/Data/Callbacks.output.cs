@@ -25,6 +25,8 @@ partial class CallbacksModel
     protected sealed override void RegisterRootTypes()
     {
         RegisterRootType<global::AotFixtures.Callbacks.AfterOnly>();
+        RegisterRootType<global::AotFixtures.Callbacks.Guarded>();
+        RegisterRootType<global::AotFixtures.Callbacks.GuardedDerived>();
         RegisterRootType<global::AotFixtures.Callbacks.Holder>();
         RegisterRootType<global::AotFixtures.Callbacks.Hooked>();
         RegisterRootType<global::AotFixtures.Callbacks.HookedBase>();
@@ -32,6 +34,8 @@ partial class CallbacksModel
         RegisterRootType<global::AotFixtures.Callbacks.HookedHolder>();
         RegisterRootType<global::AotFixtures.Callbacks.Mixed>();
         RegisterRootType<global::AotFixtures.Callbacks.Standard>();
+        RegisterRootType<global::AotFixtures.Callbacks.StandardBase>();
+        RegisterRootType<global::AotFixtures.Callbacks.StandardDerived>();
         RegisterRootType<global::AotFixtures.Callbacks.Watched>();
         RegisterRootType<global::AotFixtures.Callbacks.WatchedHolder>();
     }
@@ -70,6 +74,102 @@ partial class CallbacksModel
             if (value is null) return 0;
             long before = state.Position64;
             GetSerializer<global::AotFixtures.Callbacks.AfterOnly>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.IO.Stream destination, global::AotFixtures.Callbacks.Guarded value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.Guarded>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.Buffers.IBufferWriter<byte> destination, global::AotFixtures.Callbacks.Guarded value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.Guarded>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.IO.Stream destination, global::AotFixtures.Callbacks.GuardedDerived value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.GuardedDerived>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.Buffers.IBufferWriter<byte> destination, global::AotFixtures.Callbacks.GuardedDerived value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.GuardedDerived>().Write(ref state, value);
             state.Close();
             return state.Position64 - before;
         }
@@ -422,6 +522,102 @@ partial class CallbacksModel
 
     /// <summary>Serializes the supplied value.</summary>
     /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.IO.Stream destination, global::AotFixtures.Callbacks.StandardBase value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.StandardBase>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.Buffers.IBufferWriter<byte> destination, global::AotFixtures.Callbacks.StandardBase value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.StandardBase>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.IO.Stream destination, global::AotFixtures.Callbacks.StandardDerived value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.StandardDerived>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
+    public long Serialize(global::System.Buffers.IBufferWriter<byte> destination, global::AotFixtures.Callbacks.StandardDerived value, object userState = null)
+    {
+        var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
+        try
+        {
+            if (value is null) return 0;
+            long before = state.Position64;
+            GetSerializer<global::AotFixtures.Callbacks.StandardDerived>().Write(ref state, value);
+            state.Close();
+            return state.Position64 - before;
+        }
+        catch
+        {
+            state.Abandon();
+            throw;
+        }
+        finally
+        {
+            state.Dispose();
+        }
+    }
+
+    /// <summary>Serializes the supplied value.</summary>
+    /// <remarks>Prefer this to the generic <c>Serialize&lt;T&gt;</c>: it resolves the serializer at compile time rather than per call.</remarks>
     public long Serialize(global::System.IO.Stream destination, global::AotFixtures.Callbacks.Watched value, object userState = null)
     {
         var state = global::ProtoBuf.ProtoWriter.State.Create(destination, this, userState);
@@ -518,6 +714,10 @@ partial class CallbacksModel
 
     private sealed class ProtoBufGeneratedServices
         : global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.AfterOnly>
+        , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Guarded>
+        , global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>
+        , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.GuardedDerived>
+        , global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.GuardedDerived>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Holder>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Hooked>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.HookedBase>
@@ -527,6 +727,10 @@ partial class CallbacksModel
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.HookedHolder>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Mixed>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Standard>
+        , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.StandardBase>
+        , global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>
+        , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.StandardDerived>
+        , global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardDerived>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Watched>
         , global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.WatchedHolder>
     {
@@ -628,6 +832,204 @@ partial class CallbacksModel
             return value;
 
             static bool IsKnownField(uint tag) => (tag >> 3) is 1;
+        }
+
+        global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.Guarded>.Features
+            => global::ProtoBuf.Serializers.SerializerFeatures.CategoryMessage | global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionTrySkipWritingWhenMeasuring;
+
+        global::AotFixtures.Callbacks.Guarded global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.Guarded>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Callbacks.Guarded value)
+            => ((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>)this).ReadSubType(ref state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.Guarded>.Create(state.Context, value));
+
+        void global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.Guarded>.Write(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.Guarded value)
+            => ((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>)this).WriteSubType(ref state, value);
+
+        void global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>.WriteSubType(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.Guarded value)
+        {
+            var slots = state.RawSlots;
+            var resume = -1;
+            if (global::ProtoBuf.Meta.TypeModel.IsSubType(value))
+            {
+                if (!slots.Leave(value, out var entry))
+                {
+                    entry = slots.Mark();
+                    MeasureSub_AotFixtures_Callbacks_Guarded(value, state.RawDepthBudget, slots, slots.AsMeasuring(state.Context));
+                }
+                resume = slots.SeekTo(entry);
+            }
+            RawWriteSub_AotFixtures_Callbacks_Guarded(ref state, value, state.RawDepthBudget);
+            if (resume >= 0) slots.SeekTo(resume);
+        }
+
+        public static void RawWriteSub_AotFixtures_Callbacks_Guarded(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.Guarded value, int depth)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            long before = 0;
+            if (global::ProtoBuf.Meta.TypeModel.IsSubType(value))
+            {
+                if (value is global::AotFixtures.Callbacks.GuardedDerived sub10)
+                {
+                    state.WriteRawTag((10 << 3) | 2);  // global::AotFixtures.Callbacks.GuardedDerived
+                    var len = state.RawSlots.Next();
+                    state.WriteRawVarint64((ulong)len);
+                    DebugCapturePosition(ref state, ref before);
+                    RawWriteSub_AotFixtures_Callbacks_GuardedDerived(ref state, sub10, depth);
+                    DebugAssertPosition(ref state, before + len, "global::AotFixtures.Callbacks.GuardedDerived");
+                }
+                else
+                {
+                    global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+                }
+            }
+            int tmp_int;
+            tmp_int = value.Value;
+            if (tmp_int != 0)
+            {
+                state.WriteRawTag((1 << 3) | 0);  // Value
+                state.WriteRawVarint64(unchecked((ulong)(long)tmp_int));
+            }
+        }
+
+        private static long Measure_AotFixtures_Callbacks_Guarded(global::AotFixtures.Callbacks.Guarded value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+            => MeasureSub_AotFixtures_Callbacks_Guarded(value, depth, slots, context);
+
+        private static long MeasureSub_AotFixtures_Callbacks_Guarded(global::AotFixtures.Callbacks.Guarded value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            long len = 0;
+            int slot;
+            if (global::ProtoBuf.Meta.TypeModel.IsSubType(value))
+            {
+                if (value is global::AotFixtures.Callbacks.GuardedDerived layer10)
+                {
+                    slot = slots.Reserve();
+                    var sub = MeasureSub_AotFixtures_Callbacks_GuardedDerived(layer10, depth, slots, context);
+                    slots.Set(slot, sub);
+                    len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64((ulong)sub) + sub;  // global::AotFixtures.Callbacks.GuardedDerived
+                }
+                else
+                {
+                    global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+                }
+            }
+            int tmp_int;
+            tmp_int = value.Value;
+            if (tmp_int != 0) len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64(unchecked((ulong)(long)tmp_int));  // Value
+            return len;
+        }
+
+        int global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.Guarded>.Measure(global::ProtoBuf.ISerializationContext context, global::ProtoBuf.WireType wireType, global::AotFixtures.Callbacks.Guarded value)
+        {
+            if (!global::ProtoBuf.ProtoWriter.State.TryMeasureRawSlots(context, out var depth, out _)) return -1;
+            var len = Measure_AotFixtures_Callbacks_Guarded(value, depth, global::ProtoBuf.RawLengthBuffer.Discard, global::ProtoBuf.RawLengthBuffer.Discard.AsMeasuring(context));
+            return len <= int.MaxValue ? (int)len : -1;
+        }
+
+        global::AotFixtures.Callbacks.Guarded global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>.ReadSubType(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.Guarded> value)
+        {
+            int field;
+            while ((field = state.ReadFieldHeader()) > 0)
+            {
+                switch (field)
+                {
+                    case 1:
+                    {
+                        var obj = value.Value;
+                        obj.Value = state.ReadInt32();
+                        break;
+                    }
+                    case 10:
+                        value.ReadSubType<global::AotFixtures.Callbacks.GuardedDerived>(ref state, this);
+                        break;
+                    default:
+                        state.SkipField();
+                        break;
+                }
+            }
+            var done = value.Value;
+            done.Validate();
+            return done;
+        }
+
+        // raw read pass: skipped - hierarchy with serialization callbacks
+
+        global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.GuardedDerived>.Features
+            => global::ProtoBuf.Serializers.SerializerFeatures.CategoryMessage | global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionTrySkipWritingWhenMeasuring;
+
+        global::AotFixtures.Callbacks.GuardedDerived global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.GuardedDerived>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Callbacks.GuardedDerived value)
+            => (global::AotFixtures.Callbacks.GuardedDerived)((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>)this).ReadSubType(ref state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.Guarded>.Create(state.Context, value));
+
+        void global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.GuardedDerived>.Write(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.GuardedDerived value)
+            => ((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.Guarded>)this).WriteSubType(ref state, value);
+
+        void global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.GuardedDerived>.WriteSubType(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.GuardedDerived value)
+        {
+            RawWriteSub_AotFixtures_Callbacks_GuardedDerived(ref state, value, state.RawDepthBudget);
+        }
+
+        public static void RawWriteSub_AotFixtures_Callbacks_GuardedDerived(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.GuardedDerived value, int depth)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+            string tmp_string;
+            tmp_string = value.Tier;
+            if (tmp_string != null)
+            {
+                state.WriteRawTag((2 << 3) | 2);  // Tier
+                state.WriteRawString(tmp_string);
+            }
+        }
+
+        private static long Measure_AotFixtures_Callbacks_GuardedDerived(global::AotFixtures.Callbacks.GuardedDerived value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+            => MeasureSub_AotFixtures_Callbacks_Guarded(value, depth, slots, context);
+
+        private static long MeasureSub_AotFixtures_Callbacks_GuardedDerived(global::AotFixtures.Callbacks.GuardedDerived value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            long len = 0;
+            global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+            string tmp_string;
+            tmp_string = value.Tier;
+            if (tmp_string != null)
+            {
+                len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawString(tmp_string);  // Tier
+            }
+            return len;
+        }
+
+        int global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.GuardedDerived>.Measure(global::ProtoBuf.ISerializationContext context, global::ProtoBuf.WireType wireType, global::AotFixtures.Callbacks.GuardedDerived value)
+        {
+            if (!global::ProtoBuf.ProtoWriter.State.TryMeasureRawSlots(context, out var depth, out _)) return -1;
+            var len = Measure_AotFixtures_Callbacks_GuardedDerived(value, depth, global::ProtoBuf.RawLengthBuffer.Discard, global::ProtoBuf.RawLengthBuffer.Discard.AsMeasuring(context));
+            return len <= int.MaxValue ? (int)len : -1;
+        }
+
+        global::AotFixtures.Callbacks.GuardedDerived global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.GuardedDerived>.ReadSubType(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.GuardedDerived> value)
+            => RawReadSub_AotFixtures_Callbacks_GuardedDerived(ref state, value);
+
+        private static global::AotFixtures.Callbacks.GuardedDerived RawReadSub_AotFixtures_Callbacks_GuardedDerived(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.GuardedDerived> value)
+        {
+            uint tag = state.ReadRawTag();
+            while (tag != 0)
+            {
+                switch (tag)
+                {
+                    case (2 << 3) | 2:  // Tier, field 2, length-prefixed
+                    {
+                        var tmp2 = state.ReadRawString();
+                        if (tmp2 != null) value.Value.Tier = tmp2;
+                        break;
+                    }
+                    default:
+                        if (state.IsScopeEnd(tag)) return value.Value;
+                        if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
+                        state.SkipTag(tag);
+                        break;
+                }
+                tag = state.ReadRawTag();
+            }
+            return value.Value;
+
+            static bool IsKnownField(uint tag) => (tag >> 3) is 2;
         }
 
         global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.Holder>.Features
@@ -1264,6 +1666,209 @@ partial class CallbacksModel
             return value;
 
             static bool IsKnownField(uint tag) => (tag >> 3) is 1;
+        }
+
+        global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.StandardBase>.Features
+            => global::ProtoBuf.Serializers.SerializerFeatures.CategoryMessage | global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionTrySkipWritingWhenMeasuring;
+
+        global::AotFixtures.Callbacks.StandardBase global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.StandardBase>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Callbacks.StandardBase value)
+            => ((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>)this).ReadSubType(ref state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.StandardBase>.Create(state.Context, value));
+
+        void global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.StandardBase>.Write(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.StandardBase value)
+            => ((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>)this).WriteSubType(ref state, value);
+
+        void global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>.WriteSubType(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.StandardBase value)
+        {
+            var slots = state.RawSlots;
+            var resume = -1;
+            if (global::ProtoBuf.Meta.TypeModel.IsSubType(value))
+            {
+                if (!slots.Leave(value, out var entry))
+                {
+                    entry = slots.Mark();
+                    MeasureSub_AotFixtures_Callbacks_StandardBase(value, state.RawDepthBudget, slots, slots.AsMeasuring(state.Context));
+                }
+                resume = slots.SeekTo(entry);
+            }
+            RawWriteSub_AotFixtures_Callbacks_StandardBase(ref state, value, state.RawDepthBudget);
+            if (resume >= 0) slots.SeekTo(resume);
+        }
+
+        public static void RawWriteSub_AotFixtures_Callbacks_StandardBase(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.StandardBase value, int depth)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            long before = 0;
+            value.OnSer(global::ProtoBuf.SerializationContext.AsStreamingContext(state.Context));
+            if (global::ProtoBuf.Meta.TypeModel.IsSubType(value))
+            {
+                if (value is global::AotFixtures.Callbacks.StandardDerived sub10)
+                {
+                    state.WriteRawTag((10 << 3) | 2);  // global::AotFixtures.Callbacks.StandardDerived
+                    var len = state.RawSlots.Next();
+                    state.WriteRawVarint64((ulong)len);
+                    DebugCapturePosition(ref state, ref before);
+                    RawWriteSub_AotFixtures_Callbacks_StandardDerived(ref state, sub10, depth);
+                    DebugAssertPosition(ref state, before + len, "global::AotFixtures.Callbacks.StandardDerived");
+                }
+                else
+                {
+                    global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+                }
+            }
+            int tmp_int;
+            tmp_int = value.Value;
+            if (tmp_int != 0)
+            {
+                state.WriteRawTag((1 << 3) | 0);  // Value
+                state.WriteRawVarint64(unchecked((ulong)(long)tmp_int));
+            }
+            value.OnSerd(global::ProtoBuf.SerializationContext.AsStreamingContext(state.Context));
+        }
+
+        private static long Measure_AotFixtures_Callbacks_StandardBase(global::AotFixtures.Callbacks.StandardBase value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+            => MeasureSub_AotFixtures_Callbacks_StandardBase(value, depth, slots, context);
+
+        private static long MeasureSub_AotFixtures_Callbacks_StandardBase(global::AotFixtures.Callbacks.StandardBase value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            value.OnSer(global::ProtoBuf.SerializationContext.AsStreamingContext(context));
+            long len = 0;
+            int slot;
+            if (global::ProtoBuf.Meta.TypeModel.IsSubType(value))
+            {
+                if (value is global::AotFixtures.Callbacks.StandardDerived layer10)
+                {
+                    slot = slots.Reserve();
+                    var sub = MeasureSub_AotFixtures_Callbacks_StandardDerived(layer10, depth, slots, context);
+                    slots.Set(slot, sub);
+                    len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64((ulong)sub) + sub;  // global::AotFixtures.Callbacks.StandardDerived
+                }
+                else
+                {
+                    global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+                }
+            }
+            int tmp_int;
+            tmp_int = value.Value;
+            if (tmp_int != 0) len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64(unchecked((ulong)(long)tmp_int));  // Value
+            value.OnSerd(global::ProtoBuf.SerializationContext.AsStreamingContext(context));
+            return len;
+        }
+
+        int global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.StandardBase>.Measure(global::ProtoBuf.ISerializationContext context, global::ProtoBuf.WireType wireType, global::AotFixtures.Callbacks.StandardBase value)
+        {
+            if (!global::ProtoBuf.ProtoWriter.State.TryMeasureRawSlots(context, out var depth, out _)) return -1;
+            var len = Measure_AotFixtures_Callbacks_StandardBase(value, depth, global::ProtoBuf.RawLengthBuffer.Discard, global::ProtoBuf.RawLengthBuffer.Discard.AsMeasuring(context));
+            return len <= int.MaxValue ? (int)len : -1;
+        }
+
+        global::AotFixtures.Callbacks.StandardBase global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>.ReadSubType(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.StandardBase> value)
+        {
+            value.OnBeforeDeserialize(static (obj, ctx) => obj.OnDes(global::ProtoBuf.SerializationContext.AsStreamingContext(ctx)));
+            int field;
+            while ((field = state.ReadFieldHeader()) > 0)
+            {
+                switch (field)
+                {
+                    case 1:
+                    {
+                        var obj = value.Value;
+                        obj.Value = state.ReadInt32();
+                        break;
+                    }
+                    case 10:
+                        value.ReadSubType<global::AotFixtures.Callbacks.StandardDerived>(ref state, this);
+                        break;
+                    default:
+                        state.SkipField();
+                        break;
+                }
+            }
+            var done = value.Value;
+            done.OnDesd(global::ProtoBuf.SerializationContext.AsStreamingContext(state.Context));
+            return done;
+        }
+
+        // raw read pass: skipped - hierarchy with serialization callbacks
+
+        global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.StandardDerived>.Features
+            => global::ProtoBuf.Serializers.SerializerFeatures.CategoryMessage | global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionTrySkipWritingWhenMeasuring;
+
+        global::AotFixtures.Callbacks.StandardDerived global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.StandardDerived>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Callbacks.StandardDerived value)
+            => (global::AotFixtures.Callbacks.StandardDerived)((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>)this).ReadSubType(ref state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.StandardBase>.Create(state.Context, value));
+
+        void global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.StandardDerived>.Write(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.StandardDerived value)
+            => ((global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardBase>)this).WriteSubType(ref state, value);
+
+        void global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardDerived>.WriteSubType(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.StandardDerived value)
+        {
+            RawWriteSub_AotFixtures_Callbacks_StandardDerived(ref state, value, state.RawDepthBudget);
+        }
+
+        public static void RawWriteSub_AotFixtures_Callbacks_StandardDerived(ref global::ProtoBuf.ProtoWriter.State state, global::AotFixtures.Callbacks.StandardDerived value, int depth)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+            int tmp_int;
+            tmp_int = value.Extra;
+            if (tmp_int != 0)
+            {
+                state.WriteRawTag((2 << 3) | 0);  // Extra
+                state.WriteRawVarint64(unchecked((ulong)(long)tmp_int));
+            }
+        }
+
+        private static long Measure_AotFixtures_Callbacks_StandardDerived(global::AotFixtures.Callbacks.StandardDerived value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+            => MeasureSub_AotFixtures_Callbacks_StandardBase(value, depth, slots, context);
+
+        private static long MeasureSub_AotFixtures_Callbacks_StandardDerived(global::AotFixtures.Callbacks.StandardDerived value, int depth, global::ProtoBuf.RawLengthBuffer slots, global::ProtoBuf.ISerializationContext context)
+        {
+            if (--depth < 0) global::ProtoBuf.ProtoWriter.State.ThrowRawTooDeep();
+            long len = 0;
+            global::ProtoBuf.Meta.TypeModel.ThrowUnexpectedSubtype(value);
+            int tmp_int;
+            tmp_int = value.Extra;
+            if (tmp_int != 0) len += 1 + global::ProtoBuf.ProtoWriter.State.MeasureRawVarint64(unchecked((ulong)(long)tmp_int));  // Extra
+            return len;
+        }
+
+        int global::ProtoBuf.Serializers.IMeasuringSerializer<global::AotFixtures.Callbacks.StandardDerived>.Measure(global::ProtoBuf.ISerializationContext context, global::ProtoBuf.WireType wireType, global::AotFixtures.Callbacks.StandardDerived value)
+        {
+            if (!global::ProtoBuf.ProtoWriter.State.TryMeasureRawSlots(context, out var depth, out _)) return -1;
+            var len = Measure_AotFixtures_Callbacks_StandardDerived(value, depth, global::ProtoBuf.RawLengthBuffer.Discard, global::ProtoBuf.RawLengthBuffer.Discard.AsMeasuring(context));
+            return len <= int.MaxValue ? (int)len : -1;
+        }
+
+        global::AotFixtures.Callbacks.StandardDerived global::ProtoBuf.Serializers.ISubTypeSerializer<global::AotFixtures.Callbacks.StandardDerived>.ReadSubType(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.StandardDerived> value)
+            => RawReadSub_AotFixtures_Callbacks_StandardDerived(ref state, value);
+
+        private static global::AotFixtures.Callbacks.StandardDerived RawReadSub_AotFixtures_Callbacks_StandardDerived(ref global::ProtoBuf.ProtoReader.State state, global::ProtoBuf.Serializers.SubTypeState<global::AotFixtures.Callbacks.StandardDerived> value)
+        {
+            uint tag = state.ReadRawTag();
+            while (tag != 0)
+            {
+                switch (tag)
+                {
+                    case (2 << 3) | 0:  // Extra, field 2, varint
+                        value.Value.Extra = unchecked((int)state.ReadRawVarint32());
+                        break;
+                    case (2 << 3) | 5:  // Extra, field 2, fixed32
+                        value.Value.Extra = unchecked((int)state.ReadRawFixed32());
+                        break;
+                    case (2 << 3) | 1:  // Extra, field 2, fixed64
+                        value.Value.Extra = checked((int)unchecked((long)state.ReadRawFixed64()));
+                        break;
+                    default:
+                        if (state.IsScopeEnd(tag)) return value.Value;
+                        if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
+                        state.SkipTag(tag);
+                        break;
+                }
+                tag = state.ReadRawTag();
+            }
+            return value.Value;
+
+            static bool IsKnownField(uint tag) => (tag >> 3) is 2;
         }
 
         global::ProtoBuf.Serializers.SerializerFeatures global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Callbacks.Watched>.Features

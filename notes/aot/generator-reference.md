@@ -48,7 +48,74 @@ More generally the factories come in two shapes: `Create{X}<TCollection, TElemen
 member's declared type, while `Create{X}<TElement>()` has it fixed by the factory (arrays,
 `List<T>`, the immutable family). `ImmutableArray<T>` is a **struct**, so neither side null-tests
 it. Read uses the same merge shape as sub-messages (existing collection passed in, result assigned
-back only when non-null). Facts confirmed against ref-emit rather than assumed:
+back only when non-null) - but **once per message, not once per occurrence**:
+
+**A repeated member is collected, then completed.** The wire format allows other fields between a
+repeated field's elements, so a field can arrive in many runs. Each repeated (non-map) member gets a
+`RepeatedCollector<TElement>` local declared before the field loop; its `case` only calls
+`CollectRepeated(ref state, features, ref collectorN, ...)`, and after the loop - before the
+after-deserialization callback and before a tuple's constructor - `CompleteRepeated` builds the
+collection once and merges it onto the member. Building per run (`ReadRepeated` from inside the
+`case`) is quadratic for `T[]` and `ImmutableArray<T>`, which copy the whole collection on every
+append; `InterleavedRepeatedTests` pins the allocation bound, and was proven able to fail (~800 MB for
+20,000 interleaved elements per run, under 2 MB collected). Two answers change with this, both only
+when runs are interleaved: `OverwriteList` clears **once** (every element the message carried
+survives, not just the last run's), and a `Stack<T>`'s order no longer depends on how the runs were
+split. Maps are untouched: `Dictionary` and friends grow in place.
+
+**Ref-emit does the same**, and agrees on the wire and in the reference files. `TypeSerializer` and
+`TupleSerializer` declare the collectors around their own field loops; the `case` calls
+`RepeatedDecorator.EmitCollect`, and completion runs the member's *ordinary* read chain with the
+repeated node redirected to `CompleteRepeated` through `CompilerContext.SetCollector` - so the
+decorators (old value, assign, `Specified`, sub-type state) are reused rather than re-implemented,
+and none of their signatures changed. `InterleavedRepeatedEmit` (Examples) persists the result and
+runs PEVerify on it.
+
+**So does the reflection path** - `RuntimeTypeModel` with `AutoCompile` off, which is also its default
+in a **DEBUG** build of protobuf-net, so a test written against a bare `RuntimeTypeModel.Create()`
+exercises a *different* path in Debug and Release; that is how the first cut of
+`InterleavedRepeatedTests` "passed" against the old behaviour. Name the path explicitly. The
+collector there lives in a `CollectorBox<T>` *class* and is only ever touched as `ref box.Value`:
+boxing the mutable struct would make every access a copy, which is the bug to avoid at any price.
+`DeserializeBody` and `TupleSerializer.Read` collect only for the shapes `FindMemberCollecting`
+names (property or field over a repeated node, optionally under `Specified`), and complete through
+`IMemberCompleting`, which shares its assign code with each decorator's own `Read`.
+
+**Mind the frame of anything on the recursion path.** `DeserializeBody`, `TupleSerializer.Read` and
+every emitted `Read` are on the stack once per level of message nesting, so whatever they add is
+paid `MaxDepth` times. The reflection change first did its work inline, inside a `try/finally`, and
+`DepthTests.TestDeserialize` overflowed the stack on net472 at a valid depth of 510 - a process
+crash on valid input, which is worse than the bug being fixed. So each of those two methods gains
+exactly **one** local, the work is in `[NoInlining]` helpers that are not on the recursion path, and
+there is deliberately **no `try/finally`**: a read that throws part-way abandons its rented buffers
+to the GC rather than returning them to `ArrayPool<T>.Shared`, which costs pooling and nothing else.
+Measured with a fixed-stack probe on net472 (`AutoCompile` off): unchanged in Release, about 6% per
+level in a Debug build of protobuf-net. The compiled path costs about 32 bytes per level per
+repeated member (one collector local); at the default `MaxDepth` of 512 that is ~16 KB for one
+member, and a recursive type with many repeated members scales with them. Measure, don't reason:
+below ~256 KB Windows rounds `maxStackSize` up, so a probe has to go deep enough to clear that floor
+before its numbers mean anything.
+
+
+**The raw read path holds the same bound by its own route** (v4 only; added on the 2026-12-19 merge of
+`main`). A native raw **array** arm used to read a run into a scratch `List<T>` and then
+`ArrayAppend` it onto the member - per run, and for a lone element on a non-run wire form, per
+*element* - which is the same quadratic shape. Each native array member now appends to one
+`accN` list declared before the loop and `ArrayAppend`s **once**, at the shared `afterRead:` exit,
+which both exits take whenever there is anything to complete (`hasTail`). A **legacy-mode** arm is
+the classic member body verbatim, so it now *collects*; `EmitRawRead` declares and completes those
+collectors the same way. Completion is before the after-deserialization hook, as in the classic body.
+
+**An emitted tag constant overflows `int` above field 268435455.** The raw path spells tags as
+`(n << 3) | wire`, which is `int` arithmetic: at the protobuf maximum, 536870911, it is negative, so
+`case` labels against the `uint` tag fail to compile (`CS0031`) and `WriteRawTag(uint)` refuses it
+(`CS1503`). Nothing here reached that until the 37.1 refresh of Google's test protos, which has a
+field at exactly the maximum - `AotDifferential` stopped compiling on the 2026-12-19 merge of `main`.
+`TagBase` emits the left operand as `uint` (`536870911u`) only above 2^28 - 1, so every ordinary
+golden is unchanged; the generator's own `VarintLen((uint)((n << 3) | wire))` arithmetic is
+unaffected, since unchecked `int` overflow already yields the right bits.
+
+Facts confirmed against ref-emit rather than assumed:
 
 - **Packing is a compile-time decision, and `IsPacked` IS honoured** — this previously said the
   argument "is not supported yet, so we always emit the disabled form", which was **stale**. The
@@ -680,6 +747,27 @@ points and are honoured identically by `MetaType`. They differ only in that the
 
 Placement is ref-emit's: the "before" hook fires **after construction but before the field loop**,
 and the "after" hook after it — so a deserialization callback sees a fully populated instance.
+
+**On a hierarchy only the root's callbacks fire, in both directions** — `TypeSerializer.Callback` is
+gated on `IsRootType`. That is the opposite of how members work (each layer writes its own), and the
+obvious guess is wrong, which is why `Callbacks.input.cs` gives the derived layer callbacks that must
+never appear. The generator emitted none at all on a hierarchy until #1411. Two details:
+
+- the root's **before-deserialize** cannot be a statement in the read loop. Ref-emit fires it when the
+  instance is *materialised* — already constructed as whichever sub-type the payload names, with the
+  root's own fields not yet read — and the loop hoists `value.Value` per case, so nothing in it
+  corresponds. `SubTypeState<T>.OnBeforeDeserialize` is that hook, and it is what `TypeSerializer`
+  uses too;
+- `SubTypeState<T>` used to throw *"Only one pending OnBeforeDeserialize callback is supported"* when a
+  derived layer registered on top of the root's. Every layer declaring any callback registers one (only
+  the root's does anything), so the **reflection path** threw for a perfectly ordinary hierarchy; the
+  pending callbacks are now chained. Note it wraps rather than `+=`, since the inherited delegate's
+  runtime type is `Action<TBase, …>` and `Delegate.Combine` refuses to mix delegate types.
+
+`CallbackHierarchyAcrossModelsTests` compares the traces directly across generated, reflection and
+compiled models, because `Trace` is not a serialized member and the byte differential cannot see any
+of this. v4 reached the same rule independently as gap B46, with `CallbackHierarchyTests` covering the
+measure-first and raw-read angles; the two suites overlap deliberately.
 
 We accept a narrower set of signatures than `MetaType` does: public, non-static, `void`, taking
 nothing, a `StreamingContext`, or an `ISerializationContext`. `MetaType` reaches non-public ones by

@@ -360,6 +360,8 @@ partial class FormatsModel
         private static global::AotFixtures.Formats.Formatted RawRead_AotFixtures_Formats_Formatted(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Formats.Formatted value)
         {
             value ??= new global::AotFixtures.Formats.Formatted();
+            global::System.Collections.Generic.List<int> acc10 = null;
+            global::System.Collections.Generic.List<long> acc11 = null;
             uint tag = state.ReadRawTag();
             while (tag != 0)
             {
@@ -443,58 +445,57 @@ partial class FormatsModel
                     }
                     case (10 << 3) | 0:  // ZigZagArray, field 10, unpacked run (varint)
                     {
-                        var buf10 = new global::System.Collections.Generic.List<int>();
+                        var buf10 = (acc10 ??= new global::System.Collections.Generic.List<int>());
                         do { buf10.Add(state.ReadRawZigZag32()); }
                         while ((tag = state.ReadRawTag()) == ((10 << 3) | 0));
-                        value.ZigZagArray = ArrayAppend(value.ZigZagArray, buf10);
                         continue;
                     }
                     case (10 << 3) | 2:  // ZigZagArray, field 10, packed
                     {
-                        var buf10p = new global::System.Collections.Generic.List<int>();
+                        var buf10p = (acc10 ??= new global::System.Collections.Generic.List<int>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf10p.Add(state.ReadRawZigZag32());
                         state.PopScope(scope);
-                        value.ZigZagArray = ArrayAppend(value.ZigZagArray, buf10p);
                         break;
                     }
                     case (10 << 3) | 5:  // ZigZagArray, field 10, fixed32
-                        value.ZigZagArray = ArrayAppend(value.ZigZagArray, unchecked((int)state.ReadRawFixed32()));
+                        (acc10 ??= new global::System.Collections.Generic.List<int>()).Add(unchecked((int)state.ReadRawFixed32()));
                         break;
                     case (10 << 3) | 1:  // ZigZagArray, field 10, fixed64
-                        value.ZigZagArray = ArrayAppend(value.ZigZagArray, checked((int)unchecked((long)state.ReadRawFixed64())));
+                        (acc10 ??= new global::System.Collections.Generic.List<int>()).Add(checked((int)unchecked((long)state.ReadRawFixed64())));
                         break;
                     case (11 << 3) | 1:  // PackedFixed, field 11, unpacked run (fixed64)
                     {
-                        var buf11 = new global::System.Collections.Generic.List<long>();
+                        var buf11 = (acc11 ??= new global::System.Collections.Generic.List<long>());
                         do { buf11.Add(unchecked((long)state.ReadRawFixed64())); }
                         while ((tag = state.ReadRawTag()) == ((11 << 3) | 1));
-                        value.PackedFixed = ArrayAppend(value.PackedFixed, buf11);
                         continue;
                     }
                     case (11 << 3) | 2:  // PackedFixed, field 11, packed
                     {
-                        var buf11p = new global::System.Collections.Generic.List<long>();
+                        var buf11p = (acc11 ??= new global::System.Collections.Generic.List<long>());
                         var scope = state.PushLengthPrefix();
                         while (!state.AtScopeEnd) buf11p.Add(unchecked((long)state.ReadRawFixed64()));
                         state.PopScope(scope);
-                        value.PackedFixed = ArrayAppend(value.PackedFixed, buf11p);
                         break;
                     }
                     case (11 << 3) | 0:  // PackedFixed, field 11, varint
-                        value.PackedFixed = ArrayAppend(value.PackedFixed, unchecked((long)state.ReadRawVarint64()));
+                        (acc11 ??= new global::System.Collections.Generic.List<long>()).Add(unchecked((long)state.ReadRawVarint64()));
                         break;
                     case (11 << 3) | 5:  // PackedFixed, field 11, fixed32
-                        value.PackedFixed = ArrayAppend(value.PackedFixed, (long)unchecked((int)state.ReadRawFixed32()));
+                        (acc11 ??= new global::System.Collections.Generic.List<long>()).Add((long)unchecked((int)state.ReadRawFixed32()));
                         break;
                     default:
-                        if (state.IsScopeEnd(tag)) return value;
+                        if (state.IsScopeEnd(tag)) goto afterRead;
                         if (IsKnownField(tag)) state.ThrowUnexpectedWireType(tag);
                         state.SkipTag(tag);
                         break;
                 }
                 tag = state.ReadRawTag();
             }
+            afterRead:
+            if (acc10 is not null) value.ZigZagArray = ArrayAppend(value.ZigZagArray, acc10);
+            if (acc11 is not null) value.PackedFixed = ArrayAppend(value.PackedFixed, acc11);
             return value;
 
             static bool IsKnownField(uint tag) => (tag >> 3) is (>= 1 and <= 11);
