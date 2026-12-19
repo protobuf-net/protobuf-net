@@ -38,7 +38,11 @@ message Legacy {
   optional bytes may = 2;
 }";
 
-        private string Generate(string schema)
+        // the VB generator must agree: it was missed when the C# one first did this
+        private static CodeGenerator GeneratorFor(bool vb) => vb ? VBCodeGenerator.Default : CSharpCodeGenerator.Default;
+        private static string Overwrite(bool vb) => vb ? "OverwriteList := True" : "OverwriteList = true";
+
+        private string Generate(string schema, bool vb = false)
         {
             var set = new FileDescriptorSet();
             Assert.True(set.Add("my.proto", source: new StringReader(schema)));
@@ -48,7 +52,7 @@ message Legacy {
                 _log.WriteLine(error.ToString(true));
             }
             Assert.Empty(set.GetErrors());
-            var code = CSharpCodeGenerator.Default.Generate(set).Single(x => x.Name == "my.cs").Text;
+            var code = GeneratorFor(vb).Generate(set).Single(x => x.Name == (vb ? "my.vb" : "my.cs")).Text;
             _log.WriteLine(code);
             return code;
         }
@@ -57,26 +61,35 @@ message Legacy {
             => code.Split('\n').Single(line => line.Contains($"ProtoBuf.ProtoMember({fieldNumber},") || line.Contains($"ProtoBuf.ProtoMember({fieldNumber})")).Trim();
 
         [Theory]
-        [InlineData(1)] // singular
-        [InlineData(5)] // oneof member
-        public void SingularBytesOverwrite(int fieldNumber)
-            => Assert.Contains("OverwriteList = true", MemberAttribute(Generate(Schema), fieldNumber));
+        [InlineData(1, false)] // singular
+        [InlineData(5, false)] // oneof member
+        [InlineData(1, true)]
+        [InlineData(5, true)]
+        public void SingularBytesOverwrite(int fieldNumber, bool vb)
+            => Assert.Contains(Overwrite(vb), MemberAttribute(Generate(Schema, vb), fieldNumber));
 
         [Theory]
-        [InlineData(2)] // repeated: OverwriteList would mean "clear the list"
-        [InlineData(3)] // map
-        [InlineData(4)] // BytesValue wrapper is a message, null-wrapped
-        [InlineData(6)] // string: already last-wins
-        [InlineData(7)]
-        public void OtherMembersAreUnchanged(int fieldNumber)
-            => Assert.DoesNotContain("OverwriteList", MemberAttribute(Generate(Schema), fieldNumber));
+        [InlineData(2, false)] // repeated: OverwriteList would mean "clear the list"
+        [InlineData(3, false)] // map
+        [InlineData(4, false)] // BytesValue wrapper is a message, null-wrapped
+        [InlineData(6, false)] // string: already last-wins
+        [InlineData(7, false)]
+        [InlineData(2, true)]
+        [InlineData(3, true)]
+        [InlineData(4, true)]
+        [InlineData(6, true)]
+        [InlineData(7, true)]
+        public void OtherMembersAreUnchanged(int fieldNumber, bool vb)
+            => Assert.DoesNotContain("OverwriteList", MemberAttribute(Generate(Schema, vb), fieldNumber));
 
-        [Fact]
-        public void Proto2BytesOverwrite()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Proto2BytesOverwrite(bool vb)
         {
-            var code = Generate(Proto2Schema);
-            Assert.Contains("IsRequired = true, OverwriteList = true", MemberAttribute(code, 1));
-            Assert.Contains("OverwriteList = true", MemberAttribute(code, 2));
+            var code = Generate(Proto2Schema, vb);
+            Assert.Contains(vb ? "IsRequired := True, OverwriteList := True" : "IsRequired = true, OverwriteList = true", MemberAttribute(code, 1));
+            Assert.Contains(Overwrite(vb), MemberAttribute(code, 2));
         }
     }
 }
