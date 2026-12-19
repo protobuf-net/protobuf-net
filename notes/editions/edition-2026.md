@@ -64,10 +64,17 @@ grammar changes (`export`/`local`, `import option`) arrived in 2024.
    editions and 9 of those on 2026. Nothing is checked in against them - the harness compares with
    protoc live - so the refresh costs nothing but what it finds. It found seven parser bugs, all
    in proto2/editions syntax that predates 2026; see "Found by the corpus refresh" below.
-7. **Codegen:** `(pb.csharp).nullable_reference_types`.
-8. **Schema writer:** decide whether `ProtoSyntax` gains `Edition2026` (checklist).
-9. **Docs:** `docs/editions.md` (2026 supported, and what is and is not enforced) and
-   `feature-analysis.md`.
+7. **Codegen:** `(pb.csharp).nullable_reference_types`. **Blocked on a decision** (checklist). Found on
+   2026-12-19: `main`, which this PR targets, emits no NRT annotations at all; that is B51 (the NRT
+   rollout) and lives on `v4` only, where it is on by default (`EmitNullableReferenceTypes =
+   IsEnabled("nrt", true)`) and file-wide. So on `main` there is nothing for the feature to switch.
+8. **Schema writer:** decided, no `ProtoSyntax.Edition2026` in this PR. Nothing a code-first model can
+   express needs 2026, and writing one as 2026 would mean emitting opt-outs (or renaming) to satisfy
+   STYLE2026 and STRICT. Revisit if 2026 ever carries something a model needs.
+9. **Docs:** done. `docs/editions.md` has an Edition 2026 section: the three new defaults, the opt-out for
+   each at the scopes protoc allows (visibility is file-only, limits cannot be set on a file), and what
+   happens to the new language options. `visibility2026_optout.proto` pins the one opt-out that had no
+   fixture. `feature-analysis.md` now points here for 2026.
 10. **After release:** protobuf-net.dev takes the new `protobuf-net.Reflection` package, and
     protoc.protobuf-net.dev bumps `PROTOC_VERSION` (currently 36.0, which already accepts 2026) to
     37.1, so the site's two engines agree. Both deploy.
@@ -126,17 +133,23 @@ byte-for-byte like every other file. Worth remembering when the next exemption l
 
 Each item gets a decision recorded here before the PR leaves draft.
 
-- [ ] **`(pb.csharp).nullable_reference_types` against protogen's existing NRT output.** protogen already
-      annotates. Does the feature turn on something we otherwise leave off, or do we already do it
-      unconditionally, so that the feature only matters as "accepted, and agrees"? Also: Google's
-      generator puts `#nullable enable annotations` at the top, so what does ours do for a file that
-      says `false`?
+- [ ] **`(pb.csharp).nullable_reference_types` against protogen's existing NRT output.** Only `v4`'s protogen
+      annotates (B51); `main`'s does not, so on `main` the honest answer is "parsed, checked, ignored".
+      The real question is for `v4`, where annotation is on by default and file-wide, while Google's
+      feature defaults to *false* and may be set per file, message or field. Options: (a) an explicitly
+      set feature overrides the default either way, with `#nullable disable`/`restore` around a message
+      or member that resolves differently from its file; (b) only an explicit `true` matters, since we
+      annotate anyway; (c) follow Google, so a 2026 file is unannotated unless it asks. Also open:
+      whether the `nrt` generator option or the schema wins when both are explicit.
 - [ ] **`(pb.enumvalue.json).string`.** protobuf-net does no canonical JSON. Is it worth carrying into
       generated code at all (as an attribute? only as a comment?), or is parse-and-round-trip the
-      whole answer, the same as `json_name`?
-- [ ] **Schema writer and 2026.** Should `GetSchema(..., ProtoSyntax.Edition2026)` exist? A code-first
-      model written as 2026 would have to obey STYLE2026 and STRICT, and .NET names are TitleCase, so
-      the writer would have to emit the opt-outs or rename. Leaning: not in this PR.
+      whole answer, the same as `json_name`? Found 2026-12-19: the one JSON path we have, the
+      generator's JSON half (`ProtoModelGenerator.ParseJson.cs`), names an enum value from
+      `[ProtoEnum(Name = ...)]`. That is also the *schema* name protogen already emits, so it cannot
+      carry a different JSON name without breaking schema export; it would need its own channel.
+- [x] **Schema writer and 2026.** Not in this PR (step 8): a code-first model written as 2026 would have
+      to obey STYLE2026 and STRICT, and .NET names are TitleCase, so the writer would have to emit the
+      opt-outs or rename, for no gain.
 - [ ] **Message parity.** protoc's message texts are not matched, only the decision. Keep that, or
       mirror protoc's wording for the new 2026 errors?
 - [ ] **The `descriptor` field-name ban** is about collisions in *Google's* generated code. Ours
