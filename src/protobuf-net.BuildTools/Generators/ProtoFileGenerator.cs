@@ -267,11 +267,14 @@ namespace ProtoBuf.BuildTools.Generators
                         // The generator's own default is ON, which is what the CLI and the website
                         // get; here there is a compilation to ask, so we ask it. An explicit
                         // NullableReferenceType on the AdditionalFiles item overrides this below.
+                        // It goes in as the DEFAULT ("nrtdefault"), not as "nrt": a schema's own
+                        // (pb.csharp).nullable_reference_types outranks an inferred answer, in either
+                        // direction, while a person's explicit NullableReferenceType outranks both.
                         if (context.Compilation.Options is CSharpCompilationOptions csCompilationOptions)
                         {
                             var annotated = csCompilationOptions.NullableContextOptions
                                 is NullableContextOptions.Enable or NullableContextOptions.Annotations;
-                            options.Add("nrt", annotated ? "true" : "false");
+                            options.Add("nrtdefault", annotated ? "true" : "false");
                         }
 
                         var services = pbnetGrpcVersion switch

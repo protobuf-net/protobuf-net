@@ -252,13 +252,17 @@ namespace ProtoBuf.Reflection
             //    ctx.WriteLine("OnDispose(); // invoke user-defined additional dispose features, if any");
             //    ctx.Outdent().WriteLine("}").WriteLine("partial void OnDispose(); // implement in a partial class to add additional dispose features").WriteLine();
             //}
-            ctx.Outdent().WriteLine("}").WriteLine();
+            ctx.Outdent().WriteLine("}");
+            if (state is NullableFrame frame) LeaveNullableScope(ctx, frame.Enclosing);
+            ctx.WriteLine();
         }
         /// <summary>
         /// Start a message
         /// </summary>
         protected override void WriteMessageHeader(GeneratorContext ctx, DescriptorProto message, ref object? state)
         {
+            // before the attributes, so the whole declaration - nested types included - sits in it
+            state = new NullableFrame(EnterNullableScope(ctx, message.Options?.Features));
             var name = ctx.NameNormalizer.GetName(message);
             var tw = ctx.Write("[global::ProtoBuf.ProtoContract(");
             var written = false;
@@ -501,6 +505,51 @@ namespace ProtoBuf.Reflection
         /// Write a field
         /// </summary>
         protected override void WriteField(GeneratorContext ctx, FieldDescriptorProto field, ref object? state, OneOfStub[]? oneOfs)
+        {
+            var enclosing = EnterNullableScope(ctx, field.Options?.Features);
+            WriteFieldCore(ctx, field, oneOfs);
+            LeaveNullableScope(ctx, enclosing);
+        }
+
+        /// <summary>The enclosing scope's answer, carried from a message's header to its footer.</summary>
+        private sealed class NullableFrame
+        {
+            public NullableFrame(bool enclosing) => Enclosing = enclosing;
+            public bool Enclosing { get; }
+        }
+
+        /// <summary>
+        /// Enters a message or field: where its <c>(pb.csharp).nullable_reference_types</c> (or the
+        /// explicit option) disagrees with what encloses it, switches with a directive. Returns the
+        /// enclosing answer, for <see cref="LeaveNullableScope"/>.
+        /// </summary>
+        /// <remarks>
+        /// Switching back names the enclosing state rather than using <c>#nullable restore</c>, which
+        /// would go to the PROJECT's setting - wrong inside a scope that itself switched. Where the
+        /// file emitted nothing, the enclosing state is generated code's default, which is disabled,
+        /// so <c>#nullable disable</c> is the faithful way back.
+        /// </remarks>
+        private static bool EnterNullableScope(GeneratorContext ctx, FeatureSet? features)
+        {
+            var enclosing = ctx.NullableInScope;
+            var wanted = ctx.NullableReferenceTypesFor(enclosing, features);
+            if (wanted != enclosing)
+            {
+                // below C# 8 there is no directive to write, and nothing is annotated anyway
+                if (ctx.Supports(CSharp8)) ctx.WriteLine(wanted ? "#nullable enable" : "#nullable disable");
+                ctx.NullableInScope = wanted;
+            }
+            return enclosing;
+        }
+
+        private static void LeaveNullableScope(GeneratorContext ctx, bool enclosing)
+        {
+            if (ctx.NullableInScope == enclosing) return;
+            if (ctx.Supports(CSharp8)) ctx.WriteLine(enclosing ? "#nullable enable" : "#nullable disable");
+            ctx.NullableInScope = enclosing;
+        }
+
+        private void WriteFieldCore(GeneratorContext ctx, FieldDescriptorProto field, OneOfStub[]? oneOfs)
         {
             var name = ctx.NameNormalizer.GetName(field);
             var tw = ctx.Write($"[global::ProtoBuf.ProtoMember({field.Number}");
@@ -783,7 +832,7 @@ namespace ProtoBuf.Reflection
         /// fine precisely because the <c>&lt;auto-generated&gt;</c> header needs no language support.
         /// </remarks>
         private static bool UseNullableRefs(GeneratorContext ctx)
-            => ctx.EmitNullableReferenceTypes && ctx.Supports(CSharp8);
+            => ctx.NullableInScope && ctx.Supports(CSharp8);
 
         /// <summary>
         /// Whether the CLR type this field is emitted as can hold null - i.e. whether it is the

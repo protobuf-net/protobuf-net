@@ -85,14 +85,42 @@ Each can be turned back to its earlier behaviour like any other feature, at the 
 - limits, on the message or enum that needs it - they cannot be set for a file:
   `option features.enforce_proto_limits = LEGACY_NO_EXPLICIT_LIMITS;`
 
-2026 also removes `cc_enable_arenas`, and introduces some language-specific options; these parse, are
-checked, and reach the descriptor, but code generation does not act on them yet:
+2026 also removes `cc_enable_arenas`, and introduces some language-specific options. All of them parse, are
+checked, and reach the descriptor; one of them changes the C# protobuf-net generates:
 
 | option | status |
 | --- | --- |
-| `(pb.csharp).nullable_reference_types` | parsed and checked; not yet used by code generation |
+| `(pb.csharp).nullable_reference_types` | **honoured** by the C# generator; see below |
 | `(pb.enumvalue.json).string` | parsed and checked; protobuf-net does not implement canonical JSON |
 | `(pb.file.cpp).namespace` and the other C++ options | parsed and checked; C++ only |
+
+### `(pb.csharp).nullable_reference_types`
+
+protobuf-net's C# generator already emits nullable reference type annotations: by default in protogen and
+on the website, and in a build whenever the project has `<Nullable>` enabled. A 2026 schema can now say
+otherwise, for a whole file, one message, or one field, in either direction:
+
+```proto
+edition = "2026";
+import option "google/protobuf/c_sharp_features.proto";
+
+option features.(pb.csharp).nullable_reference_types = true;
+
+message Legacy {
+  option features.(pb.csharp).nullable_reference_types = false;
+  Thing thing = 1;
+}
+```
+
+A message or field that differs from what surrounds it is wrapped in `#nullable enable` / `#nullable disable`.
+Where you choose explicitly - `NullableReferenceType` on the `AdditionalFiles` item, or protogen's `+nrt` -
+that choice applies to the whole file and the schema's setting is ignored, since whoever runs the generator
+knows the project consuming it.
+
+Unlike Google's generator, which leaves annotations off unless asked, protobuf-net keeps its existing
+default where the schema says nothing. Annotations use `[MemberNotNullWhen]` (.NET 5+) and `[AllowNull]`
+(netstandard2.1+), so a schema that turns them on for a project targeting something older needs those
+attributes declared - the compiler matches them by name - or an explicit `NullableReferenceType="false"`.
 
 ## Delimited encoding
 

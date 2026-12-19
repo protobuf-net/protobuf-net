@@ -634,10 +634,15 @@ namespace ProtoBuf.Reflection
                 EmitListSetters = IsEnabled("listset");
 
                 EmitNullWrappers = IsEnabled("nullwrappers", true);
-                // defaulted ON: from a build, ProtoFileGenerator asks the compilation and passes
-                // the answer explicitly, so this default only governs the CLI and the website -
-                // where there is nothing to ask, and annotations are what a modern consumer wants
-                EmitNullableReferenceTypes = IsEnabled("nrt", true);
+                // Three sources, strongest first (Marc, 2026-12-19): a person's explicit choice
+                // ("nrt": protogen's +nrt, or NullableReferenceType on the AdditionalFiles item);
+                // then the schema's (pb.csharp).nullable_reference_types, per file, message and
+                // field, in either direction; then the default. The default is "nrtdefault", which
+                // a build infers from the consuming compilation, and otherwise ON - which is what
+                // the CLI and the website get, since annotations are what a modern consumer wants.
+                if (GetCustomOption("nrt") is { } nrt && !nrt.IsNullOrWhiteSpace()) NullableReferenceTypesOverride = IsEnabledValue(nrt);
+                EmitNullableReferenceTypes = NullableReferenceTypesFor(IsEnabled("nrtdefault", true), file.Options?.Features);
+                NullableInScope = EmitNullableReferenceTypes;
                 EmitCompatibilityLevelAttribute = IsEnabled("compatlevel", true);
                 RepeatedAsList = IsEnabled("repeatedaslist");
                 UnknownSubTypes = ParseUnknownSubTypes(GetCustomOption("subtypes"));
@@ -695,6 +700,22 @@ namespace ProtoBuf.Reflection
             /// to say anything at all, not even "off".
             /// </remarks>
             public bool EmitNullableReferenceTypes { get; }
+
+            /// <summary>The <c>nrt</c> option, where a person set it; it beats the schema.</summary>
+            internal bool? NullableReferenceTypesOverride { get; }
+
+            /// <summary>
+            /// Whether a scope wants annotations: the explicit option if there is one, else what the
+            /// scope's own features say, else whatever it inherits from <paramref name="enclosing"/>.
+            /// </summary>
+            internal bool NullableReferenceTypesFor(bool enclosing, FeatureSet? features)
+                => NullableReferenceTypesOverride ?? CSharpFeatures.NullableReferenceTypesOf(features) ?? enclosing;
+
+            /// <summary>
+            /// The answer for whatever is being written right now - the file, then each message and
+            /// field as the generator enters it; a generator that brackets scopes keeps this current.
+            /// </summary>
+            internal bool NullableInScope { get; set; }
             
             /// <summary>
             /// Whether well-known types should be marked with <see cref="CompatibilityLevel"/> instead of <see cref="DataFormat"/>

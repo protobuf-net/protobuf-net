@@ -135,7 +135,7 @@ byte-for-byte like every other file. Worth remembering when the next exemption l
 Each item gets a decision recorded here before the PR leaves draft.
 
 - [x] **`(pb.csharp).nullable_reference_types` against protogen's existing NRT output.** Decided (Marc,
-      2026-12-19): on `main`, parsed, checked and ignored. On `v4`, **owed after the forward merge**: a
+      2026-12-19): on `main`, parsed, checked and ignored. On `v4`, **done 2026-12-19** (after the forward merge, #1421): a
       value the schema sets explicitly overrides the default in either direction, with `#nullable
       disable`/`restore` around a message or member that resolves differently from its file; where
       both the schema and the `nrt` generator option are explicit, the generator option wins, since
@@ -147,6 +147,22 @@ Each item gets a decision recorded here before the PR leaves draft.
       or member that resolves differently from its file; (b) only an explicit `true` matters, since we
       annotate anyway; (c) follow Google, so a 2026 file is unannotated unless it asks. Also open:
       whether the `nrt` generator option or the schema wins when both are explicit.
+      **As built on `v4`:** the precedence is explicit option > schema (file, then message, then field,
+      either direction) > default. A build used to pass its compilation-inferred answer as `nrt`, which
+      would have made every build "explicit"; it now passes it as `nrtdefault`, so only a person's
+      `NullableReferenceType` (or protogen's `+nrt`) counts as explicit (Marc, 2026-12-19, choosing
+      "schema overrides both ways" over "the schema can only turn annotations off"). The C# generator
+      brackets a message or field that differs from its enclosing scope with `#nullable enable`/`disable`,
+      and switches back by naming the enclosing state - `#nullable restore` would go to the project's
+      setting. The feature is read by decoding `FeatureSet` extension 1004 as bytes
+      (`Internal/CSharpFeatures.cs`), not through a contract: the AOT model behind protogen's own options
+      only takes public types. Pinned by `BuildToolsUnitTests.NullableReferenceTypesOptionTests`, which
+      compiles every variant with nullable warnings visible.
+
+      **Found doing it:** BuildTools (and Legacy) embedded a hand-kept list of `.proto` files that had
+      fallen 20 behind Reflection's glob - every `*_features.proto`, the 37.1 JSON/C++ option files, and
+      `google/api` + `google/rpc` - so those imports worked in protogen and on the website but failed in a
+      build. Both now embed by the same globs.
 - [x] **`(pb.enumvalue.json).string`.** Decided (Marc, 2026-12-19): parse and round-trip only. Carrying it
       into generated code needs its own attribute, which is separate work. protobuf-net does no canonical JSON. Is it worth carrying into
       generated code at all (as an attribute? only as a comment?), or is parse-and-round-trip the
