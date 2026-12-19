@@ -456,9 +456,18 @@ namespace ProtoBuf.Reflection
                                 // In an expression, a property can hide the first part of a relative type name.
                                 var separator = typeName.IndexOf('.');
                                 var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+                                // Resolve the type denoted by firstPart before comparing member types.
+                                IType firstType = enumType;
+                                while (firstType != null && FindNameFromCommonAncestor(obj.Parent as IType, firstType, ctx.NameNormalizer) != firstPart)
+                                {
+                                    firstType = firstType.Parent;
+                                }
                                 for (var scope = obj.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
                                 {
-                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart))
+                                    // C# permits "Color Color" when the property has the named type itself.
+                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart
+                                        && (x.label == FieldDescriptorProto.Label.LabelRepeated || firstType == null
+                                            || !ReferenceEquals(ctx.TryFind<IType>(x.TypeName), firstType))))
                                     {
                                         var root = enumType.Parent;
                                         while (root.Parent is DescriptorProto) root = root.Parent;
