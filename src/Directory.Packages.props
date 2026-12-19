@@ -13,7 +13,7 @@
     <PackageVersion Include="System.ServiceModel.Primitives" Version="[8.1.2]" />
   </ItemGroup>
   <ItemGroup>
-    <PackageVersion Include="FSharp.Core" Version="11.0.100" />
+    <PackageVersion Include="FSharp.Core" Version="11.0.102" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <!-- protoc plus grpc_csharp_plugin, for the contract-first spike: it generates Google.Protobuf
