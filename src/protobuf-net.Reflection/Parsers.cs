@@ -2025,6 +2025,12 @@ namespace Google.Protobuf.Reflection
             public UninterpretedOption.NamePart Part { get; private set; }
 
             /// <summary>
+            /// The node this one was created under. <see cref="Absorb"/> moves children between
+            /// nodes, so this is what still says which block a field was written in.
+            /// </summary>
+            public OptionHive Origin { get; private set; }
+
+            /// <summary>
             /// Folds <paramref name="other"/> - the same field reached by a different spelling,
             /// such as <c>(pkg.opt)</c> and <c>(opt)</c> - into this node, as protoc merges by
             /// field rather than by name. Its children keep their relative order, after ours.
@@ -2065,7 +2071,7 @@ namespace Google.Protobuf.Reflection
                         if (nextLevel == null)
                         {
                             nextLevel = new OptionHive(name.name_part, name.IsExtension, name.Token,
-                                level.Children.Count, name.RepeatIndex) { Part = name };
+                                level.Children.Count, name.RepeatIndex) { Part = name, Origin = level };
                             level.Children.Add(nextLevel);
                         }
                         level = nextLevel;
@@ -2077,7 +2083,7 @@ namespace Google.Protobuf.Reflection
         }
         private static void AppendOptions(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, List<OptionHive> options, bool resolveOnly, int depth, bool messageSet)
         {
-            if (resolveOnly && options.Count > 1) MergeSameFieldSiblings(file, extendee, options);
+            if (resolveOnly && options.Count > 1) MergeSameFieldSiblings(ctx, file, extendee, options);
             foreach (var option in options)
                 AppendOption(file, ref state, ctx, extendee, option, resolveOnly, depth, messageSet);
 
@@ -2151,7 +2157,7 @@ namespace Google.Protobuf.Reflection
         /// into them, so that their own children are merged in turn.
         /// </summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void MergeSameFieldSiblings(FileDescriptorProto file, string extendee, List<OptionHive> options)
+        private static void MergeSameFieldSiblings(ParserContext ctx, FileDescriptorProto file, string extendee, List<OptionHive> options)
         {
             DescriptorProto msg = null;
             bool msgResolved = false;
@@ -2176,8 +2182,27 @@ namespace Google.Protobuf.Reflection
             for (int i = 0; i < options.Count; i++)
             {
                 var keep = options[i];
-                if (keep.Field is null || keep.Children.Count == 0
-                    || keep.Field.label == FieldDescriptorProto.Label.LabelRepeated) continue;
+                if (keep.Field is null || keep.Field.label == FieldDescriptorProto.Label.LabelRepeated) continue;
+
+                // what protoc refuses, before deciding what merges: a non-repeated field written
+                // twice in one block, or a later statement ending on a field already set
+                for (int j = i + 1; j < options.Count; j++)
+                {
+                    var other = options[j];
+                    if (!ReferenceEquals(other.Field, keep.Field) || other.RepeatIndex != keep.RepeatIndex) continue;
+                    if (other.Part is { FromBlock: true } && keep.Part is { FromBlock: true } && ReferenceEquals(other.Origin, keep.Origin))
+                    {
+                        ctx.Errors.Error(other.Token, $"Non-repeated field \"{keep.Field.Name}\" is specified multiple times.", ErrorCode.OptionSpecifiedMultipleTimes);
+                    }
+                    else if (other.Part is { EndsStatement: true })
+                    {
+                        ctx.Errors.Error(other.Token, $"Option \"{StatementPath(other)}\" was already set.", ErrorCode.OptionAlreadySet);
+                    }
+                    else continue;
+                    options.RemoveAt(j--);
+                }
+
+                if (keep.Children.Count == 0) continue;
                 for (int j = options.Count - 1; j > i; j--)
                 {
                     var other = options[j];
@@ -2195,6 +2220,22 @@ namespace Google.Protobuf.Reflection
                 }
             }
         }
+        /// <summary>A statement's own path up to <paramref name="node"/>, as protoc spells it: <c>(holder).sub</c>.</summary>
+        private static string StatementPath(OptionHive node)
+        {
+            var probe = node;
+            while (probe.Options.Count == 0 && probe.Children.Count != 0) probe = probe.Children[0];
+            if (probe.Options.Count == 0) return node.Part?.ToString() ?? node.Name;
+            var sb = new StringBuilder();
+            foreach (var part in probe.Options[0].Names)
+            {
+                if (sb.Length != 0) sb.Append('.');
+                sb.Append(part);
+                if (ReferenceEquals(part, node.Part)) break;
+            }
+            return sb.ToString();
+        }
+
         // AppendOption recurses once per segment of a dotted option path, so these live out of
         // line: inlined, their locals widen every recursive frame, and NestingDepthTests'
         // at-the-limit path then overflows net472's stack
@@ -3252,6 +3293,16 @@ namespace Google.Protobuf.Reflection
             /// same-named parts otherwise are.
             /// </summary>
             internal int? RepeatIndex { get; set; }
+
+            /// <summary>Created inside a <c>{ ... }</c> block rather than by a statement's own dotted path.</summary>
+            internal bool FromBlock { get; set; }
+
+            /// <summary>
+            /// The last part of a statement's own dotted path: the field the statement sets, as
+            /// against the ones it passes through. protoc refuses a statement that ends on a
+            /// non-repeated field something earlier already set, while passing through one merges.
+            /// </summary>
+            internal bool EndsStatement { get; set; }
         }
         internal bool Applied { get; set; }
         internal Token Token { get; set; }
@@ -3898,20 +3949,21 @@ namespace ProtoBuf.Reflection
                 key = key.Trim();
                 if (isExtension || nameParts.Count == 0 || key.IndexOf('.') < 0)
                 {
-                    var name = new UninterpretedOption.NamePart { IsExtension = isExtension, name_part = key, Token = keyToken };
+                    var name = new UninterpretedOption.NamePart { IsExtension = isExtension, name_part = key, Token = keyToken, FromBlock = isBlock };
                     nameParts.Add(name);
                 }
                 else
                 {
                     foreach (var part in key.Split(Period, StringSplitOptions.RemoveEmptyEntries))
                     {
-                        var name = new UninterpretedOption.NamePart { IsExtension = false, name_part = part, Token = keyToken };
+                        var name = new UninterpretedOption.NamePart { IsExtension = false, name_part = part, Token = keyToken, FromBlock = isBlock };
                         nameParts.Add(name);
                     }
                 }
             } while (!(
             (isBlock && tokens.Is(TokenType.Symbol, "{"))
             || tokens.ConsumeIf(TokenType.Symbol, isBlock ? ":" : "=")));
+            if (!isBlock && nameParts.Count != 0) nameParts[nameParts.Count - 1].EndsStatement = true;
 
             // Each name part becomes one level of the option hive, which is resolved recursively;
             // a long dotted path such as `(x).r.r.r...` on a self-referencing message needs no
@@ -4162,6 +4214,8 @@ namespace ProtoBuf.Reflection
                     name_part = last.name_part,
                     Token = last.Token,
                     RepeatIndex = repeatIndex,
+                    FromBlock = last.FromBlock,
+                    EndsStatement = last.EndsStatement,
                 };
             }
             return clone;

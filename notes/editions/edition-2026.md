@@ -64,7 +64,8 @@ grammar changes (`export`/`local`, `import option`) arrived in 2024.
    editions and 9 of those on 2026. Nothing is checked in against them - the harness compares with
    protoc live - so the refresh costs nothing but what it finds. It found seven parser bugs, all
    in proto2/editions syntax that predates 2026; see "Found by the corpus refresh" below.
-7. **Codegen:** `(pb.csharp).nullable_reference_types`. **Blocked on a decision** (checklist). Found on
+7. **Codegen:** `(pb.csharp).nullable_reference_types`. **Decided (Marc, 2026-12-19): ignored on `main`**,
+   honoured on `v4` after the forward merge (checklist). Found on
    2026-12-19: `main`, which this PR targets, emits no NRT annotations at all; that is B51 (the NRT
    rollout) and lives on `v4` only, where it is on by default (`EmitNullableReferenceTypes =
    IsEnabled("nrt", true)`) and file-wide. So on `main` there is nothing for the feature to switch.
@@ -133,7 +134,12 @@ byte-for-byte like every other file. Worth remembering when the next exemption l
 
 Each item gets a decision recorded here before the PR leaves draft.
 
-- [ ] **`(pb.csharp).nullable_reference_types` against protogen's existing NRT output.** Only `v4`'s protogen
+- [x] **`(pb.csharp).nullable_reference_types` against protogen's existing NRT output.** Decided (Marc,
+      2026-12-19): on `main`, parsed, checked and ignored. On `v4`, **owed after the forward merge**: a
+      value the schema sets explicitly overrides the default in either direction, with `#nullable
+      disable`/`restore` around a message or member that resolves differently from its file; where
+      both the schema and the `nrt` generator option are explicit, the generator option wins, since
+      whoever runs the generator knows the consuming project. Background: only `v4`'s protogen
       annotates (B51); `main`'s does not, so on `main` the honest answer is "parsed, checked, ignored".
       The real question is for `v4`, where annotation is on by default and file-wide, while Google's
       feature defaults to *false* and may be set per file, message or field. Options: (a) an explicitly
@@ -141,7 +147,8 @@ Each item gets a decision recorded here before the PR leaves draft.
       or member that resolves differently from its file; (b) only an explicit `true` matters, since we
       annotate anyway; (c) follow Google, so a 2026 file is unannotated unless it asks. Also open:
       whether the `nrt` generator option or the schema wins when both are explicit.
-- [ ] **`(pb.enumvalue.json).string`.** protobuf-net does no canonical JSON. Is it worth carrying into
+- [x] **`(pb.enumvalue.json).string`.** Decided (Marc, 2026-12-19): parse and round-trip only. Carrying it
+      into generated code needs its own attribute, which is separate work. protobuf-net does no canonical JSON. Is it worth carrying into
       generated code at all (as an attribute? only as a comment?), or is parse-and-round-trip the
       whole answer, the same as `json_name`? Found 2026-12-19: the one JSON path we have, the
       generator's JSON half (`ProtoModelGenerator.ParseJson.cs`), names an enum value from
@@ -150,13 +157,15 @@ Each item gets a decision recorded here before the PR leaves draft.
 - [x] **Schema writer and 2026.** Not in this PR (step 8): a code-first model written as 2026 would have
       to obey STYLE2026 and STRICT, and .NET names are TitleCase, so the writer would have to emit the
       opt-outs or rename, for no gain.
-- [ ] **Message parity.** protoc's message texts are not matched, only the decision. Keep that, or
-      mirror protoc's wording for the new 2026 errors?
-- [ ] **The `descriptor` field-name ban** is about collisions in *Google's* generated code. Ours
-      escapes names, so it is protoc parity rather than protection. Enforce anyway (yes, for parity),
-      but say so in the docs.
-- [ ] **Limits and protogen's own output.** 1500 fields is far below anything protobuf-net breaks at.
-      Parity says enforce it; is there any reason to go further, or to warn below the limit?
+- [x] **Message parity.** Decided: the harness keeps comparing the decision, not the text. New errors
+      use protoc's wording where it is cheap to (the target, lifetime and duplicate-option checks do).
+      Rewording the older checks to match is not this PR's work.
+- [x] **The `descriptor` field-name ban** is about collisions in *Google's* generated code. Ours
+      escapes names, so it is protoc parity rather than protection. Enforced for parity, and
+      `docs/editions.md` says so: a schema is shared, so it has to pass everyone's generator.
+- [x] **Limits and protogen's own output.** 1500 fields is far below anything protobuf-net breaks at.
+      Decided: exactly protoc's limits, no warning below them. Anything stricter would reject schemas
+      protoc accepts.
 - [x] **Value-level support windows on core features.** protoc 37.1 *accepts*
       `option features.enforce_naming_style = STYLE2026;` in a 2024 file and enforces it (a
       collision there is an error): the core feature enums' values carry no window. Pinned by
@@ -164,8 +173,13 @@ Each item gets a decision recorded here before the PR leaves draft.
       a window (`(pb.java).nest_in_file_class = LEGACY`) are checked; see step 5.
 - [x] **Generic `feature_support` on options.** Read off the option's own descriptor, wherever it was
       declared; third-party options are checked too, as protoc does. See step 5.
-- [ ] **A non-repeated option message set by two statements inside one block**
-      (`{ sub { x: 1 } sub { y: 2 } }`) is merged by us. I expect protoc rejects it ("specified
-      multiple times") but have not probed it; if so we are lenient rather than wrong.
-- [ ] **Message parity, again:** the target check uses protoc's own wording, the lifetime checks
-      nearly so. The older feature checks do not. Worth aligning them all if we keep any.
+- [x] **A non-repeated option field set twice.** Probed 2026-12-19, and we were lenient where protoc
+      is not; now fixed (`OptionSpecifiedMultipleTimes`, `OptionAlreadySet`). protoc's two rules:
+      inside one `{ }` block a non-repeated field may appear once, scalar or message; and a statement
+      may not *end* on a non-repeated field something earlier already set, while passing *through*
+      one merges. So `(h) = { sub { x: 1 } }` then `(h).sub.y = 2` is fine, the reverse order is
+      not, and two whole `(h) = { ... }` statements are not. A repeated field takes one element per
+      occurrence either way. Seven rejections in `editions/errors/e2_option_dup_*` (each pinned to
+      its error code) and five acceptances in `option_dup_*`. This was not 2026-specific: proto2 and
+      proto3 files were equally affected, so a schema protoc already rejected may now fail here too.
+- [x] **Message parity, again:** folded into the decision above.

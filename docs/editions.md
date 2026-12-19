@@ -70,7 +70,9 @@ does:
 
 - **Naming** (`enforce_naming_style = STYLE2026`): on top of the 2024 style rules, a field or oneof may not
   share a name with the accessors other languages generate for a sibling - `has_x`, `get_x`, `set_x`,
-  `clear_x` and `x_value` beside a field `x` - and no field may be called `descriptor`.
+  `clear_x` and `x_value` beside a field `x` - and no field may be called `descriptor`. These protect
+  the code *other* generators emit; protobuf-net's own output would be fine either way, but a schema is
+  shared, so the parser enforces them as `protoc` does.
 - **Visibility** (`default_symbol_visibility = STRICT`): nested types are no longer exported by default, and
   marking one `export` is an error (bar one narrow exception for enums that `protoc` also allows).
 - **Size limits** (`enforce_proto_limits = PROTO_LIMITS2026`): at most 1500 fields in a message, 1000 oneofs

@@ -68,5 +68,7 @@
         OptionRemoved = 60,
         OptionDeprecated = 61,
         OptionInvalidTarget = 62,
+        OptionSpecifiedMultipleTimes = 63,
+        OptionAlreadySet = 64,
     }
 }

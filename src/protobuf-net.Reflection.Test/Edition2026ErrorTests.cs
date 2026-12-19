@@ -42,6 +42,13 @@ namespace ProtoBuf.Schemas
         [InlineData("e2023_cpp_unstable_feature.proto", (int)ErrorCode.OptionNotIntroduced)]
         [InlineData("e2023_feature_extension_target.proto", (int)ErrorCode.OptionInvalidTarget)]
         [InlineData("e2_custom_option_target.proto", (int)ErrorCode.OptionInvalidTarget)]
+        [InlineData("e2_option_dup_sub_block.proto", (int)ErrorCode.OptionSpecifiedMultipleTimes)]
+        [InlineData("e2_option_dup_scalar_block.proto", (int)ErrorCode.OptionSpecifiedMultipleTimes)]
+        [InlineData("e2_option_dup_scalar_stmts.proto", (int)ErrorCode.OptionAlreadySet)]
+        [InlineData("e2_option_dup_two_blocks.proto", (int)ErrorCode.OptionAlreadySet)]
+        [InlineData("e2_option_dup_stmt_then_block.proto", (int)ErrorCode.OptionAlreadySet)]
+        [InlineData("e2_option_dup_leaf_then_sub.proto", (int)ErrorCode.OptionAlreadySet)]
+        [InlineData("e2_option_dup_sub_twice.proto", (int)ErrorCode.OptionAlreadySet)]
         public void FailsForTheIntendedReason(string fixture, int expected)
         {
             var set = new FileDescriptorSet();
