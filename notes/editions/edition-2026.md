@@ -59,9 +59,11 @@ grammar changes (`export`/`local`, `import option`) arrived in 2024.
      the checks inlined, `NestingDepthTests.DottedOptionPathAtTheLimitStillResolves` (100 segments)
      overflowed **net472 Debug** while net8.0 passed, so they live in `NoInlining` helpers. The
      margin there is thin; anything else added to `AppendOption`'s frame should go out of line too.
-6. **Corpus.** Upstream migrated its top-level unittest protos to 2026 in v36.0. Bring in the 37.1
-   copies of those already in `Schemas/google/protobuf`, plus any new 2026 test protos, so "parses
-   like protoc" is proven on Google's own 2026 files rather than on ours.
+6. **Corpus.** Done. The 35 upstream test protos we carry in `Schemas/google/protobuf` were 2019
+   copies (only `edition_unittest.proto` was newer); they are now the 37.1 copies, 14 of them on
+   editions and 9 of those on 2026. Nothing is checked in against them - the harness compares with
+   protoc live - so the refresh costs nothing but what it finds. It found seven parser bugs, all
+   in proto2/editions syntax that predates 2026; see "Found by the corpus refresh" below.
 7. **Codegen:** `(pb.csharp).nullable_reference_types`.
 8. **Schema writer:** decide whether `ProtoSyntax` gains `Edition2026` (checklist).
 9. **Docs:** `docs/editions.md` (2026 supported, and what is and is not enforced) and
@@ -83,6 +85,42 @@ grammar changes (`export`/`local`, `import option`) arrived in 2024.
 
   The harness only says "protoc rejects, so we reject". It does not compare messages, which is how
   these went unnoticed. Each gets a fixture.
+
+## Found by the corpus refresh
+
+Each was protoc accepting something we rejected or encoded differently. None is 2026-specific; the
+old copies simply never exercised them. Each is pinned by the upstream file named.
+
+- **`extensions 2, 4;`** never parsed: after the comma, `ParseExtensionRange` consumed one token
+  too many, swallowing the next range's start (`unittest.proto`).
+- **`option features = { enum_type: CLOSED };`** - the aggregate form - unrolls to the name
+  `[features, enum_type]`, which `TryParseFeature` never saw; the value landed as unknown bytes
+  and the resolved features ignored it, so every check downstream ran on the wrong defaults
+  (`unittest.proto`'s closed enums were "open enum must start at zero").
+- **A field in a oneof did not inherit the oneof's features**, only the message's - so a oneof's
+  `enforce_naming_style = STYLE_LEGACY` opt-out did not reach its fields
+  (`unittest_preserve_unknown_enum*.proto`).
+- **`import option` files were ordered after ordinary imports** in `--include_imports` output;
+  protoc walks a top-level file's option imports first (`GetDescriptorSetFiles`)
+  (`edition_unittest.proto`).
+- **Text format's expanded `Any`**, `[type.googleapis.com/pkg.Type] { ... }`, did not parse. It is
+  now written as the `Any` it stands for: the URL as field 1, the named message as field 2
+  (`unittest_custom_options.proto`).
+- **`-nan`** parsed on .NET Core and not on .NET Framework, so the same parser disagreed with
+  itself across targets. And protoc writes the *positive* quiet NaN for both `nan` and `-nan`
+  (`0x7FF8...`), where .NET's own NaN constants carry the sign bit - so `nan` had always written
+  different bits from protoc, unnoticed because nothing compared it. `[default = -nan]` is
+  normalised to `"nan"`, as protoc does. Pinned by `option_float_specials.proto`.
+- **The option hive merged by spelling, not by field or by statement.** `(.pkg.opt).a`,
+  `(pkg.opt).b` and `(opt).c` became three occurrences of one message where protoc writes one;
+  and two statements setting a *repeated* message field merged into one element where protoc
+  writes two. The hive is now keyed per statement, and siblings that resolve to the same
+  non-repeated field are merged before anything recurses into them.
+
+**The last two were hidden by an exemption, which is now gone.** `SchemaTests` skipped comparing
+`unittest_custom_options.proto` at all, on the grounds that the encoders "choose slightly different
+layouts for the same data". They did, and the difference was those two bugs. It now compares
+byte-for-byte like every other file. Worth remembering when the next exemption looks reasonable.
 
 ## Checklist: what we do not yet know what to do with
 
@@ -113,5 +151,8 @@ Each item gets a decision recorded here before the PR leaves draft.
       a window (`(pb.java).nest_in_file_class = LEGACY`) are checked; see step 5.
 - [x] **Generic `feature_support` on options.** Read off the option's own descriptor, wherever it was
       declared; third-party options are checked too, as protoc does. See step 5.
+- [ ] **A non-repeated option message set by two statements inside one block**
+      (`{ sub { x: 1 } sub { y: 2 } }`) is merged by us. I expect protoc rejects it ("specified
+      multiple times") but have not probed it; if so we are lenient rather than wrong.
 - [ ] **Message parity, again:** the target check uses protoc's own wording, the lifetime checks
       nearly so. The older feature checks do not. Worth aligning them all if we keep any.
