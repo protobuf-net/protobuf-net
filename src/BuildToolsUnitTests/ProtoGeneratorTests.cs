@@ -20,6 +20,29 @@ namespace BuildToolsUnitTests
             Assert.Single(result.GeneratedTrees);
         }
 
+        /// <summary>
+        /// A build resolves the well-known imports from protobuf-net.Reflection's embedded copies, as
+        /// protogen and the website do. BuildTools compiles Reflection's sources in and used to embed a
+        /// hand-kept list of those files, which fell behind: every <c>*_features.proto</c>, the JSON and
+        /// C++ option files, and <c>google/api</c>/<c>google/rpc</c> worked everywhere except in a build.
+        /// </summary>
+        [Theory]
+        [InlineData("google/protobuf/c_sharp_features.proto")]
+        [InlineData("google/protobuf/json_options.proto")]
+        [InlineData("google/protobuf/cpp_features.proto")]
+        [InlineData("google/api/annotations.proto")]
+        [InlineData("google/rpc/status.proto")]
+        [InlineData("google/protobuf/descriptor.proto")] // was always there; pins the resource names unchanged
+        [InlineData("protobuf-net/bcl.proto")]
+        public async Task WellKnownImportsResolveInABuild(string import)
+        {
+            (var result, var diagnostics) = await GenerateAsync(Text("test.proto",
+                $@"syntax = ""proto3""; import ""{import}""; message Foo {{}}"));
+
+            Assert.DoesNotContain(diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+            Assert.Single(result.GeneratedTrees);
+        }
+
         [Fact]
         public async Task GenerateWithImport()
         {
