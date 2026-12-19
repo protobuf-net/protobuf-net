@@ -1,2 +1,12 @@
 ProtoBuf.Reflection.CommonCodeGenerator.GeneratorContext.PreserveUnknownFields.get -> bool
 static Google.Protobuf.Reflection.FileDescriptorSet.Serializer.get -> ProtoBuf.Meta.TypeModel
+Google.Protobuf.Reflection.FeatureSet.EnforceProtoLimits.get -> Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits
+Google.Protobuf.Reflection.FeatureSet.EnforceProtoLimits.set -> void
+Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature
+Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits
+Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.LegacyNoExplicitLimits = 1 -> Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits
+Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.ProtoLimits2026 = 2 -> Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits
+Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits.ProtoLimitsUnknown = 0 -> Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.EnforceProtoLimits
+Google.Protobuf.Reflection.FeatureSet.ProtoLimitsFeature.ProtoLimitsFeature() -> void
+Google.Protobuf.Reflection.FeatureSet.ResetEnforceProtoLimits() -> void
+Google.Protobuf.Reflection.FeatureSet.ShouldSerializeEnforceProtoLimits() -> bool

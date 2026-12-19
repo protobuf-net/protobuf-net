@@ -1,0 +1,6 @@
+edition = "2024";
+import option "google/protobuf/c_sharp_features.proto";
+option features.(pb.csharp).nullable_reference_types = true;
+message Thing {
+  int32 a = 1;
+}

@@ -518,21 +518,8 @@ namespace ProtoBuf.Schemas
                 var protocHex = GetPrettyHex(File.ReadAllBytes(protocBinPath));
                 File.WriteAllText(Path.ChangeExtension(protocBinPath, "protoc.hex"), protocHex);
 
-                switch(path)
-                {
-                    case "google/protobuf/unittest_custom_options.proto":
-                        // special case: the two encoders choose slightly different layouts for
-                        // the same data; both are valid; I'm happy that this is OK - this was
-                        // why the "decode" tool (on the website) was written! (the rest of the
-                        // historical skip list - advancedOptions, and the unittest.proto float
-                        // cluster - was retired by the protoc-35.1 compat fixes)
-                        break;
-                    default:
-                        // compare results
-                        Assert.Equal(protocJson, parserJson);
-                        Assert.Equal(protocHex, parserHex);
-                        break;
-                }
+                Assert.Equal(protocJson, parserJson);
+                Assert.Equal(protocHex, parserHex);
             }
             Assert.Null(genError);
         }
