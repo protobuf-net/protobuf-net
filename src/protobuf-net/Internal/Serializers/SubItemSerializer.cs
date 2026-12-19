@@ -126,7 +126,29 @@ namespace ProtoBuf.Internal.Serializers
             {
                 var features = ser.Features;
                 if (features.GetCategory() == SerializerFeatures.CategoryScalar)
-                    return features.GetWireType();
+                {
+                    var declared = features.GetWireType();
+                    switch (dataFormat)
+                    {
+                        case DataFormat.Default:
+                            return declared;
+                        case DataFormat.ZigZag:
+                            if (declared is WireType.Varint or WireType.SignedVarint) return WireType.SignedVarint;
+                            break;
+                        case DataFormat.TwosComplement:
+                            if (declared is WireType.Varint or WireType.SignedVarint) return WireType.Varint;
+                            break;
+                        case DataFormat.FixedSize:
+                            if (declared is WireType.Fixed32 or WireType.Fixed64) return declared;
+                            break;
+                        case DataFormat.Group:
+                            if (declared == WireType.StartGroup) return declared;
+                            break;
+                    }
+                    ThrowHelper.ThrowNotSupportedException(
+                        $"The DataFormat.{dataFormat} option is not supported for custom scalar serializer {ser.GetType().Name} on {typeof(T).Name}; the serializer declares {declared}");
+                    return declared;
+                }
             }
             return base.GetDefaultWireType(ref dataFormat);
         }
