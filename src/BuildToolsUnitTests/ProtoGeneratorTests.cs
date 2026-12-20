@@ -358,6 +358,11 @@ message Bar {}", null)
         // #1005: a project importing .proto files that live in a sibling project
         [InlineData(@"C:\dev\sln\Client\Protos\client.proto", @"..\..\ClassLibrary", @"C:\dev\sln\Client\..\ClassLibrary\Protos\common.proto", "Protos/common.proto")]
         [InlineData("/dev/sln/Client/Protos/client.proto", "../../ClassLibrary", "/dev/sln/Client/../ClassLibrary/Protos/common.proto", "Protos/common.proto")]
+        // an ImportPaths entry is resolved through Uri, which must not leave it escaped ("My%20Projects")
+        [InlineData(@"C:\Users\Some One\My Projects\src\Test\a.proto", @"..\", @"C:\Users\Some One\My Projects\src\Test\..\base.proto", "base.proto")]
+        [InlineData("/home/some one/my projects/src/Test/a.proto", "../", "/home/some one/my projects/src/Test/../base.proto", "base.proto")]
+        // nor drop the server of a UNC path
+        [InlineData(@"\\server\share\repo\src\a.proto", @"..\", @"\\server\share\repo\base.proto", "base.proto")]
         public async Task ImportResolvesThroughRelativeAdditionalFilePaths(string importerPath, string importPaths, string importedPath, string import)
         {
             (var result, var diagnostics) = await GenerateAsync(Texts(

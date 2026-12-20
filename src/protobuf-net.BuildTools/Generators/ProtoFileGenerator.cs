@@ -142,9 +142,11 @@ namespace ProtoBuf.BuildTools.Generators
                                     var relative = new Uri(baseUri, fragment);
                                     if (relative.IsAbsoluteUri)
                                     {
+                                        // LocalPath, not AbsolutePath: the latter is URI-escaped ("My%20Projects")
+                                        // and drops the server from a UNC path
                                         var combined = relative.LocalPath;
-                                        log?.Invoke($"Adding extra import path '{relative.AbsolutePath}'");
-                                        set.AddImportPath(relative.AbsolutePath);
+                                        log?.Invoke($"Adding extra import path '{combined}'");
+                                        set.AddImportPath(combined);
                                     }
                                 }
                                 catch (Exception ex)
