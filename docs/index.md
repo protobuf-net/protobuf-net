@@ -17,6 +17,7 @@ deserialize, and work with collections (including streaming large numbers of ite
 
 ## Other topics
 
+- [Attributes reference](https://docs.protobuf-net.dev/attributes) - the contract attributes, and what their options do
 - [Configuring types without attributes, using `RuntimeTypeModel`](https://docs.protobuf-net.dev/runtime_type_model)
 - [Handling `null` values/collections](https://docs.protobuf-net.dev/nullwrappers)
 - [`CompatibilityLevel`](https://docs.protobuf-net.dev/compatibilitylevel)
