@@ -12,6 +12,7 @@ but which makes it really easy to work with idiomatic .NET types, including pre-
 
 ## Other topics
 
+- [Configuring types without attributes, using `RuntimeTypeModel`](https://docs.protobuf-net.dev/runtime_type_model)
 - [Handling `null` values/collections](https://docs.protobuf-net.dev/nullwrappers)
 - [`CompatibilityLevel`](https://docs.protobuf-net.dev/compatibilitylevel)
 - [Build Tools for protobuf-net and protobuf-net.Grpc](https://docs.protobuf-net.dev/build_tools)
