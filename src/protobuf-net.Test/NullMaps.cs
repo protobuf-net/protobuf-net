@@ -5,11 +5,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using Xunit;
-using Xunit.Abstractions;
+
 using static ProtoBuf.Test.BufferWriteCountTests;
 
 #nullable enable
-
+#pragma warning disable CS8613, CS8614, CS8616, CS8617 // nullability compat
 namespace ProtoBuf.Test
 {
     public class NullMaps
@@ -76,6 +76,7 @@ message Foo {
    int32 Id = 1;
 }
 message ManualWrappedGroupEquivalent {
+   // warning: 'group' is not valid in proto3; DELIMITED encoding requires edition 2023 or later (features.message_encoding = DELIMITED)
    group WrapperLayer Wrapper = 4;
 }
 message WrapperLayer {

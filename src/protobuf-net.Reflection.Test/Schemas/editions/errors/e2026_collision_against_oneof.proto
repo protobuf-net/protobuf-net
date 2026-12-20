@@ -1,0 +1,8 @@
+edition = "2026";
+message Thing {
+  oneof choice {
+    int32 a = 1;
+    int32 b = 2;
+  }
+  int32 get_choice = 3;
+}

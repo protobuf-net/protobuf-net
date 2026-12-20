@@ -1,12 +1,14 @@
-﻿using ProtoBuf.Internal;
+using ProtoBuf.Internal;
 using ProtoBuf.Meta;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using static System.Collections.Specialized.BitVector32;
 
 namespace ProtoBuf.Serializers
 {
@@ -18,7 +20,7 @@ namespace ProtoBuf.Serializers
         /// <summary>Create a serializer that indicates that a scenario is not supported</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         [Obsolete("Since this isn't supported, you probably shouldn't be doing it...", false)]
-        public static RepeatedSerializer<TCollection, T> CreateNestedDataNotSupported<TCollection, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TCollection, T> CreateNestedDataNotSupported<TCollection, T>()
         {
             ThrowHelper.ThrowNestedDataNotSupported(typeof(TCollection));
             return default;
@@ -27,7 +29,7 @@ namespace ProtoBuf.Serializers
         /// <summary>Create a serializer that indicates that a scenario is not supported</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         [Obsolete("Since this isn't supported, you probably shouldn't be doing it...", false)]
-        public static RepeatedSerializer<TCollection, T> CreateNotSupported<TCollection, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TCollection, T> CreateNotSupported<TCollection, T>()
         {
             ThrowHelper.ThrowNotSupportedException($"Repeated data of type {typeof(TCollection)} is not supported");
             return default;
@@ -35,46 +37,57 @@ namespace ProtoBuf.Serializers
 
         /// <summary>Create a serializer that operates on lists</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<List<T>, T> CreateList<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<List<T>, T> CreateList<T>()
             => SerializerCache<ListSerializer<T>>.InstanceField;
 
         /// <summary>Create a serializer that operates on lists</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<TList, T> CreateList<TList, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TList, T> CreateList<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TList, T>()
             where TList : List<T>
             => SerializerCache<ListSerializer<TList, T>>.InstanceField;
 
         /// <summary>Create a serializer that operates on most common collections</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<TCollection, T> CreateEnumerable<TCollection, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TCollection, T> CreateEnumerable<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T>()
             where TCollection : class, IEnumerable<T>
             => SerializerCache<EnumerableSerializer<TCollection, TCollection, T>>.InstanceField;
 
         /// <summary>Create a serializer that operates on most common collections</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<TCollection, T> CreateEnumerable<TCollection, TCreate, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TCollection, T> CreateEnumerable<TCollection, [DynamicallyAccessedMembers(DynamicAccess.Activated)] TCreate, T>()
             where TCollection : class, IEnumerable<T>
             where TCreate : TCollection
             => SerializerCache<EnumerableSerializer<TCollection, TCreate, T>>.InstanceField;
 
         /// <summary>Create a serializer that operates on lists</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<T[], T> CreateVector<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<T[], T> CreateVector<T>()
             => SerializerCache<VectorSerializer<T>>.InstanceField;
 
         /// <summary>Create a serializer that operates on lists</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<TCollection, T> CreateQueue<TCollection, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TCollection, T> CreateQueue<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T>()
             where TCollection : Queue<T>
             => SerializerCache<QueueSerializer<TCollection, T>>.InstanceField;
 
         /// <summary>Create a serializer that operates on lists</summary>
         [MethodImpl(ProtoReader.HotPath)]
-        public static RepeatedSerializer<TCollection, T> CreateStack<TCollection, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static RepeatedSerializer<TCollection, T> CreateStack<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T>()
             where TCollection : Stack<T>
             => SerializerCache<StackSerializer<TCollection, T>>.InstanceField;
 
+        /// <summary>Create a serializer that operates on sets</summary>
+        [MethodImpl(ProtoReader.HotPath)]
+        public static RepeatedSerializer<TCollection, T> CreateSet<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T>()
+            where TCollection : ISet<T>
+            => SerializerCache<SetSerializer<TCollection, T>>.InstanceField;
 
+#if NET6_0_OR_GREATER
+        /// <summary>Create a serializer that operates on sets</summary>
+        [MethodImpl(ProtoReader.HotPath)]
+        public static RepeatedSerializer<IReadOnlySet<T>, T> CreateReadOnySet<T>()
+            => SerializerCache<ReadOnlySetSerializer<T>>.InstanceField;
+#endif
 
         /// <summary>Reverses a range of values</summary>
         [MethodImpl(ProtoReader.HotPath)] // note: not "in" because ArraySegment<T> isn't "readonly" on all TFMs
@@ -87,7 +100,14 @@ namespace ProtoBuf.Serializers
     /// <summary>
     /// Base class for simple collection serializers
     /// </summary>
-    public abstract class RepeatedSerializer<TCollection, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] TItem> : IRepeatedSerializer<TCollection>, IFactory<TCollection>
+    /// <remarks>
+    /// <typeparamref name="TItem"/> carries no <see cref="DynamicallyAccessedMembersAttribute"/>,
+    /// and deliberately: the only thing that ever wanted one was the <c>serializer ??=</c> fallback
+    /// in <see cref="WriteRepeated"/>/<see cref="ReadRepeated"/>, which is dead code for a generated
+    /// model. <see cref="TypeModel.ResolveSerializer"/> confines that demand to the arm ILC removes,
+    /// which is what lets this - and everything deriving from it - stay unannotated.
+    /// </remarks>
+    public abstract class RepeatedSerializer<TCollection, TItem> : IRepeatedSerializer<TCollection>, IFactory<TCollection>
     {
         TCollection IFactory<TCollection>.Create(ISerializationContext context) => Initialize(default, context);
 
@@ -131,7 +151,7 @@ namespace ProtoBuf.Serializers
                 return;
             }
 
-            serializer ??= TypeModel.GetSerializer<TItem>(state.Model);
+            serializer ??= TypeModel.ResolveSerializer<TItem>(state.Model);
             var serializerFeatures = serializer.Features;
             if (serializerFeatures.IsRepeated()) TypeModel.ThrowNestedListsNotSupported(typeof(TItem));
             features.InheritFrom(serializerFeatures);
@@ -297,18 +317,18 @@ namespace ProtoBuf.Serializers
             }
         }
 
-        private TCollection ReadNullWrapped(ref ProtoReader.State state, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer)
+        private void CollectNullWrapped(ref ProtoReader.State state, SerializerFeatures features, ref RepeatedCollector<TItem> collector, ISerializer<TItem> serializer)
         {
             features &= ~(SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup);
             int fieldNumber;
             var tok = state.StartSubItem();
-            bool needInit = true;
+            // the wrapper's presence is what makes the collection non-null, even with no elements
+            collector.MarkStarted();
             while ((fieldNumber = state.ReadFieldHeader()) > 0)
             {
                 if (fieldNumber == TypeModel.ListItemTag)
                 {
-                    values = ReadRepeated(ref state, features, values, serializer);
-                    needInit = false;
+                    CollectRepeated(ref state, features, ref collector, serializer);
                 }
                 else
                 {
@@ -316,24 +336,39 @@ namespace ProtoBuf.Serializers
                 }
             }
             state.EndSubItem(tok);
-            if (needInit)
-            {
-                values = Initialize(values, state.Context);
-            }
-            return values;
         }
 
         /// <summary>
         /// Deserializes a sequence of values from the supplied reader
         /// </summary>
+        /// <remarks>
+        /// This builds the collection for one occurrence of the field. A message whose elements are
+        /// not contiguous on the wire reaches this once per run, which for an array-shaped
+        /// collection copies the whole collection each time; a caller that owns the message's read
+        /// loop should prefer <see cref="CollectRepeated(ref ProtoReader.State, SerializerFeatures, ref RepeatedCollector{TItem}, ISerializer{TItem})"/>
+        /// per occurrence, and <see cref="CompleteRepeated(ref RepeatedCollector{TItem}, SerializerFeatures, TCollection, ISerializationContext)"/>
+        /// once after the loop.
+        /// </remarks>
         public TCollection ReadRepeated(ref ProtoReader.State state, SerializerFeatures features, TCollection values, ISerializer<TItem> serializer = null)
+        {
+            var collector = default(RepeatedCollector<TItem>);
+            CollectRepeated(ref state, features, ref collector, serializer);
+            return CompleteRepeated(ref collector, features, values, state.Context);
+        }
+
+        /// <summary>
+        /// Reads one occurrence of a repeated field, appending its elements to <paramref name="collector"/>
+        /// without building the collection; see <see cref="RepeatedCollector{T}"/>.
+        /// </summary>
+        public void CollectRepeated(ref ProtoReader.State state, SerializerFeatures features, ref RepeatedCollector<TItem> collector, ISerializer<TItem> serializer = null)
         {
             if (features.HasAny(SerializerFeatures.OptionWrappedCollection))
             {
-                return ReadNullWrapped(ref state, features, values, serializer);
+                CollectNullWrapped(ref state, features, ref collector, serializer);
+                return;
             }
 
-            serializer ??= TypeModel.GetSerializer<TItem>(state.Model);
+            serializer ??= TypeModel.ResolveSerializer<TItem>(state.Model);
             var serializerFeatures = serializer.Features;
             if (serializerFeatures.IsRepeated()) TypeModel.ThrowNestedListsNotSupported(typeof(TItem));
             features.InheritFrom(serializerFeatures);
@@ -341,13 +376,29 @@ namespace ProtoBuf.Serializers
             if (features.HasAny(SerializerFeatures.OptionWrappedValue))
                 features |= SerializerFeatures.OptionWrappedValueFieldPresence;
 
-            var ctx = state.Context;
-            values = Initialize(values, ctx);
-            using var buffer = state.FillBuffer<ISerializer<TItem>, TItem>(features, serializer, features.DefaultFor<TItem>());
-            if ((features & SerializerFeatures.OptionClearCollection) != 0) values = Clear(values, ctx);
-            if (buffer.IsEmpty) return values;
-            var segment = buffer.Segment;
-            return AddRange(values, ref segment, ctx);
+            collector.Start();
+            state.AppendToBuffer<ISerializer<TItem>, TItem>(features, serializer, ref collector._buffer);
+        }
+
+        /// <summary>
+        /// Builds the collection from everything <paramref name="collector"/> gathered, merging onto
+        /// <paramref name="values"/>, and releases the collector's storage. If the field was never
+        /// encountered, <paramref name="values"/> is returned unchanged.
+        /// </summary>
+        public TCollection CompleteRepeated(ref RepeatedCollector<TItem> collector, SerializerFeatures features, TCollection values, ISerializationContext context)
+        {
+            if (!collector.HasValue) return values;
+            values = Initialize(values, context);
+            // once per message rather than once per occurrence, so an interleaved field keeps
+            // every element it carried
+            if ((features & SerializerFeatures.OptionClearCollection) != 0) values = Clear(values, context);
+            if (collector.Count != 0)
+            {
+                var segment = collector.Segment;
+                values = AddRange(values, ref segment, context);
+            }
+            collector.Dispose();
+            return values;
         }
 
 
@@ -362,7 +413,7 @@ namespace ProtoBuf.Serializers
         // note: not "in" because ArraySegment<T> is not "readonly" on all targeted TFMs
     }
 
-    sealed class StackSerializer<TCollection, T> : RepeatedSerializer<TCollection, T>
+    sealed class StackSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
         where TCollection : Stack<T>
     {
         protected override TCollection Initialize(TCollection values, ISerializationContext context)
@@ -400,13 +451,13 @@ namespace ProtoBuf.Serializers
             Write(ref state, fieldNumber, category, wireType, ref iter, serializer, features);
         }
     }
-   
+
     sealed class ListSerializer<T> : ListSerializer<List<T>, T>
     {
         protected override List<T> Initialize(List<T> values, ISerializationContext context)
             => values ?? new List<T>();
     }
-    class ListSerializer<TList, T> : RepeatedSerializer<TList, T>
+    class ListSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TList, T> : RepeatedSerializer<TList, T>
         where TList : List<T>
     {
         protected override TList Initialize(TList values, ISerializationContext context)
@@ -420,8 +471,19 @@ namespace ProtoBuf.Serializers
         }
         protected override TList AddRange(TList values, ref ArraySegment<T> newValues, ISerializationContext context)
         {
-            values.AddRange(newValues);
+            AppendTo(values, newValues);
             return values;
+        }
+
+        /// <summary>One block copy into the list's storage, with no boxing of the segment where the runtime allows</summary>
+        internal static void AppendTo(List<T> list, ArraySegment<T> newValues)
+        {
+#if NET8_0_OR_GREATER
+            // grows once to fit and copies span-to-span; List<T>.AddRange(IEnumerable<T>) would box the segment
+            System.Collections.Generic.CollectionExtensions.AddRange(list, new ReadOnlySpan<T>(newValues.Array, newValues.Offset, newValues.Count));
+#else
+            list.AddRange(newValues);
+#endif
         }
 
         protected override int TryGetCount(TList values) => values is null ? 0 : values.Count;
@@ -443,7 +505,7 @@ namespace ProtoBuf.Serializers
         }
     }
 
-    class EnumerableSerializer<TCollection, TCreate, T> : RepeatedSerializer<TCollection, T>
+    class EnumerableSerializer<TCollection, [DynamicallyAccessedMembers(DynamicAccess.Activated)] TCreate, T> : RepeatedSerializer<TCollection, T>
         where TCollection : class, IEnumerable<T>
         where TCreate : TCollection
     {
@@ -519,7 +581,7 @@ namespace ProtoBuf.Serializers
             switch (values)
             {
                 case List<T> list:
-                    list.AddRange(newValues);
+                    ListSerializer<List<T>, T>.AppendTo(list, newValues);
                     break;
                 case ICollection<T> collection when !collection.IsReadOnly:
                     foreach (var item in newValues.AsSpan())
@@ -569,7 +631,7 @@ namespace ProtoBuf.Serializers
         [StructLayout(LayoutKind.Auto)]
         struct Enumerator : IEnumerator<T>
         {
-            public void Reset() => ThrowHelper.ThrowNotSupportedException();
+            public readonly void Reset() => ThrowHelper.ThrowNotSupportedException();
             private readonly T[] _array;
             private int _index;
             public Enumerator(T[] array)
@@ -577,14 +639,15 @@ namespace ProtoBuf.Serializers
                 _array = array;
                 _index = -1;
             }
-            public T Current => _array[_index];
-            object IEnumerator.Current => _array[_index];
+            public readonly T Current => _array[_index];
+
+            readonly object IEnumerator.Current => _array[_index];
             public bool MoveNext() => ++_index < _array.Length;
-            public void Dispose() { }
+            public readonly void Dispose() { }
         }
     }
 
-    sealed class QueueSerializer<TCollection, T> : RepeatedSerializer<TCollection, T>
+    sealed class QueueSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
         where TCollection : Queue<T>
     {
         protected override TCollection Initialize(TCollection values, ISerializationContext context)
@@ -620,4 +683,93 @@ namespace ProtoBuf.Serializers
             Write(ref state, fieldNumber, category, wireType, ref iter, serializer, features);
         }
     }
+
+    sealed class SetSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
+        where TCollection : ISet<T>
+    {
+        protected override TCollection Initialize(TCollection values, ISerializationContext context) =>
+            values ?? (typeof(TCollection).IsInterface ? (TCollection)(object)new HashSet<T>() : TypeModel.ActivatorCreate<TCollection>());
+
+        protected override TCollection Clear(TCollection values, ISerializationContext context)
+        {
+            values.Clear();
+            return values;
+        }
+
+        protected override int TryGetCount(TCollection values) => values is null ? 0 : values.Count;
+
+        protected override TCollection AddRange(TCollection values, ref ArraySegment<T> newValues, ISerializationContext context)
+        {
+            values.UnionWith(newValues);
+            return values;
+        }
+
+        internal override long Measure(TCollection values, IMeasuringSerializer<T> serializer, ISerializationContext context, WireType wireType)
+        {
+            var iter = values.GetEnumerator();
+            return Measure(ref iter, serializer, context, wireType);
+        }
+
+        internal override void WritePacked(ref ProtoWriter.State state, TCollection values, IMeasuringSerializer<T> serializer, WireType wireType)
+        {
+            var iter = values.GetEnumerator();
+            WritePacked(ref state, ref iter, serializer, wireType);
+        }
+
+        internal override void Write(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures category, WireType wireType, TCollection values, ISerializer<T> serializer, SerializerFeatures features)
+        {
+            var iter = values.GetEnumerator();
+            Write(ref state, fieldNumber, category, wireType, ref iter, serializer, features);
+        }
+    }
+
+#if NET6_0_OR_GREATER
+    sealed class ReadOnlySetSerializer<T> : RepeatedSerializer<IReadOnlySet<T>, T>
+    {
+        protected override IReadOnlySet<T> Initialize(IReadOnlySet<T> values, ISerializationContext context) => values ?? new HashSet<T>();
+
+        protected override IReadOnlySet<T> Clear(IReadOnlySet<T> values, ISerializationContext context)
+        {
+            if (values is ISet<T> target && !target.IsReadOnly)
+            {
+                target.Clear();
+                return values;
+            }
+            return new HashSet<T>();
+        }
+
+        protected override int TryGetCount(IReadOnlySet<T> values) => values is null ? 0 : values.Count;
+
+        protected override IReadOnlySet<T> AddRange(IReadOnlySet<T> values, ref ArraySegment<T> newValues, ISerializationContext context)
+        {
+            if (values is ISet<T> target && !target.IsReadOnly)
+            {
+                target.UnionWith(newValues);
+                return values;
+            }
+
+            var resultSet = new HashSet<T>(values.Count + newValues.Count);
+            resultSet.UnionWith(values);
+            resultSet.UnionWith(newValues);
+            return resultSet;
+        }
+        internal override long Measure(IReadOnlySet<T> values, IMeasuringSerializer<T> serializer, ISerializationContext context, WireType wireType)
+        {
+            var iter = values.GetEnumerator();
+            return Measure(ref iter, serializer, context, wireType);
+        }
+
+        internal override void WritePacked(ref ProtoWriter.State state, IReadOnlySet<T> values, IMeasuringSerializer<T> serializer, WireType wireType)
+        {
+            var iter = values.GetEnumerator();
+            WritePacked(ref state, ref iter, serializer, wireType);
+        }
+
+        internal override void Write(ref ProtoWriter.State state, int fieldNumber, SerializerFeatures category, WireType wireType, IReadOnlySet<T> values, ISerializer<T> serializer, SerializerFeatures features)
+        {
+            var iter = values.GetEnumerator();
+            Write(ref state, fieldNumber, category, wireType, ref iter, serializer, features);
+        }
+    }
+#endif
 }

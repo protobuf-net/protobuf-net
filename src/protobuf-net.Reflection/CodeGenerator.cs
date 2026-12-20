@@ -151,6 +151,12 @@ namespace ProtoBuf.Reflection
         {
             foreach (var file in set.Files)
             {
+                // a set loaded from a compiled descriptor never went through Process(), so the
+                // editions feature resolution may not have run; it is cheap and idempotent
+                file.ResolveFeatures();
+            }
+            foreach (var file in set.Files)
+            {
                 if (!file.IncludeInOutput) continue;
 
                 var fileName = Path.ChangeExtension(file.Name, DefaultFileExtension);
@@ -386,7 +392,7 @@ namespace ProtoBuf.Reflection
             // get the oneof, ignoring 'synthetic' oneofs from proto3-optional
             // (the CountTotal check would *also* work for this, but: let's be explicit and intentional)
             oneOf = (field.ShouldSerializeOneofIndex() && !field.Proto3Optional) ? oneOfs[field.OneofIndex] : null;
-            if (oneOf is object && !ctx.OneOfEnums && oneOf.CountTotal == 1)
+            if (oneOf is not null && !ctx.OneOfEnums && oneOf.CountTotal == 1)
             {
                 oneOf = null; // not really a one-of, then!
             }
@@ -395,7 +401,9 @@ namespace ProtoBuf.Reflection
                 && oneOf is null // exclude "oneof" - tracked via the discriminator
                 && field.type != FieldDescriptorProto.Type.TypeMessage // handled via obj-ref
                 && field.type != FieldDescriptorProto.Type.TypeGroup // handled via obj-ref
-                && (ctx.Syntax == FileDescriptorProto.SyntaxProto2 || field.Proto3Optional);
+                // explicit presence, from the resolved features; proto2, proto3-optional and
+                // editions-default all land here, proto3-implicit and legacy-required do not
+                && field.ResolvedFeatures.FieldPresence == FeatureSet.FieldPresence.Explicit;
         }
 
         /// <summary>
@@ -427,7 +435,7 @@ namespace ProtoBuf.Reflection
         /// </summary>
         protected virtual void WriteOneOf(GeneratorContext ctx, OneOfStub stub)
         {
-            if (ctx.OneOfEnums)
+            if (ctx.OneOfEnums && !stub.IsProto3OptionalSyntheticOneOf)
             {
                 int index = stub.Index;
                 var obj = stub.OneOf;
@@ -578,10 +586,7 @@ namespace ProtoBuf.Reflection
                 if (options != null) options.TryGetValue("langver", out langver); // explicit option first
                 if (string.IsNullOrWhiteSpace(langver)) langver = generator?.GetLanguageVersion(file); // then from file
 
-                if (nameNormalizer == null)
-                {
-                    nameNormalizer = NameNormalizer.Default;
-                }
+                nameNormalizer ??= NameNormalizer.Default;
                 nameNormalizer.IsCaseSensitive = generator.IsCaseSensitive;
 
                 File = file;
@@ -600,6 +605,7 @@ namespace ProtoBuf.Reflection
                 EmitNullWrappers = IsEnabled("nullwrappers", true);
                 EmitCompatibilityLevelAttribute = IsEnabled("compatlevel", true);
                 RepeatedAsList = IsEnabled("repeatedaslist");
+                PreserveUnknownFields = IsEnabled("preserveunknownfields", true);
 
                 var s = GetCustomOption("services");
                 void AddServices(string value)
@@ -647,6 +653,12 @@ namespace ProtoBuf.Reflection
             /// Whether well-known types should be marked with <see cref="CompatibilityLevel"/> instead of <see cref="DataFormat"/>
             /// </summary>
             public bool EmitCompatibilityLevelAttribute { get; }
+
+            /// <summary>
+            /// Whether generated types should preserve unknown fields (<c>IExtensible</c>); enabled by default; note
+            /// that a message that declares extension ranges is always extensible, whatever this setting
+            /// </summary>
+            public bool PreserveUnknownFields { get; }
 
             /// <summary>
             /// Whether services should be emitted

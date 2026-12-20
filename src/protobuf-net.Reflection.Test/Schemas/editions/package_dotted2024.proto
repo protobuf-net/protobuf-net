@@ -1,0 +1,5 @@
+edition = "2024";
+package editions.v1.a2b;
+message Thing {
+  int32 size = 1;
+}

@@ -23,7 +23,7 @@ namespace ProtoBuf
 
         internal static MethodInfo GetInstanceMethod(Type declaringType, string name, Type[] types)
         {
-            if (types is null) types = Type.EmptyTypes;
+            types ??= Type.EmptyTypes;
             return declaringType.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                 null, types, null);
         }
@@ -31,55 +31,45 @@ namespace ProtoBuf
         internal static bool IsSubclassOf(Type type, Type baseClass)
             => type.IsSubclassOf(baseClass);
 
-        public static ProtoTypeCode GetTypeCode(Type type, bool resolveNullableValueType = false)
+        public static ProtoTypeCode GetTypeCode(Type type)
         {
-            static ProtoTypeCode ExtractProtoTypeCode(Type type)
+            TypeCode code = Type.GetTypeCode(type);
+            switch (code)
             {
-                var code = Type.GetTypeCode(type);
-                switch (code)
-                {
-                    case TypeCode.Empty:
-                    case TypeCode.Boolean:
-                    case TypeCode.Char:
-                    case TypeCode.SByte:
-                    case TypeCode.Byte:
-                    case TypeCode.Int16:
-                    case TypeCode.UInt16:
-                    case TypeCode.Int32:
-                    case TypeCode.UInt32:
-                    case TypeCode.Int64:
-                    case TypeCode.UInt64:
-                    case TypeCode.Single:
-                    case TypeCode.Double:
-                    case TypeCode.Decimal:
-                    case TypeCode.DateTime:
-                    case TypeCode.String:
-                        return (ProtoTypeCode)code;
-                }
-                if (type == typeof(TimeSpan)) return ProtoTypeCode.TimeSpan;
-                if (type == typeof(Guid)) return ProtoTypeCode.Guid;
-                if (type == typeof(Uri)) return ProtoTypeCode.Uri;
-                if (type == typeof(byte[])) return ProtoTypeCode.ByteArray;
-                if (type == typeof(ArraySegment<byte>)) return ProtoTypeCode.ByteArraySegment;
-                if (type == typeof(Memory<byte>)) return ProtoTypeCode.ByteMemory;
-                if (type == typeof(ReadOnlyMemory<byte>)) return ProtoTypeCode.ByteReadOnlyMemory;
-                if (type == typeof(Type)) return ProtoTypeCode.Type;
-                if (type == typeof(IntPtr)) return ProtoTypeCode.IntPtr;
-                if (type == typeof(UIntPtr)) return ProtoTypeCode.UIntPtr;
-
-                return ProtoTypeCode.Unknown;
+                case TypeCode.Empty:
+                case TypeCode.Boolean:
+                case TypeCode.Char:
+                case TypeCode.SByte:
+                case TypeCode.Byte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.Decimal:
+                case TypeCode.DateTime:
+                case TypeCode.String:
+                    return (ProtoTypeCode)code;
             }
+            if (type == typeof(TimeSpan)) return ProtoTypeCode.TimeSpan;
+            if (type == typeof(Guid)) return ProtoTypeCode.Guid;
+            if (type == typeof(Uri)) return ProtoTypeCode.Uri;
+            if (type == typeof(byte[])) return ProtoTypeCode.ByteArray;
+            if (type == typeof(ArraySegment<byte>)) return ProtoTypeCode.ByteArraySegment;
+            if (type == typeof(Memory<byte>)) return ProtoTypeCode.ByteMemory;
+            if (type == typeof(ReadOnlyMemory<byte>)) return ProtoTypeCode.ByteReadOnlyMemory;
+            if (type == typeof(Type)) return ProtoTypeCode.Type;
+            if (type == typeof(IntPtr)) return ProtoTypeCode.IntPtr;
+            if (type == typeof(UIntPtr)) return ProtoTypeCode.UIntPtr;
+#if NET6_0_OR_GREATER
+            if (type == typeof(DateOnly)) return ProtoTypeCode.DateOnly;
+            if (type == typeof(TimeOnly)) return ProtoTypeCode.TimeOnly;
+#endif
 
-            var protoTypeCode = ExtractProtoTypeCode(type);
-            if (protoTypeCode == ProtoTypeCode.Unknown && resolveNullableValueType)
-            {
-                var underlyingType = Nullable.GetUnderlyingType(type);
-                if (underlyingType != null)
-                {
-                    return ExtractProtoTypeCode(underlyingType);
-                }
-            }
-            return protoTypeCode;
+            return ProtoTypeCode.Unknown;
         }
 
         internal static MethodInfo GetGetMethod(PropertyInfo property, bool nonPublic, bool allowInternal)
@@ -104,7 +94,7 @@ namespace ProtoBuf
             var method = property.GetSetMethod(nonPublic);
             if (method is null && !nonPublic && allowInternal)
             { // could be "internal" or "protected internal"; look for a non-public, then back-check
-                method = property.GetGetMethod(true);
+                method = property.GetSetMethod(true);
                 if (method is not null && !(method.IsAssembly || method.IsFamilyOrAssembly))
                 {
                     method = null;
@@ -201,5 +191,9 @@ namespace ProtoBuf
         ByteReadOnlyMemory = 107,
         IntPtr = 108,
         UIntPtr = 109,
+#if NET6_0_OR_GREATER
+        DateOnly = 110,
+        TimeOnly = 111,
+#endif
     }
 }

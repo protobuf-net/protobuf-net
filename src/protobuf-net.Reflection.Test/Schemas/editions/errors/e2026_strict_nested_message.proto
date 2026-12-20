@@ -1,0 +1,6 @@
+edition = "2026";
+message Outer {
+  export message Inner {
+    int32 a = 1;
+  }
+}

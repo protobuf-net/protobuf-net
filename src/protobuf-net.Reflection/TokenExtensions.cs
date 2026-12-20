@@ -345,7 +345,7 @@ namespace ProtoBuf.Reflection
             var value = token.Value;
             if (string.IsNullOrEmpty(value)) return;
 
-            if (ms == null) ms = new MemoryStream(value.Length);
+            ms ??= new MemoryStream(value.Length);
             uint escapedCodePoint = 0;
             int escapeLength = 0;
             for (int i = 0; i < value.Length; i++)
@@ -692,11 +692,17 @@ namespace ProtoBuf.Reflection
                 }
             }
         }
+        // protoc writes the positive quiet NaN for both `nan` and `-nan`; .NET's own NaN
+        // constants carry the sign bit, so they are not used (and .NET Framework cannot parse
+        // "-nan" at all, where .NET Core can - the two used to disagree)
+        private static readonly double ProtocNaN = BitConverter.Int64BitsToDouble(0x7FF8000000000000);
+        private static readonly float ProtocNaNSingle = BitConverter.ToSingle(BitConverter.GetBytes(0x7FC00000), 0);
+
         internal static bool TryParseSingle(string token, out float val)
         {
-            if (token == "nan")
+            if (token == "nan" || token == "-nan")
             {
-                val = float.NaN;
+                val = ProtocNaNSingle;
                 return true;
             }
             if (token == "inf")
@@ -713,9 +719,9 @@ namespace ProtoBuf.Reflection
         }
         internal static bool TryParseDouble(string token, out double val)
         {
-            if (token == "nan")
+            if (token == "nan" || token == "-nan")
             {
-                val = double.NaN;
+                val = ProtocNaN;
                 return true;
             }
             if (token == "inf")

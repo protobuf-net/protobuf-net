@@ -4,7 +4,7 @@ using System.Buffers;
 using System.IO;
 using System.Runtime.InteropServices;
 using Xunit;
-using Xunit.Abstractions;
+
 
 namespace ProtoBuf.Issues
 {
@@ -58,7 +58,7 @@ As sub-object :
                 using var measured = writer.Measure(obj);
                 Assert.Equal(ms.Length, measured.Length);
 
-#if !NET462
+#if !NETFRAMEWORK
 
                 int hitsBefore = measured.GetLengthHits(out int missesBefore);
 
@@ -76,7 +76,7 @@ As sub-object :
 
                 Log($"hits: {hitsAfter - hitsBefore}, misses: {missesAfter - missesBefore}");
                 Assert.True(hitsAfter > hitsBefore, "got hits");
-                Assert.Equal(0, missesBefore - missesBefore);
+                Assert.Equal(0, missesAfter - missesBefore);
 #endif
             }
         }

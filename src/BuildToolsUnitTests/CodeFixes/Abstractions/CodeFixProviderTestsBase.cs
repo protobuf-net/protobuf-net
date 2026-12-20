@@ -1,7 +1,6 @@
 ﻿using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Testing.Verifiers;
 using Microsoft.CodeAnalysis.Testing;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -27,7 +26,7 @@ namespace BuildToolsUnitTests.CodeFixes.Abstractions
             params DiagnosticResult[] standardExpectedDiagnostics)
                 where TDiagnosticAnalyzer : DiagnosticAnalyzer, new()
         {
-            var codeFixTest = BuildCSharpCodeFixTest<TDiagnosticAnalyzer>(sourceCode, expectedCode, targetFramework);
+            var codeFixTest = CodeFixProviderTestsBase<TCodeFixProvider>.BuildCSharpCodeFixTest<TDiagnosticAnalyzer>(sourceCode, expectedCode, targetFramework);
 
             if (diagnosticResult is not null)
             {
@@ -41,8 +40,8 @@ namespace BuildToolsUnitTests.CodeFixes.Abstractions
 
             await codeFixTest.RunAsync();
         }
-
-        CSharpCodeFixTest<TDiagnosticAnalyzer, TCodeFixProvider, XUnitVerifier> BuildCSharpCodeFixTest<TDiagnosticAnalyzer>(
+        
+        static CSharpCodeFixTest<TDiagnosticAnalyzer, TCodeFixProvider, DefaultVerifier> BuildCSharpCodeFixTest<TDiagnosticAnalyzer>(
             string sourceCode, string expectedCode, string? targetFramework = null)
             where TDiagnosticAnalyzer : DiagnosticAnalyzer, new()
         {
@@ -50,15 +49,14 @@ namespace BuildToolsUnitTests.CodeFixes.Abstractions
             {
                 targetFramework = CurrentRunningAssemblyTargetFramework.FrameworkDisplayName!;   
             }
-
-            var codeFixTest = new CSharpCodeFixTest<TDiagnosticAnalyzer, TCodeFixProvider, XUnitVerifier>
+            
+            var codeFixTest = new CSharpCodeFixTest<TDiagnosticAnalyzer, TCodeFixProvider, DefaultVerifier>
             {
                 ReferenceAssemblies = new ReferenceAssemblies(targetFramework),
                 TestState = { Sources = { sourceCode }, OutputKind = OutputKind.DynamicallyLinkedLibrary },
-                FixedState = { Sources = { expectedCode }, OutputKind = OutputKind.DynamicallyLinkedLibrary }
+                FixedState = { Sources = { expectedCode }, OutputKind = OutputKind.DynamicallyLinkedLibrary },
+                CodeActionValidationMode = CodeActionValidationMode.SemanticStructure
             };
-
-            codeFixTest.CodeActionValidationMode = CodeActionValidationMode.SemanticStructure;
 
             AddAdditionalReferences(codeFixTest.TestState);
             AddAdditionalReferences(codeFixTest.FixedState);

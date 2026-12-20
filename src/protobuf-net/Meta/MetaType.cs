@@ -5,7 +5,7 @@ using ProtoBuf.Serializers;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using System.ComponentModel;
 using System.Reflection;
 using System.Text;
 
@@ -126,7 +126,7 @@ namespace ProtoBuf.Meta
         public MetaType AddSubType(int fieldNumber, Type derivedType, DataFormat dataFormat)
         {
             if (derivedType is null) throw new ArgumentNullException(nameof(derivedType));
-            if (fieldNumber < 1) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            AssertValidFieldNumber(fieldNumber);
             if (!(Type.IsClass || Type.IsInterface) || Type.IsSealed)
             {
                 throw new InvalidOperationException("Sub-types can only be added to non-sealed classes: " + Type.NormalizeName());
@@ -198,6 +198,11 @@ namespace ProtoBuf.Meta
         public bool HasSubtypes => _subTypes is not null && _subTypes.Count != 0;
 
         /// <summary>
+        /// Returns the number of defined subtypes on the current type
+        /// </summary>
+        public int SubtypesCount => _subTypes?.Count ?? 0;
+
+        /// <summary>
         /// Returns the set of callbacks defined for this type
         /// </summary>
         public CallbackSet Callbacks => callbacks ??= new CallbackSet(this);
@@ -253,7 +258,7 @@ namespace ProtoBuf.Meta
             callbacks.AfterDeserialize = ResolveMethod(afterDeserialize, true);
             return this;
         }
-        
+
         /// <summary>
         /// Returns the public Type name of this Type used in serialization
         /// </summary>
@@ -565,8 +570,7 @@ namespace ProtoBuf.Meta
             if (IsAutoTuple)
             {
                 if (involvedInInheritance) ThrowTupleTypeWithInheritance(Type);
-                ConstructorInfo ctor = ResolveTupleConstructor(Type, out MemberInfo[] mapping);
-                if (ctor is null) throw new InvalidOperationException();
+                ConstructorInfo ctor = ResolveTupleConstructor(Type, out MemberInfo[] mapping) ?? throw new InvalidOperationException();
                 return (IProtoTypeSerializer)Activator.CreateInstance(typeof(TupleSerializer<>).MakeGenericType(Type),
                     args: new object[] { model, ctor, mapping, GetFeatures(), CompatibilityLevel });
             }
@@ -906,7 +910,7 @@ namespace ProtoBuf.Meta
             ThrowHelper.ThrowInvalidOperationException($"The expected ('{expected}') and actual ('{actual}') compatibility level of '{Type.NormalizeName()}' did not match; the same type cannot be used with different compatibility levels in the same model; this is most commonly an issue with tuple-like types in different contexts");
         }
 
-        private static void ApplyDefaultBehaviour_AddMembers(AttributeFamily family, bool isEnum, List<AttributeMap>partialMembers, int dataMemberOffset, bool inferTagByName, ImplicitFields implicitMode, List<ProtoMemberAttribute> members, MemberInfo member, ref bool forced, bool isPublic, bool isField, ref Type effectiveType, List<EnumMember> enumMembers, MemberInfo backingMember = null)
+        private static void ApplyDefaultBehaviour_AddMembers(AttributeFamily family, bool isEnum, List<AttributeMap> partialMembers, int dataMemberOffset, bool inferTagByName, ImplicitFields implicitMode, List<ProtoMemberAttribute> members, MemberInfo member, ref bool forced, bool isPublic, bool isField, ref Type effectiveType, List<EnumMember> enumMembers, MemberInfo backingMember = null)
         {
             switch (implicitMode)
             {
@@ -938,7 +942,7 @@ namespace ProtoBuf.Meta
         {
             AttributeFamily family = AttributeFamily.None;
 
-            if (attributes is null) attributes = AttributeMap.Create(type, false);
+            attributes ??= AttributeMap.Create(type, false);
 
             for (int i = 0; i < attributes.Length; i++)
             {
@@ -1152,7 +1156,11 @@ namespace ProtoBuf.Meta
                             GetFieldName(ref name, ppma, "Name");
                             GetFieldBoolean(ref isRequired, ppma, "IsRequired");
                             GetFieldBoolean(ref isPacked, ppma, "IsPacked");
-                            GetFieldBoolean(ref overwriteList, attrib, "OverwriteList");
+                            // `ppma`, not `attrib`: this branch only runs when the member pinned no
+                            // tag of its own, so `attrib` (its [ProtoMember]) is necessarily null and
+                            // reading OverwriteList from it silently did nothing. Every neighbouring
+                            // line reads ppma; this one did not.
+                            GetFieldBoolean(ref overwriteList, ppma, "OverwriteList");
                             GetDataFormat(ref dataFormat, ppma, "DataFormat");
                             GetFieldBoolean(ref asReferenceHasValue, attrib, "AsReferenceHasValue", false);
 
@@ -1225,7 +1233,7 @@ namespace ProtoBuf.Meta
             // check for list types
             var memberCompatibility = TypeCompatibilityHelper.GetMemberCompatibilityLevel(member, CompatibilityLevel);
             var repeated = model.TryGetRepeatedProvider(effectiveType, memberCompatibility);
-            
+
             AttributeMap[] attribs = AttributeMap.Create(member, true);
             AttributeMap attrib;
 
@@ -1317,13 +1325,13 @@ namespace ProtoBuf.Meta
                     }
                 }
 
-                if ((attrib = GetAttribute(attribs, typeof(NullWrappedValueAttribute).FullName)) is object)
+                if ((attrib = GetAttribute(attribs, typeof(NullWrappedValueAttribute).FullName)) is not null)
                 {
                     vm.NullWrappedValue = true;
                     if (attrib.TryGet(nameof(NullWrappedValueAttribute.AsGroup), out object tmp) && tmp is bool b)
                         vm.NullWrappedValueGroup = b;
                 }
-                if ((attrib = GetAttribute(attribs, typeof(NullWrappedCollectionAttribute).FullName)) is object)
+                if ((attrib = GetAttribute(attribs, typeof(NullWrappedCollectionAttribute).FullName)) is not null)
                 {
                     vm.NullWrappedCollection = true;
                     if (attrib.TryGet(nameof(NullWrappedCollectionAttribute.AsGroup), out object tmp) && tmp is bool b)
@@ -1496,7 +1504,7 @@ namespace ProtoBuf.Meta
             {
                 model.ReleaseLock(opaqueToken);
             }
-            
+
         }
 
         internal bool HasSurrogate
@@ -1721,7 +1729,10 @@ namespace ProtoBuf.Meta
         public EnumMember[] GetEnumValues()
         {
             if (!HasEnums) return Array.Empty<EnumMember>();
-            return Enums.ToArray();
+
+            var arr = Enums.ToArray();
+            Array.Sort(arr);
+            return arr;
         }
 
         /// <summary>
@@ -1757,7 +1768,7 @@ namespace ProtoBuf.Meta
         internal static bool IsValidEnum(IList<EnumMember> values)
         {
             if (values is null || values.Count == 0) return false;
-            foreach(var val in values)
+            foreach (var val in values)
             {
                 if (!val.TryGetInt32().HasValue) return false;
             }
@@ -1804,14 +1815,14 @@ namespace ProtoBuf.Meta
             var original = Serializer; // might lazily create
             if (original is ICompiledSerializer || original.ExpectedType.IsEnum || model.TryGetRepeatedProvider(Type) is not null)
                 return; // nothing to do
-            
+
             var wrapped = CompiledSerializer.Wrap(original, model);
             if (!ReferenceEquals(original, wrapped))
             {
-                _serializer = (IProtoTypeSerializer) wrapped;
+                _serializer = (IProtoTypeSerializer)wrapped;
                 Model.ResetServiceCache(Type);
             }
-            
+
         }
 
         internal bool IsDefined(int fieldNumber)
@@ -1971,6 +1982,8 @@ namespace ProtoBuf.Meta
             if (surrogateType is not null) return; // nothing to write
 
             bool multipleNamespaceSupport = (flags & SchemaGenerationFlags.MultipleNamespaceSupport) != 0;
+            bool isEnumNamePrefixSupported = (flags & SchemaGenerationFlags.IncludeEnumNamePrefix) != 0;
+
             var repeated = model.TryGetRepeatedProvider(Type);
 
             if (repeated is not null)
@@ -1999,6 +2012,12 @@ namespace ProtoBuf.Meta
             { // key-value-pair etc
                 if (ResolveTupleConstructor(Type, out MemberInfo[] mapping) is not null)
                 {
+                    var descriptionAttribute = Type.GetCustomAttribute<DescriptionAttribute>();
+                    if (descriptionAttribute != null && !string.IsNullOrEmpty(descriptionAttribute.Description))
+                    {
+                        NewLine(builder, indent).Append("// ").Append(descriptionAttribute.Description);
+                    }
+
                     NewLine(builder, indent).Append("message ").Append(GetSchemaTypeName(callstack)).Append(" {");
                     AddNamespace(imports);
 
@@ -2017,6 +2036,13 @@ namespace ProtoBuf.Meta
                         {
                             throw new NotSupportedException("Unknown member type: " + mapping[i].GetType().Name);
                         }
+
+                        var memberDescriptionAttribute = effectiveType.GetCustomAttribute<DescriptionAttribute>();
+                        if (memberDescriptionAttribute != null && !string.IsNullOrEmpty(memberDescriptionAttribute.Description))
+                        {
+                            NewLine(builder, indent + 1).Append("// ").Append(memberDescriptionAttribute.Description);
+                        }
+
                         NewLine(builder, indent + 1).Append(syntax == ProtoSyntax.Proto2 ? "optional " : "")
                             .Append(model.GetSchemaTypeName(callstack, effectiveType, DataFormat.Default, CompatibilityLevel, false, false, imports))
                             .Append(' ').Append(mapping[i].Name).Append(" = ").Append(i + 1).Append(';');
@@ -2027,17 +2053,24 @@ namespace ProtoBuf.Meta
             else if (Type.IsEnum)
             {
                 var enums = GetEnumValues();
-
+                string enumNamePrefix = isEnumNamePrefixSupported ? $"{GetSchemaTypeName(callstack)}_" : "";
 
                 bool allValid = IsValidEnum(enums);
                 if (!allValid) NewLine(builder, indent).Append("/* for context only");
+
+                var descriptionAttribute = Type.GetCustomAttribute<DescriptionAttribute>();
+                if (descriptionAttribute != null && !string.IsNullOrEmpty(descriptionAttribute.Description))
+                {
+                    NewLine(builder, indent).Append("// ").Append(descriptionAttribute.Description);
+                }
+
                 NewLine(builder, indent).Append("enum ").Append(GetSchemaTypeName(callstack)).Append(" {");
                 AddNamespace(imports);
 
                 if (Type.IsDefined(typeof(FlagsAttribute), true))
                 {
                     NewLine(builder, indent + 1).Append("// this is a composite/flags enumeration");
-                }                
+                }
 
                 bool needsAlias = false; // check whether we need to allow duplicate names
                 var uniqueFields = new HashSet<int>();
@@ -2056,6 +2089,24 @@ namespace ProtoBuf.Meta
                     NewLine(builder, indent + 1).Append("option allow_alias = true;");
                 }
 
+                if (syntax >= ProtoSyntax.Edition2023)
+                {
+                    bool hasZero = false;
+                    foreach (var member in enums)
+                    {
+                        if (member.TryGetInt32() == 0)
+                        {
+                            hasZero = true;
+                            break;
+                        }
+                    }
+                    if (!hasZero)
+                    {   // an open enum must start at zero; without one, closed is the
+                        // only valid declaration (which also matches proto2 semantics)
+                        NewLine(builder, indent + 1).Append("option features.enum_type = CLOSED;");
+                    }
+                }
+
                 bool haveWrittenZero = false;
                 // write zero values **first**
                 foreach (var member in enums)
@@ -2063,14 +2114,15 @@ namespace ProtoBuf.Meta
                     var parsed = member.TryGetInt32();
                     if (parsed.HasValue && parsed.Value == 0)
                     {
-                        NewLine(builder, indent + 1).Append(member.Name).Append(" = 0;");
+                        NewLine(builder, indent + 1).Append(enumNamePrefix).Append(member.Name).Append(" = 0;");
                         haveWrittenZero = true;
                     }
                 }
 
                 if (syntax == ProtoSyntax.Proto3 && !haveWrittenZero)
                 {
-                    NewLine(builder, indent + 1).Append("ZERO = 0; // proto3 requires a zero value as the first item (it can be named anything)");
+                    NewLine(builder, indent + 1).Append(enumNamePrefix).Append("ZERO").Append(" = 0;")
+                        .Append(" // proto3 requires a zero value as the first item (it can be named anything)");
                 }
 
                 // note array is already sorted, so zero would already be first
@@ -2080,11 +2132,12 @@ namespace ProtoBuf.Meta
                     if (parsed.HasValue)
                     {
                         if (parsed.Value == 0) continue;
-                        NewLine(builder, indent + 1).Append(member.Name).Append(" = ").Append(parsed.Value).Append(';');
+                        NewLine(builder, indent + 1).Append(enumNamePrefix).Append(member.Name).Append(" = ").Append(parsed.Value).Append(';');
                     }
                     else
                     {
-                        NewLine(builder, indent + 1).Append("// ").Append(member.Name).Append(" = ").Append(member.Value).Append(';').Append(" // note: enums should be valid 32-bit integers");
+                        NewLine(builder, indent + 1).Append("// ").Append(enumNamePrefix).Append(member.Name)
+                            .Append(" = ").Append(member.Value).Append(';').Append(" // note: enums should be valid 32-bit integers");
                     }
                 }
                 if (HasReservations) AppendReservations();
@@ -2096,6 +2149,12 @@ namespace ProtoBuf.Meta
                 var extraLayeredMembers = new ExtraLayerValueMembers();
                 ValueMember[] fieldsArr = GetFields();
                 int beforeMessagePosition = builder.Length;
+
+                var descriptionAttribute = Type.GetCustomAttribute<DescriptionAttribute>();
+                if (descriptionAttribute != null && !string.IsNullOrEmpty(descriptionAttribute.Description))
+                {
+                    NewLine(builder, indent).Append("// ").Append(descriptionAttribute.Description);
+                }
 
                 NewLine(builder, indent).Append("message ").Append(GetSchemaTypeName(callstack)).Append(" {");
                 AddNamespace(imports);
@@ -2110,16 +2169,30 @@ namespace ProtoBuf.Meta
                         {
                             throw new NotSupportedException("Schema generation for null-wrapped maps and maps with null-wrapped values is not currently implemented; poke @mgravell with a big stick if you need this!");
                         }
+
+                        var memberDescriptAttribute = member.Member.GetCustomAttribute<DescriptionAttribute>();
+                        if (memberDescriptAttribute != null&&string.IsNullOrEmpty(memberDescriptAttribute.Description))
+                        {
+                            NewLine(builder, indent + 1).Append("// ").Append(memberDescriptAttribute.Description);
+                        }
+
                         repeated = model.TryGetRepeatedProvider(member.MemberType);
                         repeated.ResolveMapTypes(out var keyType, out var valueType);
 
                         var keyTypeName = model.GetSchemaTypeName(callstack, keyType, member.MapKeyFormat, CompatibilityLevel, false, false, imports);
                         schemaTypeName = model.GetSchemaTypeName(callstack, valueType, member.MapValueFormat, CompatibilityLevel, member.AsReference, member.DynamicType, imports);
+
                         NewLine(builder, indent + 1).Append("map<").Append(keyTypeName).Append(',').Append(schemaTypeName).Append("> ")
                             .Append(member.Name).Append(" = ").Append(member.FieldNumber).Append(';');
                     }
                     else
                     {
+                        var memberDescriptAttribute = member.Member.GetCustomAttribute<DescriptionAttribute>();
+                        if (memberDescriptAttribute != null && !string.IsNullOrEmpty(memberDescriptAttribute.Description))
+                        {
+                            NewLine(builder, indent + 1).Append("// ").Append(memberDescriptAttribute.Description);
+                        }
+
                         if (member.RequiresExtraLayerInSchema())
                         {
                             schemaTypeName = member.GetSchemaTypeName(callstack, true, imports, out altName);
@@ -2142,16 +2215,45 @@ namespace ProtoBuf.Meta
                                 throw new NotSupportedException("Schema generation for null-wrapped collections is not currently implemented; poke @mgravell with a big stick if you need this!");
                             }
 
+                            bool isEditions = syntax >= ProtoSyntax.Edition2023;
+                            bool isGrouped = hasGroupModifier || member.DataFormat == DataFormat.Group;
+                            if (isGrouped && !isEditions)
+                            {
+                                // note that even the proto2 form here is shorthand rather than
+                                // strict syntax: a real proto2 group declares its body inline and
+                                // derives the field name from the group name, which cannot express
+                                // an independently-named member of a separately-declared (and
+                                // possibly shared) type; editions is the first dialect where this
+                                // shape has an exact spelling
+                                NewLine(builder, indent + 1).Append(syntax == ProtoSyntax.Proto3
+                                    ? "// warning: 'group' is not valid in proto3; DELIMITED encoding requires edition 2023 or later (features.message_encoding = DELIMITED)"
+                                    : "// warning: 'group' here is shorthand; strict proto2 requires the group body inline, with the field named after it; edition 2023 or later expresses this exactly (features.message_encoding = DELIMITED)");
+                            }
                             string ordinality = member.ItemType is not null ? "repeated " : (syntax == ProtoSyntax.Proto2 ? (member.IsRequired ? "required " : "optional ") : "");
                             NewLine(builder, indent + 1).Append(ordinality);
 
-                            if (hasGroupModifier) builder.Append("group ");
-                            else if (member.DataFormat == DataFormat.Group) builder.Append("group ");
+                            // editions spells the group encoding as a feature instead of a keyword
+                            if (isGrouped && !isEditions) builder.Append("group ");
 
                             builder.Append(schemaModelTypeName).Append(' ')
                                  .Append(member.Name).Append(" = ").Append(member.FieldNumber);
 
-                            if (syntax == ProtoSyntax.Proto2 && member.DefaultValue is not null && !member.IsRequired)
+                            if (isEditions)
+                            {
+                                if (member.IsRequired)
+                                {
+                                    AddOption(builder, ref hasOption).Append("features.field_presence = LEGACY_REQUIRED");
+                                }
+                                if (isGrouped)
+                                {
+                                    AddOption(builder, ref hasOption).Append("features.message_encoding = DELIMITED");
+                                }
+                            }
+
+                            // editions: an implicit (zero-ish) default is exactly what an
+                            // unstated default means, so only declared defaults are emitted
+                            if ((syntax == ProtoSyntax.Proto2 || (isEditions && !IsImplicitDefault(member.DefaultValue)))
+                                && member.DefaultValue is not null && !member.IsRequired)
                             {
                                 if (member.DefaultValue is string)
                                 {
@@ -2191,6 +2293,10 @@ namespace ProtoBuf.Meta
                                 {
                                     if (member.IsPacked) AddOption(builder, ref hasOption).Append("packed = true"); // disabled by default
                                 }
+                                else if (isEditions)
+                                {   // enabled by default; the [packed] option itself is not legal in editions
+                                    if (!member.IsPacked) AddOption(builder, ref hasOption).Append("features.repeated_field_encoding = EXPANDED");
+                                }
                                 else
                                 {
                                     if (!member.IsPacked) AddOption(builder, ref hasOption).Append("packed = false"); // enabled by default
@@ -2207,7 +2313,7 @@ namespace ProtoBuf.Meta
                                 AddOption(builder, ref hasOption).Append("(.protobuf_net.fieldopt).dynamicType = true");
                             }
                             CloseOption(builder, ref hasOption).Append(';');
-                            if (syntax != ProtoSyntax.Proto2 && member.DefaultValue is not null && !member.IsRequired)
+                            if (syntax == ProtoSyntax.Proto3 && member.DefaultValue is not null && !member.IsRequired)
                             {
                                 if (IsImplicitDefault(member.DefaultValue))
                                 {
@@ -2458,9 +2564,21 @@ namespace ProtoBuf.Meta
             }
         }
 
+        /// <summary>
+        /// The largest field number protobuf allows: field numbers are 29 bits on the wire.
+        /// </summary>
+        internal const int MaxFieldNumber = 536870911;
+
         internal static void AssertValidFieldNumber(int fieldNumber)
         {
-            if (fieldNumber < 1) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            // above the maximum, the number does not survive the 3-bit shift into the field header:
+            // depending on the value, the payload either fails to read back or reads back as a
+            // different (often absent) field, silently
+            if (fieldNumber < 1 || fieldNumber > MaxFieldNumber)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fieldNumber), fieldNumber,
+                    "Field numbers must be in the range 1-" + MaxFieldNumber + ".");
+            }
         }
 
         /// <summary>
