@@ -1,0 +1,12 @@
+syntax = "proto2";
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.MessageOptions {
+  optional int32 only_on_fields = 50001 [targets = TARGET_TYPE_FIELD];
+}
+
+message Thing {
+  option (only_on_fields) = 1;
+  optional int32 a = 1;
+}

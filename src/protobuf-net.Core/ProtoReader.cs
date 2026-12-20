@@ -47,6 +47,13 @@ namespace ProtoBuf
 
         private TypeModel _model;
         private int _fieldNumber, _depth;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private bool IncrDepth() => ++_depth >= (_model is null ? TypeModel.DefaultMaxDepth : _model.MaxDepth);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void DecrDepth() => _depth--;
+
         private long blockEnd64;
         private readonly NetObjectCache netCache = new NetObjectCache();
 
@@ -70,6 +77,21 @@ namespace ProtoBuf
         }
 
         internal const long TO_EOF = -1;
+
+        /// <summary>
+        /// Lengths at or below this are taken at face value; vetting them isn't worth the cycles,
+        /// and a payload that lies about a length this small can't do much harm. Above this, a
+        /// claimed length is checked against <see cref="MaxRemaining"/> before it is allowed to
+        /// size an allocation; where that isn't knowable, the data is read in bounded chunks
+        /// instead of being trusted up-front.
+        /// </summary>
+        internal const int EagerAllocationLimit = 32 * 1024;
+
+        /// <summary>
+        /// The maximum number of bytes that this source could still supply, or a negative value if
+        /// that cannot be determined cheaply (i.e. a stream of unknown length).
+        /// </summary>
+        private protected abstract long MaxRemaining { get; }
 
         /// <summary>
         /// Gets / sets a flag indicating whether strings should be checked for repetition; if
@@ -140,12 +162,13 @@ namespace ProtoBuf
         {
             OnDispose();
             _model = null;
-            if (stringInterner is object)
+            if (stringInterner is not null)
             {
                 stringInterner.Clear();
                 stringInterner = null;
             }
             netCache.Clear();
+            UserState = null;
         }
 
         private protected enum Read32VarintMode
@@ -619,7 +642,7 @@ namespace ProtoBuf
                 source.Seek(count, SeekOrigin.Current);
                 count = 0;
             }
-            else if (buffer is object)
+            else if (buffer is not null)
             {
                 int bytesRead;
                 while (count > buffer.Length && (bytesRead = source.Read(buffer, 0, buffer.Length)) > 0)

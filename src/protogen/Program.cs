@@ -1,4 +1,4 @@
-﻿using Google.Protobuf.Reflection;
+using Google.Protobuf.Reflection;
 using ProtoBuf;
 using ProtoBuf.Reflection;
 using System;
@@ -49,7 +49,7 @@ namespace protogen
 
                     if (lhs.StartsWith("+"))
                     {
-                        if (options == null) options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        options ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                         options[lhs.Substring(1)] = rhs;
                         continue;
                     }
@@ -135,7 +135,7 @@ namespace protogen
                     if (tmp != ver) Console.WriteLine($"protobuf-net.Reflection {tmp}");
                     return 0;
                 }
-                else if (grpcMode is object)
+                else if (grpcMode is not null)
                 {
 #if GRPC_TOOLS
                     return await GrpcTools.ExecuteAsync(grpcMode, grpcUrl, grpcService, codegen, outPath, options);
@@ -231,10 +231,8 @@ namespace protogen
 
                     if (codegen == null)
                     {
-                        using (var fds = File.Create(outPath))
-                        {
-                            Serializer.Serialize(fds, set);
-                        }
+                        using var fds = File.Create(outPath);
+                        Serializer.Serialize(fds, set);
 
                         return 0;
                     }
@@ -340,6 +338,18 @@ Parse PROTO_FILES and generate output based on the options given:
   +oneof={default|enum}       Specify whether 'oneof' should generate enums.
   +listset={yes|no}           Specify whether lists should emit setters
   +services={grpc;wcf}        Semi-colon list of service metadata to support.
+  +nullwrappers={yes|no}      Specify whether wrappers.proto should be generated
+                              as C# nullable types (int?).
+  +compatlevel={yes|no}       Specify whether well-known types should be marked 
+                              with CompatibilityLevel instead of DataFormat.
+  +nullablevaluetype={yes|no} Use nullable primitives when possible.
+  +repeatedaslist={yes|no}    Use List for all repeated fields.
+  +preserveunknownfields={yes|no}
+                              Specify whether generated types should preserve
+                              unknown fields (IExtensible); enabled by default.
+                              When disabled, unknown fields are discarded on
+                              deserialize; messages that declare extension
+                              ranges remain extensible regardless.
   +OPTION=VALUE               Specify a custom OPTION/VALUE pair for the
                               selected code generator.
   --package=PACKAGE           Add a default package (when no package is

@@ -2,6 +2,7 @@
 using ProtoBuf.Meta;
 using ProtoBuf.Serializers;
 using System;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -17,7 +18,7 @@ namespace ProtoBuf
             /// </summary>
             public void WriteString(int fieldNumber, string value, StringMap map = null)
             {
-                if (value is object)
+                if (value is not null)
                 {
                     WriteFieldHeader(fieldNumber, WireType.String);
                     WriteStringWithLengthPrefix(value, map);
@@ -189,6 +190,18 @@ namespace ProtoBuf
             public void WriteBoolean(bool value) => WriteUInt32(value ? (uint)1 : (uint)0);
 
             /// <summary>
+            /// Writes a native integer from the stream; supported wire-types: Variant, Fixed32, Fixed64
+            /// </summary>
+            [MethodImpl(HotPath)]
+            public void WriteIntPtr(IntPtr value) => WriteInt64(value.ToInt64());
+
+            /// <summary>
+            /// Writes a native integer from the stream; supported wire-types: Variant, Fixed32, Fixed64
+            /// </summary>
+            [MethodImpl(HotPath)]
+            public void WriteUIntPtr(UIntPtr value) => WriteUInt64(value.ToUInt64());
+
+            /// <summary>
             /// Writes an unsigned 16-bit integer to the stream; supported wire-types: Variant, Fixed32, Fixed64
             /// </summary>
             public void WriteUInt32(uint value)
@@ -319,18 +332,19 @@ namespace ProtoBuf
             /// Writes a sub-item to the writer
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public void WriteMessage<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteMessage<T>(SerializerFeatures features, T value, ISerializer<T> serializer = null)
                 => _writer.WriteMessage<T>(ref this, value, serializer, PrefixStyle.Base128, features.ApplyRecursionCheck());
 
             /// <summary>
             /// Writes a sub-item to the writer
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public void WriteMessage<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteMessage<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
             {
+                Debug.Assert(!features.HasAny(SerializerFeatures.OptionWrappedValue), "wrapped value handling has not been processed correctly");
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
-                    WriteFieldHeader(fieldNumber, WireType.String);
+                    WriteFieldHeader(fieldNumber, features.IsGroup() ? WireType.StartGroup : WireType.String);
                     _writer.WriteMessage<T>(ref this, value, serializer, PrefixStyle.Base128, features.ApplyRecursionCheck());
                 }
             }
@@ -338,7 +352,7 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a sub-item to the writer
             /// </summary>
-            public void WriteGroup<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteGroup<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
             {
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
@@ -350,22 +364,82 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a value or sub-item to the writer
             /// </summary>
-            public void WriteAny<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(int fieldNumber, T value, ISerializer<T> serializer = null)
+            public void WriteAny<T>(int fieldNumber, T value, ISerializer<T> serializer = null)
             {
-                serializer ??= TypeModel.GetSerializer<T>(Model);
+                serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 WriteAny<T>(fieldNumber, serializer.Features, value, serializer);
+            }
+
+            internal static WireType AssertWrappedAndGetWireType(ref SerializerFeatures features, out bool fieldPresence)
+            {
+                if (features.IsRepeated())
+                {
+                    fieldPresence = false;
+                    return AssertWrappedAndGetWireType(ref features, SerializerFeatures.OptionWrappedCollection, SerializerFeatures.OptionWrappedCollectionGroup);
+                }
+                else
+                {
+                    fieldPresence = features.HasAny(SerializerFeatures.OptionWrappedValueFieldPresence);
+                    return AssertWrappedAndGetWireType(ref features, SerializerFeatures.OptionWrappedValue, SerializerFeatures.OptionWrappedValueGroup);
+                }
+                static WireType AssertWrappedAndGetWireType(ref SerializerFeatures features,
+                    SerializerFeatures demanded, SerializerFeatures group)
+                {
+                    if (!features.HasAny(demanded))
+                    {
+                        ThrowHelper.ThrowInvalidOperationException($"{nameof(WriteWrapped)} called for {features.GetCategory()}, but {demanded} was not specified");
+                    }
+                    features &= ~demanded; // we then *remove* that option, to prevent recursion from WriteAny
+                    return features.HasAny(group) ? WireType.StartGroup : WireType.String;
+                }
+            }
+
+            /// <summary>
+            /// Write a value or sub-item with an additional level of message wrapping, that can be used to express <c>null</c> values of arbitrary types (as field 1)
+            /// </summary>
+            public void WriteWrapped<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            {
+                serializer ??= TypeModel.ResolveSerializer<T>(Model);
+                features.InheritFrom(serializer.Features);
+
+                var wrapperFormat = AssertWrappedAndGetWireType(ref features, out var fieldPresence);
+                bool isNull = TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value);
+                if (!fieldPresence && isNull)
+                {
+                    // nothing to do
+                    return;
+                }
+                WriteFieldHeader(fieldNumber, wrapperFormat);
+
+                if (!isNull && (fieldPresence || TypeHelper<T>.ValueChecker.HasNonTrivialValue(value)))
+                {   // only write the field if it has a meaningful value (note: we already remove the relevant wrap options,
+                    // so: not recursive); if we're using field-presence, we write any non-null value; otherwise,
+                    // (think 'wrappers.proto') we only write non-zero values
+
+                    Debug.Assert(!features.HasAny(SerializerFeatures.OptionWrappedValue), "should not be wrapped");
+                    GetWriter().WriteWrappedItem<T>(ref this, features, value, serializer);
+                }
+                else
+                {
+                    GetWriter().WriteEmptyWrappedItem(ref this);
+                }
             }
 
             /// <summary>
             /// Writes a value or sub-item to the writer
             /// </summary>
-            public void WriteAny<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            public void WriteAny<T>(int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer = null)
             {
+                serializer ??= TypeModel.ResolveSerializer<T>(Model);
+                features.InheritFrom(serializer.Features);
+
+                if (features.HasAny(SerializerFeatures.OptionWrappedValue))
+                {
+                    WriteWrapped<T>(fieldNumber, features, value, serializer);
+                    return;
+                }
                 if (!(TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)))
                 {
-                    serializer ??= TypeModel.GetSerializer<T>(Model);
-                    features.InheritFrom(serializer.Features);
-
                     switch (features.GetCategory())
                     {
                         case SerializerFeatures.CategoryRepeated:
@@ -408,10 +482,12 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a base-type to the input writer
             /// </summary>
-            public void WriteBaseType<T>([DynamicallyAccessedMembers(DynamicAccess.ContractType)] T value, ISubTypeSerializer<T> serializer = null) where T : class
+            // the annotation belongs on the generic parameter, not on 'value': applied to a parameter
+            // whose type is neither Type nor string it does nothing at all, and reports IL2098
+            public void WriteBaseType<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value, ISubTypeSerializer<T> serializer = null) where T : class
                 => (serializer ?? TypeModel.GetSubTypeSerializer<T>(Model)).WriteSubType(ref this, value);
 
-            internal TypeModel Model => _writer?.Model;
+            internal readonly TypeModel Model => _writer?.Model;
 
             /// <summary>
             /// Gets the serializer associated with a specific type
@@ -419,28 +495,28 @@ namespace ProtoBuf
             [MethodImpl(HotPath)]
             public ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>() => TypeModel.GetSerializer<T>(Model);
 
-            internal WireType WireType
+            internal readonly WireType WireType
             {
                 get => _writer.WireType;
                 set => _writer.WireType = value;
             }
 
-            internal int Depth => _writer.Depth;
+            internal readonly int Depth => _writer.Depth;
 
-            internal int FieldNumber
+            internal readonly int FieldNumber
             {
                 get => _writer.fieldNumber;
                 private set => _writer.fieldNumber = value;
             }
 
-            internal long GetPosition() => _writer._position64;
+            internal readonly long GetPosition() => _writer._position64;
 
-            internal ProtoWriter GetWriter() => _writer;
+            internal readonly ProtoWriter GetWriter() => _writer;
 
             /// <summary>
             /// The serialization context associated with this instance
             /// </summary>
-            public ISerializationContext Context => _writer;
+            public readonly ISerializationContext Context => _writer;
 
             /// <summary>
             /// Writes a byte-array to the stream; supported wire-types: String
@@ -475,27 +551,43 @@ namespace ProtoBuf
             /// <summary>
             /// Writes a byte-array to the stream; supported wire-types: String
             /// </summary>
+            [MethodImpl(HotPath)]
             public void WriteBytes(ArraySegment<byte> data)
                 => WriteBytes(new ReadOnlyMemory<byte>(data.Array, data.Offset, data.Count));
 
             /// <summary>
             /// Writes a byte-array to the stream; supported wire-types: String
             /// </summary>
+            [MethodImpl(HotPath)]
             public void WriteBytes(byte[] data)
                 => WriteBytes(new ReadOnlyMemory<byte>(data));
 
             /// <summary>
             /// Writes a binary chunk to the stream; supported wire-types: String
             /// </summary>
+            [MethodImpl(HotPath)]
             public void WriteBytes<TStorage>(TStorage value, IMemoryConverter<TStorage, byte> converter = null)
-                =>WriteBytes((ReadOnlyMemory<byte>)(
+                => WriteBytes((ReadOnlyMemory<byte>)(
                     converter ?? DefaultMemoryConverter<byte>.GetFor<TStorage>(Model)
                     ).GetMemory(value));
 
             /// <summary>
             /// Writes a binary chunk to the stream; supported wire-types: String
             /// </summary>
+            [MethodImpl(HotPath)]
+            public void WriteBytes(Memory<byte> data)
+                => WriteBytes(data.Span);
+
+            /// <summary>
+            /// Writes a binary chunk to the stream; supported wire-types: String
+            /// </summary>
             public void WriteBytes(ReadOnlyMemory<byte> data)
+                => WriteBytes(data.Span);
+
+            /// <summary>
+            /// Writes a binary chunk to the stream; supported wire-types: String
+            /// </summary>
+            public void WriteBytes(ReadOnlySpan<byte> data)
             {
                 var writer = _writer;
                 var length = data.Length;
@@ -606,7 +698,7 @@ namespace ProtoBuf
             /// Abandon any pending unflushed data
             /// </summary>
             [MethodImpl(HotPath)]
-            public void Abandon() => _writer?.Abandon();
+            public readonly void Abandon() => _writer?.Abandon();
 
             void CheckClear() => _writer?.CheckClear(ref this);
 
@@ -680,7 +772,7 @@ namespace ProtoBuf
                 {
                     ThrowHelper.ThrowInvalidOperationException("Cannot serialize sub-objects unless a model is provided");
                 }
-                if (type is null) type = value.GetType();
+                type ??= value.GetType();
                 if (WireType != WireType.None) ThrowInvalidSerializationOperation();
 
                 switch (style)
@@ -757,7 +849,7 @@ namespace ProtoBuf
                         goto case WireType.String;
                     case WireType.String:
 #if DEBUG
-                        if (Model is object && Model.ForwardsOnly)
+                        if (Model is not null && Model.ForwardsOnly)
                         {
                             ThrowHelper.ThrowProtoException("Should not be buffering data: " + instance ?? "(null)");
                         }
@@ -813,7 +905,11 @@ namespace ProtoBuf
                 // header detail, so we'll copy it implicitly
                 if (WireType != WireType.None) ThrowInvalidSerializationOperation();
 
-                IExtension extn = instance.GetExtensionObject(false);
+                AppendExtensionDataImpl(instance.GetExtensionObject(false));
+            }
+
+            private void AppendExtensionDataImpl(IExtension extn)
+            {
                 if (extn is object)
                 {
                     // unusually we *don't* want "using" here; the "finally" does that, with
@@ -823,7 +919,7 @@ namespace ProtoBuf
                     {
                         if (ProtoReader.TryConsumeSegmentRespectingPosition(source, out var data, ProtoReader.TO_EOF))
                         {
-                            _writer.ImplWriteBytes(ref this, new ReadOnlyMemory<byte>(data.Array, data.Offset, data.Count));
+                            _writer.ImplWriteBytes(ref this, new ReadOnlySpan<byte>(data.Array, data.Offset, data.Count));
                             _writer.Advance(data.Count);
                         }
                         else
@@ -835,6 +931,19 @@ namespace ProtoBuf
                 }
             }
 
+            /// <summary>
+            /// Copies any extension data stored for the instance to the underlying stream
+            /// </summary>
+            public void AppendExtensionData(ITypedExtensible instance, Type type)
+            {
+                if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
+                // we expect the writer to be raw here; the extension data will have the
+                // header detail, so we'll copy it implicitly
+                if (WireType != WireType.None) ThrowInvalidSerializationOperation();
+
+                AppendExtensionDataImpl(instance.GetExtensionObject(type, false));
+            }
+
             // general purpose serialization exception message
             [MethodImpl(MethodImplOptions.NoInlining)]
             internal void ThrowInvalidSerializationOperation()
@@ -843,13 +952,16 @@ namespace ProtoBuf
                 ThrowHelper.ThrowProtoException($"Invalid serialization operation with wire-type {WireType} at position {GetPosition()}, depth {Depth}");
             }
 
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal readonly void ThrowTooDeep(int depth) => ThrowHelper.ThrowInvalidOperationException("Maximum model depth exceeded (see " + nameof(TypeModel) + "." + nameof(TypeModel.MaxDepth) + "): " + depth.ToString());
+
             /// <summary>
             /// Used for packed encoding; indicates that the next field should be skipped rather than
             /// a field header written. Note that the field number must match, else an exception is thrown
             /// when the attempt is made to write the (incorrect) field. The wire-type is taken from the
             /// subsequent call to WriteFieldHeader. Only primitive types can be packed.
             /// </summary>
-            public void SetPackedField(int fieldNumber)
+            public readonly void SetPackedField(int fieldNumber)
             {
                 if (fieldNumber <= 0) ThrowHelper.ThrowArgumentOutOfRangeException(nameof(fieldNumber));
                 _writer.packedFieldNumber = fieldNumber;
@@ -859,7 +971,7 @@ namespace ProtoBuf
             /// Used for packed encoding; explicitly reset the packed field marker; this is not required
             /// if using StartSubItem/EndSubItem
             /// </summary>
-            public void ClearPackedField(int fieldNumber)
+            public readonly void ClearPackedField(int fieldNumber)
             {
                 if (fieldNumber != _writer.packedFieldNumber)
                     ThrowWrongPackedField(fieldNumber, _writer);

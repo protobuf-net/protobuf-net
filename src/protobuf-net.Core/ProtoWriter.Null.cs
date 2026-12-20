@@ -78,10 +78,27 @@ namespace ProtoBuf
 
             protected internal override void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
             {
-                if (serializer is null) serializer = TypeModel.GetSerializer<T>(Model);
-                var len = Measure<T>(this, value, serializer);
+                var len = Measure<T>(this, value, serializer ?? TypeModel.ResolveSerializer<T>(Model));
                 AdvanceSubMessage(ref state, len, style);
             }
+
+            internal override void WriteWrappedItem<T>(ref State state, SerializerFeatures features, T value, ISerializer<T> serializer)
+            {
+                var len = MeasureAny<T>(this, TypeModel.ListItemTag, features, value, serializer ?? TypeModel.ResolveSerializer<T>(Model));
+                AdvanceSubMessage(ref state, len, PrefixStyle.Base128); // only supported styles are group+varint
+            }
+            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+            {
+                var len = MeasureRepeated<TCollection, TItem>(this, TypeModel.ListItemTag, features, values, serializer, valueSerializer ?? TypeModel.ResolveSerializer<TItem>(Model));
+                AdvanceSubMessage(ref state, len, PrefixStyle.Base128); // only supported styles are group+varint
+            }
+
+            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            {
+                var len = MeasureMap<TCollection, TKey, TValue>(this, TypeModel.ListItemTag, features, values, serializer, keyFeatures, valueFeatures, keySerializer, valueSerializer);
+                AdvanceSubMessage(ref state, len, PrefixStyle.Base128); // only supported styles are group+varint
+            }
+
             private void AdvanceSubMessage(ref State state, long length, PrefixStyle style)
             {
                 long preamble;
@@ -122,7 +139,7 @@ namespace ProtoBuf
             }
             protected internal override void WriteSubType<T>(ref State state, T value, ISubTypeSerializer<T> serializer)
             {
-                if (serializer is null) serializer = TypeModel.GetSubTypeSerializer<T>(Model);
+                serializer ??= TypeModel.GetSubTypeSerializer<T>(Model);
                 var len = Measure<T>(this, value, serializer);
                 AdvanceSubMessage(ref state, len, PrefixStyle.Base128);
             }
@@ -157,7 +174,7 @@ namespace ProtoBuf
                 CheckOversized(ref state);
             }
 
-            private protected override void ImplWriteBytes(ref State state, ReadOnlyMemory<byte> data) { }
+            private protected override void ImplWriteBytes(ref State state, ReadOnlySpan<byte> data) { }
 
             private protected override void ImplWriteBytes(ref State state, ReadOnlySequence<byte> data) { }
 
@@ -177,6 +194,10 @@ namespace ProtoBuf
         }
 
         [MethodImpl(ProtoReader.HotPath)]
+        internal static int MeasureInt32(int value)
+            => value < 0 ? 10 : MeasureUInt32((uint)value);
+
+        [MethodImpl(ProtoReader.HotPath)]
         internal static int MeasureUInt32(uint value)
         {
 #if PLAT_INTRINSICS
@@ -190,6 +211,10 @@ namespace ProtoBuf
             return count;
 #endif
         }
+
+        [MethodImpl(ProtoReader.HotPath)]
+        internal static int MeasureInt64(long value)
+            => value < 0 ? 10 : MeasureUInt64((ulong)value);
 
         [MethodImpl(ProtoReader.HotPath)]
         internal static int MeasureUInt64(ulong value)

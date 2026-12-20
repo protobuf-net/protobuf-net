@@ -136,7 +136,7 @@ namespace ProtoBuf.Reflection
         /// <summary>
         /// Should case-sensitivity be used when computing conflicts?
         /// </summary>
-        protected internal virtual bool IsCaseSensitive => false;
+        protected internal virtual bool IsCaseSensitive => true;
 
         /// <summary>
         /// Handle keyword escaping in the language of this code generator
@@ -149,6 +149,12 @@ namespace ProtoBuf.Reflection
         /// </summary>
         public override IEnumerable<CodeFile> Generate(FileDescriptorSet set, NameNormalizer normalizer = null, Dictionary<string, string> options = null)
         {
+            foreach (var file in set.Files)
+            {
+                // a set loaded from a compiled descriptor never went through Process(), so the
+                // editions feature resolution may not have run; it is cheap and idempotent
+                file.ResolveFeatures();
+            }
             foreach (var file in set.Files)
             {
                 if (!file.IncludeInOutput) continue;
@@ -386,7 +392,7 @@ namespace ProtoBuf.Reflection
             // get the oneof, ignoring 'synthetic' oneofs from proto3-optional
             // (the CountTotal check would *also* work for this, but: let's be explicit and intentional)
             oneOf = (field.ShouldSerializeOneofIndex() && !field.Proto3Optional) ? oneOfs[field.OneofIndex] : null;
-            if (oneOf is object && !ctx.OneOfEnums && oneOf.CountTotal == 1)
+            if (oneOf is not null && !ctx.OneOfEnums && oneOf.CountTotal == 1)
             {
                 oneOf = null; // not really a one-of, then!
             }
@@ -395,7 +401,9 @@ namespace ProtoBuf.Reflection
                 && oneOf is null // exclude "oneof" - tracked via the discriminator
                 && field.type != FieldDescriptorProto.Type.TypeMessage // handled via obj-ref
                 && field.type != FieldDescriptorProto.Type.TypeGroup // handled via obj-ref
-                && (ctx.Syntax == FileDescriptorProto.SyntaxProto2 || field.Proto3Optional);
+                // explicit presence, from the resolved features; proto2, proto3-optional and
+                // editions-default all land here, proto3-implicit and legacy-required do not
+                && field.ResolvedFeatures.FieldPresence == FeatureSet.FieldPresence.Explicit;
         }
 
         /// <summary>
@@ -427,7 +435,7 @@ namespace ProtoBuf.Reflection
         /// </summary>
         protected virtual void WriteOneOf(GeneratorContext ctx, OneOfStub stub)
         {
-            if (ctx.OneOfEnums)
+            if (ctx.OneOfEnums && !stub.IsProto3OptionalSyntheticOneOf)
             {
                 int index = stub.Index;
                 var obj = stub.OneOf;
@@ -578,10 +586,7 @@ namespace ProtoBuf.Reflection
                 if (options != null) options.TryGetValue("langver", out langver); // explicit option first
                 if (string.IsNullOrWhiteSpace(langver)) langver = generator?.GetLanguageVersion(file); // then from file
 
-                if (nameNormalizer == null)
-                {
-                    nameNormalizer = NameNormalizer.Default;
-                }
+                nameNormalizer ??= NameNormalizer.Default;
                 nameNormalizer.IsCaseSensitive = generator.IsCaseSensitive;
 
                 File = file;
@@ -596,6 +601,11 @@ namespace ProtoBuf.Reflection
                 OneOfEnums = (File.Options?.GetOptions()?.EmitOneOfEnum ?? false) || (_options != null && _options.TryGetValue("oneof", out var oneof) && string.Equals(oneof, "enum", StringComparison.OrdinalIgnoreCase));
 
                 EmitListSetters = IsEnabled("listset");
+
+                EmitNullWrappers = IsEnabled("nullwrappers", true);
+                EmitCompatibilityLevelAttribute = IsEnabled("compatlevel", true);
+                RepeatedAsList = IsEnabled("repeatedaslist");
+                PreserveUnknownFields = IsEnabled("preserveunknownfields", true);
 
                 var s = GetCustomOption("services");
                 void AddServices(string value)
@@ -625,9 +635,30 @@ namespace ProtoBuf.Reflection
             private ServiceKinds _serviceKinds;
 
             /// <summary>
+            /// Whether repeated fields should be lists
+            /// </summary>
+            public bool RepeatedAsList { get; }
+
+            /// <summary>
             /// Whether lists should be written with getters
             /// </summary>
             public bool EmitListSetters { get; }
+            
+            /// <summary>
+            /// Whether wrappers.proto should be generated as C# nullable types (int?)
+            /// </summary>
+            public bool EmitNullWrappers { get; }
+            
+            /// <summary>
+            /// Whether well-known types should be marked with <see cref="CompatibilityLevel"/> instead of <see cref="DataFormat"/>
+            /// </summary>
+            public bool EmitCompatibilityLevelAttribute { get; }
+
+            /// <summary>
+            /// Whether generated types should preserve unknown fields (<c>IExtensible</c>); enabled by default; note
+            /// that a message that declares extension ranges is always extensible, whatever this setting
+            /// </summary>
+            public bool PreserveUnknownFields { get; }
 
             /// <summary>
             /// Whether services should be emitted
@@ -644,12 +675,12 @@ namespace ProtoBuf.Reflection
             /// <summary>
             /// Whether a custom option is enabled
             /// </summary>
-            internal bool IsEnabled(string key)
-                => IsEnabledValue(GetCustomOption(key));
+            internal bool IsEnabled(string key, bool defaultIfMissing = false)
+                => IsEnabledValue(GetCustomOption(key), defaultIfMissing);
 
-            internal bool IsEnabledValue(string option)
+            internal bool IsEnabledValue(string option, bool defaultIfMissing = false)
             {
-                if (string.IsNullOrWhiteSpace(option)) return false;
+                if (string.IsNullOrWhiteSpace(option)) return defaultIfMissing;
                 option = option.Trim();
                 if (option == "1") return true;
                 if (string.Equals("yes", option, StringComparison.OrdinalIgnoreCase)) return true;

@@ -7,7 +7,11 @@ namespace ProtoBuf
 {
     internal sealed class NetObjectCache
     {
-        private readonly Dictionary<ObjectKey, long> _knownLengths = new Dictionary<ObjectKey, long>();
+        private
+#if NET
+            readonly
+#endif
+            Dictionary<ObjectKey, long> _knownLengths = new();
 
         [StructLayout(LayoutKind.Auto)]
         private readonly struct ObjectKey : IEquatable<ObjectKey>
@@ -232,7 +236,12 @@ namespace ProtoBuf
             if (stringKeys is object) stringKeys.Clear();
             if (objectKeys is object) objectKeys.Clear();
 #endif
+#if NET
             _knownLengths.Clear();
+            _knownLengths.TrimExcess();
+#else
+            _knownLengths = new(); // reinitialize the Dictionary<> to free up all allocated memory
+#endif
             _hit = _miss = 0;
         }
 
@@ -241,7 +250,7 @@ namespace ProtoBuf
 
         internal void InitializeFrom(NetObjectCache obj)
         {
-            if (obj is object)
+            if (obj is not null)
             {
                 _knownLengths.Clear();
                 foreach (var pair in obj._knownLengths)
@@ -251,7 +260,7 @@ namespace ProtoBuf
 
         internal void CopyBack(NetObjectCache obj)
         {
-            if (obj is object)
+            if (obj is not null)
             {
                 obj._hit += _hit;
                 obj._miss += _miss;

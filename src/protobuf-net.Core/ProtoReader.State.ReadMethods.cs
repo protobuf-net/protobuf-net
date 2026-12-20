@@ -1,13 +1,13 @@
-﻿using ProtoBuf.Internal;
+using ProtoBuf.Internal;
 using ProtoBuf.Meta;
 using ProtoBuf.Serializers;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 
 namespace ProtoBuf
 {
@@ -46,7 +46,7 @@ namespace ProtoBuf
             /// in the underlying stream, if multiple readers are used on the same stream)
             /// </summary>
             [MethodImpl(HotPath)]
-            public long GetPosition() => _reader._longPosition;
+            public readonly long GetPosition() => _reader._longPosition;
 
             /// <summary>
             /// Reads an unsigned 8-bit integer from the stream; supported wire-types: Variant, Fixed32, Fixed64
@@ -65,6 +65,18 @@ namespace ProtoBuf
             {
                 checked { return (sbyte)ReadInt32(); }
             }
+
+            /// <summary>
+            /// Reads a native integer from the stream; if the value exceeds the native width, an error will occur; supported wire-types: Variant, Fixed32, Fixed64
+            /// </summary>
+            [MethodImpl(HotPath)]
+            public IntPtr ReadIntPtr() => new(ReadInt64());
+
+            /// <summary>
+            /// Reads a native integer from the stream; if the value exceeds the native width, an error will occur; supported wire-types: Variant, Fixed32, Fixed64
+            /// </summary>
+            [MethodImpl(HotPath)]
+            public UIntPtr ReadUIntPtr() => new(ReadUInt64());
 
             /// <summary>
             /// Reads an unsigned 32-bit integer from the stream; supported wire-types: Variant, Fixed32, Fixed64, SignedVariant
@@ -184,7 +196,7 @@ namespace ProtoBuf
                 features.InheritFrom(serializerFeatures);
                 category = serializerFeatures.GetCategory();
                 packed = false;
-                if (TypeHelper<T>.CanBePacked && WireType == WireType.String)
+                if (TypeHelper<T>.CanBePacked && WireType == WireType.String && !features.HasAny(SerializerFeatures.OptionWrappedValue))
                 {
                     // the wire type should never by "string" for a type that *can* be
                     // packed, so this *is* packed
@@ -196,32 +208,147 @@ namespace ProtoBuf
             }
 
             [MethodImpl(ProtoReader.HotPath)]
-            private void ReadRepeatedCore<TSerializer, TList, T>(ref TList values, SerializerFeatures category, WireType wireType, in TSerializer serializer,
-                T initialValue)
+            private void ReadRepeatedCore<TSerializer, TList, T>(ref TList values, SerializerFeatures category, WireType wireType, in TSerializer serializer, SerializerFeatures features)
                 where TSerializer : ISerializer<T>
                 where TList : ICollection<T>
             {
                 int field = FieldNumber;
+                bool isWrapped = features.HasAny(SerializerFeatures.OptionWrappedValue);
+                var initialValue = features.DefaultFor<T>();
                 do
                 {
                     T element;
-                    switch (category)
+                    if (isWrapped)
                     {
-                        case SerializerFeatures.CategoryScalar:
-                            Hint(wireType);
-                            element = serializer.Read(ref this, initialValue);
-                            break;
-                        case SerializerFeatures.CategoryMessage:
-                        case SerializerFeatures.CategoryMessageWrappedAtRoot:
-                            element = ReadMessage<TSerializer, T>(default, initialValue, serializer);
-                            break;
-                        default:
-                            category.ThrowInvalidCategory();
-                            element = default;
-                            break;
+                        element = ReadWrapped<T>(features, initialValue, serializer);
+                    }
+                    else
+                    {
+                        switch (category)
+                        {
+                            case SerializerFeatures.CategoryScalar:
+                                Hint(wireType);
+                                element = serializer.Read(ref this, initialValue);
+                                break;
+                            case SerializerFeatures.CategoryMessage:
+                            case SerializerFeatures.CategoryMessageWrappedAtRoot:
+                                element = ReadMessage<TSerializer, T>(default, initialValue, serializer);
+                                break;
+                            default:
+                                category.ThrowInvalidCategory();
+                                element = default;
+                                break;
+                        }
                     }
                     values.Add(element);
                 } while (TryReadFieldHeader(field));
+            }
+
+            /// <summary>
+            /// The maximum number of bytes that could still be read at this point: the lesser of what
+            /// the source can supply and what the enclosing length-based sub-message allows. Negative
+            /// if neither is knowable (an unbounded stream, outside of any sub-message).
+            /// </summary>
+            private readonly long GetMaxRemaining()
+            {
+                var reader = _reader;
+                var fromSource = reader.MaxRemaining;
+
+                var blockEnd = reader.blockEnd64;
+                if (blockEnd == long.MaxValue) return fromSource; // not inside a length-based block
+
+                // a header or prefix can be read from beyond the end of the sub-message that encloses
+                // it; that leaves nothing remaining, which is not the same as "unknowable"
+                var fromBlock = Math.Max(blockEnd - reader._longPosition, 0);
+                return fromSource < 0 ? fromBlock : Math.Min(fromSource, fromBlock);
+            }
+
+            /// <summary>
+            /// Rejects a length taken from the payload when the source provably cannot satisfy it; this
+            /// is what stops a tiny message from claiming a huge length. Lengths at or below
+            /// <see cref="ProtoReader.EagerAllocationLimit"/> are not policed, and neither is anything
+            /// on a source whose remaining length is unknowable.
+            /// </summary>
+            [MethodImpl(HotPath)]
+            internal void AssertPlausibleLength(long length)
+            {
+                if (length > ProtoReader.EagerAllocationLimit) AssertPlausibleLengthSlow(length);
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private void AssertPlausibleLengthSlow(long length)
+            {
+                var remaining = GetMaxRemaining();
+                if (remaining >= 0 && length > remaining) ThrowImplausibleLength(length, remaining);
+            }
+
+            /// <summary>
+            /// Indicates whether it is safe to allocate <paramref name="length"/> bytes for data that
+            /// hasn't been read yet. Throws if the source is known to be too short; returns
+            /// <c>false</c> if the length is large and the source can't confirm it, in which case the
+            /// caller must read the data in bounded chunks rather than trusting the prefix.
+            /// </summary>
+            [MethodImpl(HotPath)]
+            internal bool CanAllocate(long length)
+                => length <= ProtoReader.EagerAllocationLimit || CanAllocateSlow(length);
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            private bool CanAllocateSlow(long length)
+            {
+                var remaining = GetMaxRemaining();
+                if (remaining < 0) return false; // unknowable; the caller needs to chunk it
+                if (length > remaining) ThrowImplausibleLength(length, remaining);
+                return true;
+            }
+
+            /// <summary>
+            /// Reads <paramref name="length"/> bytes into a pooled buffer that grows only as data
+            /// actually arrives, so that a payload overstating its length fails with EOF having cost
+            /// an allocation proportional to what it supplied rather than what it claimed. The caller
+            /// must return the buffer to <see cref="ArrayPool{T}.Shared"/>.
+            /// </summary>
+            private byte[] ReadBytesOversized(int length)
+            {
+                var pool = ArrayPool<byte>.Shared;
+                var buffer = pool.Rent(Math.Min(length, ProtoReader.EagerAllocationLimit));
+                try
+                {
+                    int have = 0;
+                    while (have < length)
+                    {
+                        if (have == buffer.Length)
+                        {   // double up, but never past what was claimed
+                            var larger = pool.Rent((int)Math.Min((long)buffer.Length * 2, length));
+                            Buffer.BlockCopy(buffer, 0, larger, 0, have);
+                            pool.Return(buffer);
+                            buffer = larger;
+                        }
+                        // cap each read so that the reader's own buffer stays bounded too
+                        var take = Math.Min(Math.Min(buffer.Length, length) - have, ProtoReader.EagerAllocationLimit);
+                        _reader.ImplReadBytes(ref this, new Span<byte>(buffer, have, take)); // EOF if short
+                        have += take;
+                    }
+                    return buffer;
+                }
+                catch
+                {
+                    pool.Return(buffer);
+                    throw;
+                }
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal string ReadStringOversized(int bytes)
+            {
+                var buffer = ReadBytesOversized(bytes);
+                try
+                {
+                    return ProtoReader.UTF8.GetString(buffer, 0, bytes);
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(buffer);
+                }
             }
 
             [MethodImpl(ProtoReader.HotPath)]
@@ -229,8 +356,10 @@ namespace ProtoBuf
                 where TSerializer : ISerializer<T>
                 where TList : ICollection<T>
             {
-                var bytes = checked((int)ReadUInt32Varint(Read32VarintMode.Unsigned));
+                var bytes = (int)ReadUInt32Varint(Read32VarintMode.Unsigned);
                 if (bytes == 0) return;
+                if (bytes < 0) ThrowInvalidLength(bytes);
+                AssertPlausibleLength(bytes);
                 switch (wireType)
                 {
                     case WireType.Fixed32:
@@ -269,22 +398,119 @@ namespace ProtoBuf
                 }
             }
 
+            /// <summary>
+            /// Begins a packed run of scalar values, returning the absolute position at which it ends.
+            /// </summary>
+            /// <remarks>
+            /// The serializer-driven equivalent is <c>ReadPackedScalar</c>; this pair exists for the
+            /// reflective aux path, which holds a <see cref="Type"/> rather than an <c>ISerializer{T}</c>
+            /// and so has to drive the element loop itself.
+            /// </remarks>
+            internal long StartPackedScalar(WireType elementWireType, Type type)
+            {
+                var bytes = (int)ReadUInt32Varint(Read32VarintMode.Unsigned);
+                if (bytes < 0) ThrowInvalidLength(bytes);
+                AssertPlausibleLength(bytes);
+                switch (elementWireType)
+                {
+                    case WireType.Fixed32:
+                        if ((bytes % 4) != 0) ThrowHelper.ThrowInvalidOperationException("packed length should be multiple of 4");
+                        break;
+                    case WireType.Fixed64:
+                        if ((bytes % 8) != 0) ThrowHelper.ThrowInvalidOperationException("packed length should be multiple of 8");
+                        break;
+                    case WireType.Varint:
+                    case WireType.SignedVarint:
+                        break;
+                    default:
+                        ThrowHelper.ThrowInvalidPackedOperationException(elementWireType, type);
+                        break;
+                }
+                return GetPosition() + bytes;
+            }
+
+            /// <summary>
+            /// Advances to the next element of a packed run started by <see cref="StartPackedScalar"/>,
+            /// re-arming the wire type; returns <c>false</c> once the run is exhausted.
+            /// </summary>
+            internal bool ContinuePackedScalar(long end, WireType elementWireType)
+            {
+                var position = GetPosition();
+                if (position >= end)
+                {
+                    if (position != end) ThrowHelper.ThrowInvalidOperationException("over-read packed data");
+                    return false;
+                }
+                _reader.WireType = elementWireType;
+                return true;
+            }
+
+            /// <summary>
+            /// Reads a packed run of scalar values into <paramref name="values"/>, reporting whether
+            /// the current field was in fact a packed run of a packable scalar.
+            /// </summary>
+            /// <remarks>
+            /// The repeated serializers reach packed data through <see cref="FillBuffer"/>, which owns
+            /// the whole field sequence; the extension APIs cannot, since they see one field at a time
+            /// and have no list to read into. This is the narrow entry point for that case.
+            /// </remarks>
+            internal bool TryReadPackedScalar<T>(ISerializer<T> serializer, ICollection<T> values)
+            {
+                // the wire type is never "string" for a type that *can* be packed, so a length-delimited
+                // payload here is packed data - the same inference PrepareToReadRepeated makes
+                if (!TypeHelper<T>.CanBePacked || WireType != WireType.String) return false;
+
+                SerializerFeatures features = default;
+                features.InheritFrom(serializer.Features);
+                if (features.GetCategory() != SerializerFeatures.CategoryScalar) return false;
+
+                ReadPackedScalar<ISerializer<T>, ICollection<T>, T>(ref values, features.GetWireType(), serializer);
+                return true;
+            }
+
+            /// <summary>
+            /// Reads one occurrence of a repeated field (one run of consecutive elements, or one packed
+            /// block), appending to an existing buffer; on failure the buffer keeps what it had, and
+            /// remains the caller's to dispose
+            /// </summary>
+            // NoInlining keeps the element loop in a method of its own, where the JIT can afford to
+            // inline the per-element calls (ReadBuffer.Add, TryReadFieldHeader, the serializer's Read);
+            // inlined into CollectRepeated it exhausts the inlining budget first and leaves them as
+            // calls, which cost 15-20% on a run of 100 varints. FillBuffer gets the same shape for free,
+            // since its try/finally already prevents inlining.
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal void AppendToBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, ref ReadBuffer<T> buffer)
+                where TSerializer : ISerializer<T>
+            {
+                PrepareToReadRepeated<T>(ref features, serializer.Features, out var category, out var packed);
+                var wireType = features.GetWireType();
+                if (packed) ReadPackedScalar<TSerializer, ReadBuffer<T>, T>(ref buffer, wireType, serializer);
+                else ReadRepeatedCore<TSerializer, ReadBuffer<T>, T>(ref buffer, category, wireType, serializer, features);
+            }
+
             internal ReadBuffer<T> FillBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, T initialValue)
                 where TSerializer : ISerializer<T>
             {
                 PrepareToReadRepeated<T>(ref features, serializer.Features, out var category, out var packed);
                 var buffer = ReadBuffer<T>.Create();
+                // finally rather than catch/rethrow: this is re-entered once per level of a
+                // recursive model, and a rethrow from each level is dispatched on top of the stack
+                // still held by the level below, so a failure deep down could exhaust the stack
+                bool success = false;
                 try
                 {
                     var wireType = features.GetWireType();
                     if (packed) ReadPackedScalar<TSerializer, ReadBuffer<T>, T>(ref buffer, wireType, serializer);
-                    else ReadRepeatedCore<TSerializer, ReadBuffer<T>, T>(ref buffer, category, wireType, serializer, initialValue);
+                    else ReadRepeatedCore<TSerializer, ReadBuffer<T>, T>(ref buffer, category, wireType, serializer, features);
+                    success = true;
                     return buffer;
                 }
-                catch
+                finally
                 {
-                    try { buffer.Dispose(); } catch { }
-                    throw;
+                    if (!success)
+                    {
+                        try { buffer.Dispose(); } catch { }
+                    }
                 }
             }
 
@@ -314,9 +540,9 @@ namespace ProtoBuf
             /// <summary>
             /// Reads a byte-sequence from the stream, appending them to an existing byte-sequence (which can be null); supported wire-types: String
             /// </summary>
-            [MethodImpl(MethodImplOptions.NoInlining)]
+            [MethodImpl(ProtoReader.HotPath)]
             public byte[] AppendBytes(byte[] value)
-                => AppendBytes(value, DefaultMemoryConverter<byte>.Instance);
+                => AppendBytesImpl(value, DefaultMemoryConverter<byte>.Instance);
 
             /// <summary>
             /// Reads a byte-sequence from the stream, appending them to an existing byte-sequence; supported wire-types: String
@@ -346,6 +572,7 @@ namespace ProtoBuf
             public TStorage AppendBytes<TStorage>(TStorage value, IMemoryConverter<TStorage, byte> converter = null)
                 => AppendBytesImpl(value, converter ?? DefaultMemoryConverter<byte>.GetFor<TStorage>(Model));
 
+
             private TStorage AppendBytesImpl<TStorage>(TStorage value, IMemoryConverter<TStorage, byte> converter)
             {
                 switch (_reader.WireType)
@@ -354,20 +581,33 @@ namespace ProtoBuf
                         int len = (int)ReadUInt32Varint(Read32VarintMode.Signed);
                         _reader.WireType = WireType.None;
                         if (len == 0) return converter.NonNull(value);
+                        if (len < 0) ThrowInvalidLength(len);
 
-                        // expand the storage
+                        // Expand allocates the full claimed length before we've read a byte of it; if
+                        // the source can't confirm that it holds that much, buffer the payload first
+                        // (growing only as data arrives) so that a lie costs us what it supplied
+                        byte[] oversized = CanAllocate(len) ? null : ReadBytesOversized(len);
+                        try
+                        {
+                            // expand the storage
 #if DEBUG
-                        var oldLength = converter.GetLength(value);
+                            var oldLength = converter.GetLength(value);
 #endif
-                        var newChunk = converter.Expand(Context, ref value, len);
+                            var newChunk = converter.Expand(Context, ref value, len);
 #if DEBUG
-                        if (converter.GetLength(value) != (oldLength + len))
-                            ThrowHelper.ThrowInvalidOperationException($"The memory converter ({converter.GetType().NormalizeName()}) got the lengths wrong for the updated value; expected {oldLength + len}, got {converter.GetLength(value)}");
-                        if (newChunk.Length != len)
-                            ThrowHelper.ThrowInvalidOperationException($"The memory converter ({converter.GetType().NormalizeName()}) got the lengths wrong for the returned chunk; expected {len}, got {newChunk.Length}");
-#endif               
-                        // read the data into the new part
-                        _reader.ImplReadBytes(ref this, newChunk.Span);
+                            if (converter.GetLength(value) != (oldLength + len))
+                                ThrowHelper.ThrowInvalidOperationException($"The memory converter ({converter.GetType().NormalizeName()}) got the lengths wrong for the updated value; expected {oldLength + len}, got {converter.GetLength(value)}");
+                            if (newChunk.Length != len)
+                                ThrowHelper.ThrowInvalidOperationException($"The memory converter ({converter.GetType().NormalizeName()}) got the lengths wrong for the returned chunk; expected {len}, got {newChunk.Length}");
+#endif
+                            // read the data into the new part
+                            if (oversized is null) _reader.ImplReadBytes(ref this, newChunk.Span);
+                            else new ReadOnlySpan<byte>(oversized, 0, len).CopyTo(newChunk.Span);
+                        }
+                        finally
+                        {
+                            if (oversized is not null) ArrayPool<byte>.Shared.Return(oversized);
+                        }
 
                         return value;
                     //case WireType.Varint:
@@ -384,21 +624,36 @@ namespace ProtoBuf
             /// is thrown; this should only be used when there is confidence that the length
             /// is bounded.
             /// </summary>
+            [Browsable(false)] // hide; not the intended API now due to span scopes
             public Span<byte> ReadBytes(Span<byte> destination)
+            {
+                ReadBytes(destination, out var length);
+                return destination.Slice(0, length);
+            }
+
+            /// <summary>
+            /// Tries to read a string-like type directly into a span; if successful, the span
+            /// returned indicates the available amount of data; if unsuccessful, an exception
+            /// is thrown; this should only be used when there is confidence that the length
+            /// is bounded.
+            /// </summary>
+            public void ReadBytes(Span<byte> destination, out int length)
             {
                 switch (_reader.WireType)
                 {
                     case WireType.String:
-                        int len = (int)ReadUInt32Varint(Read32VarintMode.Signed);
-                        if (len > destination.Length)
-                            ThrowHelper.ThrowInvalidOperationException($"Insufficient space in the target span to read a string/bytes value; {destination.Length} vs {len} bytes");
+                        length = (int)ReadUInt32Varint(Read32VarintMode.Signed);
+                        if (length < 0) ThrowInvalidLength(length);
+                        if (length > destination.Length)
+                            ThrowHelper.ThrowInvalidOperationException($"Insufficient space in the target span to read a string/bytes value; {destination.Length} vs {length} bytes");
                         _reader.WireType = WireType.None;
-                        destination = destination.Slice(0, len);
+                        destination = destination.Slice(0, length);
                         _reader.ImplReadBytes(ref this, destination);
-                        return destination;
+                        break;
                     default:
+                        length = 0;
                         ThrowWireTypeException();
-                        return default;
+                        break;
                 }
             }
 
@@ -473,14 +728,18 @@ namespace ProtoBuf
                 {
                     case WireType.StartGroup:
                         reader.WireType = WireType.None; // to prevent glitches from double-calling
-                        reader._depth++;
+                        if (reader.IncrDepth()) ThrowTooDeep();
                         return new SubItemToken((long)(-reader._fieldNumber));
                     case WireType.String:
                         long len = (long)ReadUInt64Varint();
                         if (len < 0) ThrowInvalidOperationException();
+                        // deliberately *not* vetting len against the source length here: nothing is
+                        // allocated from it, and callers depend on corruption being reported by the
+                        // existing end-group/sub-message checks instead (see issue 697). The
+                        // allocating paths still bound themselves via blockEnd64.
                         long lastEnd = reader.blockEnd64;
                         reader.blockEnd64 = reader._longPosition + len;
-                        reader._depth++;
+                        if (reader.IncrDepth()) ThrowTooDeep();
                         return new SubItemToken(lastEnd);
                     default:
                         ThrowWireTypeException();
@@ -505,7 +764,7 @@ namespace ProtoBuf
                         if (value64 >= 0) ThrowProtoException("A length-based message was terminated via end-group; this indicates data corruption");
                         if (-(int)value64 != reader._fieldNumber) ThrowProtoException("Wrong group was ended"); // wrong group ended!
                         reader.WireType = WireType.None; // this releases ReadFieldHeader
-                        reader._depth--;
+                        reader.DecrDepth();
                         break;
                     // case WireType.None: // TODO reinstate once reads reset the wire-type
                     default:
@@ -516,7 +775,7 @@ namespace ProtoBuf
                             ThrowProtoException($"Sub-message not read correctly (end {reader.blockEnd64} vs {position})");
                         }
                         reader.blockEnd64 = value64;
-                        reader._depth--;
+                        reader.DecrDepth();
                         break;
                         /*default:
                             throw reader.BorkedIt(); */
@@ -541,7 +800,7 @@ namespace ProtoBuf
 
 
                 SubItemToken token = StartSubItem();
-                if (type is object && model.TryDeserializeAuxiliaryType(ref this, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, true, false, null))
+                if (type is not null && model.TryDeserializeAuxiliaryType(ref this, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, true, false, null, isRoot: false))
                 {
                     // handled it the easy way
                 }
@@ -571,6 +830,7 @@ namespace ProtoBuf
                 {
                     int bytes = (int)ReadUInt32Varint(Read32VarintMode.Unsigned);
                     if (bytes == 0) return "";
+                    if (bytes < 0) ThrowInvalidLength(bytes);
                     var s = _reader.ImplReadString(ref this, bytes);
                     if (_reader.InternStrings) { s = _reader.Intern(s); }
                     return s;
@@ -645,6 +905,7 @@ namespace ProtoBuf
                         break;
                     case WireType.String:
                         long len = (long)ReadUInt64Varint();
+                        if (len < 0) ThrowInvalidLength(len);
                         _reader.ImplSkipBytes(ref this, len);
                         break;
                     case WireType.Varint:
@@ -662,15 +923,15 @@ namespace ProtoBuf
                 }
             }
 
-            internal Type DeserializeType(string typeName) => _reader.DeserializeType(typeName);
+            internal readonly Type DeserializeType(string typeName) => _reader.DeserializeType(typeName);
 
             [MethodImpl(MethodImplOptions.NoInlining)]
             private void SkipGroup()
             {
                 int originalFieldNumber = _reader._fieldNumber;
-                _reader._depth++; // need to satisfy the sanity-checks in ReadFieldHeader
+                if (_reader.IncrDepth()) ThrowTooDeep(); // need to satisfy the sanity-checks in ReadFieldHeader
                 while (ReadFieldHeader() > 0) { SkipField(); }
-                _reader._depth--;
+                _reader.DecrDepth();
                 if (_reader.WireType == WireType.EndGroup && _reader._fieldNumber == originalFieldNumber)
                 { // we expect to exit in a similar state to how we entered
                     _reader.WireType = WireType.None;
@@ -749,7 +1010,7 @@ namespace ProtoBuf
             /// a Variant may be updated to SignedVariant. If the hinted wire-type is unrelated then no change is made.
             /// </summary>
             [MethodImpl(HotPath)]
-            public void Hint(WireType wireType) => _reader.Hint(wireType);
+            public readonly void Hint(WireType wireType) => _reader.Hint(wireType);
 
             [MethodImpl(MethodImplOptions.NoInlining)]
             internal void ThrowWireTypeException()
@@ -770,12 +1031,23 @@ namespace ProtoBuf
                 throw AddErrorData(new EndOfStreamException(), _reader, ref this);
             }
 
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal void ThrowTooDeep() => ThrowInvalidOperationException("Maximum model depth exceeded (see " + nameof(TypeModel) + "." + nameof(TypeModel.MaxDepth) + "): " + _reader._depth.ToString());
+
             [MethodImpl(MethodImplOptions.NoInlining)]
             internal void ThrowInvalidOperationException(string message = null)
             {
                 var ex = string.IsNullOrWhiteSpace(message) ? new InvalidOperationException() : new InvalidOperationException(message);
                 throw AddErrorData(ex, _reader, ref this);
             }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal void ThrowInvalidLength(long length) => ThrowInvalidOperationException("Invalid length: " + length.ToString());
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal void ThrowImplausibleLength(long length, long remaining)
+                => ThrowInvalidOperationException($"Invalid length: {length}; the source has at most {remaining} bytes remaining");
 
             [MethodImpl(MethodImplOptions.NoInlining)]
             internal void ThrowArgumentException(string message)
@@ -791,7 +1063,7 @@ namespace ProtoBuf
 
             internal static Exception AddErrorData(Exception exception, ProtoReader source, ref State state)
             {
-                if (exception is object && source is object && !exception.Data.Contains("protoSource"))
+                if (exception is not null && source is not null && !exception.Data.Contains("protoSource"))
                 {
                     exception.Data.Add("protoSource", string.Format("tag={0}; wire-type={1}; offset={2}; depth={3}",
                         source.FieldNumber, source.WireType, state.GetPosition(), source._depth));
@@ -834,7 +1106,21 @@ namespace ProtoBuf
             public void AppendExtensionData(IExtensible instance)
             {
                 if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
-                IExtension extn = instance.GetExtensionObject(true);
+                AppendExtensionDataImpl(instance.GetExtensionObject(true));
+            }
+
+            /// <summary>
+            /// Copies the current field into the instance as extension data
+            /// </summary>
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            public void AppendExtensionData(ITypedExtensible instance, Type type)
+            {
+                if (instance is null) ThrowHelper.ThrowArgumentNullException(nameof(instance));
+                AppendExtensionDataImpl(instance.GetExtensionObject(type, true));
+            }
+
+            private void AppendExtensionDataImpl(IExtension extn)
+            {
                 bool commit = false;
                 // unusually we *don't* want "using" here; the "finally" does that, with
                 // the extension object being responsible for disposal etc
@@ -866,7 +1152,7 @@ namespace ProtoBuf
             /// <summary>
             /// Indicates the underlying proto serialization format on the wire.
             /// </summary>
-            public WireType WireType
+            public readonly WireType WireType
             {
                 [MethodImpl(HotPath)]
                 get => _reader.WireType;
@@ -878,7 +1164,7 @@ namespace ProtoBuf
             /// than a second instance of the same string. Disabled by default. Note that this uses
             /// a <i>custom</i> interner - the system-wide string interner is not used.
             /// </summary>
-            public bool InternStrings
+            public readonly bool InternStrings
             {
                 get => _reader.InternStrings;
                 set => _reader.InternStrings = value;
@@ -887,7 +1173,7 @@ namespace ProtoBuf
             /// <summary>
             /// Gets the number of the field being processed.
             /// </summary>
-            public int FieldNumber
+            public readonly int FieldNumber
             {
                 [MethodImpl(HotPath)]
                 get => _reader._fieldNumber;
@@ -910,7 +1196,7 @@ namespace ProtoBuf
                         writeState.WriteInt64(ReadInt64());
                         return;
                     case WireType.String:
-                        writeState.WriteBytes(AppendBytes(null));
+                        writeState.WriteBytes(AppendBytes((byte[])null));
                         return;
                     case WireType.StartGroup:
                         SubItemToken readerToken = StartSubItem(),
@@ -939,22 +1225,22 @@ namespace ProtoBuf
             /// Reads a sub-item from the input reader
             /// </summary>
             [MethodImpl(HotPath)]
-            public T ReadMessage<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value = default)
+            public T ReadMessage<T>(T value = default)
                 => ReadMessage<T>(default, value, null);
 
             /// <summary>
             /// Reads a sub-item from the input reader
             /// </summary>
             [MethodImpl(ProtoReader.HotPath)]
-            public T ReadMessage<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(SerializerFeatures features, T value = default, ISerializer<T> serializer = null)
-                => ReadMessage<ISerializer<T>, T>(features, value, serializer ?? TypeModel.GetSerializer<T>(Model));
+            public T ReadMessage<T>(SerializerFeatures features, T value = default, ISerializer<T> serializer = null)
+                => ReadMessage<ISerializer<T>, T>(features, value, serializer ?? TypeModel.ResolveSerializer<T>(Model));
 
 #pragma warning disable IDE0060 // unused (yet!) features arg
             /// <summary>
             /// Reads a sub-item from the input reader
             /// </summary>
             [MethodImpl(MethodImplOptions.NoInlining)]
-            internal T ReadMessage<TSerializer, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(SerializerFeatures features, T value, in TSerializer serializer)
+            internal T ReadMessage<TSerializer, T>(SerializerFeatures features, T value, in TSerializer serializer)
                 where TSerializer : ISerializer<T>
 #pragma warning restore IDE0060
             {
@@ -975,18 +1261,24 @@ namespace ProtoBuf
             /// Reads a value or sub-item from the input reader
             /// </summary>
             [MethodImpl(HotPath)]
-            public T ReadAny<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value = default)
+            public T ReadAny<T>(T value = default)
                 => ReadAny<T>(default, value, null);
 
             /// <summary>
             /// Reads a value or sub-item from the input reader
             /// </summary>
             [MethodImpl(HotPath)]
-            public T ReadAny<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(SerializerFeatures features, T value = default, ISerializer<T> serializer = null)
+            public T ReadAny<T>(SerializerFeatures features, T value = default, ISerializer<T> serializer = null)
             {
-                serializer ??= TypeModel.GetSerializer<T>(Model);
+                serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 var serializerFeatures = serializer.Features;
                 features.InheritFrom(serializerFeatures);
+
+                if (features.HasAny(SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedCollection))
+                {
+                    return ReadWrapped<T>(features, value, serializer); ;
+                }
+
                 switch (serializerFeatures.GetCategory())
                 {
                     case SerializerFeatures.CategoryMessage:
@@ -1003,7 +1295,42 @@ namespace ProtoBuf
                 }
             }
 
-            internal TypeModel Model
+            /// <summary>
+            /// Read a value or sub-item with an additional level of message wrapping, that can be used to express <c>null</c> values of arbitrary types (as field 1)
+            /// </summary>
+            public T ReadWrapped<T>(SerializerFeatures features, T value, ISerializer<T> serializer = null)
+            {
+                serializer ??= TypeModel.ResolveSerializer<T>(Model);
+                features.InheritFrom(serializer.Features);
+
+                ProtoWriter.State.AssertWrappedAndGetWireType(ref features, out var fieldPresence);
+                var tok = StartSubItem();
+                int field;
+                while ((field = ReadFieldHeader()) > 0)
+                {
+                    switch (field)
+                    {
+                        case 1:
+                            // read the inner value (note: wrap options alreay removed to avoid recursion)
+                            value = ReadAny(features, value, serializer);
+                            break;
+                        default:
+                            SkipField();
+                            break;
+                    }
+                }
+                EndSubItem(tok);
+                if (!fieldPresence && TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value))
+                {
+                    // even if the field isn't found, the fact that we had the wrapper at all means that
+                    // we shouldn't return null
+                    value = TypeHelper<T>.NonTrivialDefault;
+                }
+
+                return value;
+            }
+
+            internal readonly TypeModel Model
             {
                 [MethodImpl(HotPath)]
                 get => _reader?.Model;
@@ -1094,7 +1421,7 @@ namespace ProtoBuf
             /// <summary>
             /// Gets the serialization context associated with this instance;
             /// </summary>
-            public ISerializationContext Context
+            public readonly ISerializationContext Context
             {
                 [MethodImpl(HotPath)]
                 get => _reader;
@@ -1106,7 +1433,7 @@ namespace ProtoBuf
             /// This is used when decoding packed data.
             /// </summary>
             [MethodImpl(HotPath)]
-            public bool HasSubValue(WireType wireType) => ProtoReader.HasSubValue(wireType, _reader);
+            public readonly bool HasSubValue(WireType wireType) => ProtoReader.HasSubValue(wireType, _reader);
 
             /// <summary>
             /// Create an instance of the provided type, respecting any custom factory rules
@@ -1149,7 +1476,7 @@ namespace ProtoBuf
             }
 
             [MethodImpl(HotPath)]
-            internal T DeserializeRootImpl<T>(T value = default)
+            internal T DeserializeRootImpl<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value = default)
             {
                 var serializer = TypeModel.TryGetSerializer<T>(Model);
                 if (serializer is null)

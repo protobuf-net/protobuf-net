@@ -1,0 +1,11 @@
+syntax = "proto2";
+import "google/protobuf/descriptor.proto";
+package optiondup.repeatedblock;
+
+// protoc accepts: a repeated field takes one element per occurrence
+message Sub { optional int32 x = 1; optional int32 y = 2; }
+message Holder { optional Sub sub = 1; repeated Sub subs = 2; }
+extend google.protobuf.MessageOptions { optional Holder holder = 50000; }
+message Block {
+  option (holder) = { subs { x: 1 } subs { y: 2 } };
+}

@@ -1,0 +1,11 @@
+syntax = "proto2";
+import "google/protobuf/descriptor.proto";
+package optiondup.optionduprepeatedstmts;
+
+// protoc accepts: each statement appends an element to a repeated field
+message Sub { optional int32 x = 1; optional int32 y = 2; }
+message Holder { optional Sub sub = 1; repeated Sub subs = 2; }
+extend google.protobuf.MessageOptions { optional Holder holder = 50000; }
+message Block {
+  option (holder).subs = { x: 1 }; option (holder).subs = { y: 2 };
+}

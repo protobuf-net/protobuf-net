@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace ProtoBuf.Internal.Serializers
 {
-    internal sealed class FieldDecorator : ProtoDecoratorBase
+    internal sealed class FieldDecorator : ProtoDecoratorBase, IMemberCompleting
     {
         public override Type ExpectedType { get; }
 
@@ -13,6 +13,7 @@ namespace ProtoBuf.Internal.Serializers
 
         public override bool RequiresOldValue => true;
         public override bool ReturnsValue => false;
+
         public FieldDecorator(Type forType, FieldInfo field, IRuntimeProtoSerializerNode tail) : base(tail)
         {
             if (tail is null) ThrowHelper.ThrowArgumentNullException(nameof(tail));
@@ -24,17 +25,24 @@ namespace ProtoBuf.Internal.Serializers
 
         public override void Write(ref ProtoWriter.State state, object value)
         {
-            Debug.Assert(value is object);
+            Debug.Assert(value is not null);
             value = field.GetValue(value);
-            if (value is object) Tail.Write(ref state, value);
+            if (value is not null) Tail.Write(ref state, value);
         }
 
         public override object Read(ref ProtoReader.State state, object value)
         {
-            Debug.Assert(value is object);
+            Debug.Assert(value is not null);
             object newValue = Tail.Read(ref state, Tail.RequiresOldValue ? field.GetValue(value) : null);
-            if (newValue is object) field.SetValue(value, newValue);
+            if (newValue is not null) field.SetValue(value, newValue);
             return null;
+        }
+
+        void IMemberCompleting.Complete(ref ProtoReader.State state, object value, object box)
+        {
+            Debug.Assert(value is not null);
+            object newValue = ((IRepeatedCollecting)Tail).Complete(ref state, Tail.RequiresOldValue ? field.GetValue(value) : null, box);
+            if (newValue is not null) field.SetValue(value, newValue);
         }
 
         protected override void EmitWrite(Compiler.CompilerContext ctx, Compiler.Local valueFrom)

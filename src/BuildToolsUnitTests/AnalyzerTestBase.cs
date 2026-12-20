@@ -1,4 +1,4 @@
-﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using ProtoBuf.BuildTools.Analyzers;
 using ProtoBuf.BuildTools.Internal;
@@ -10,7 +10,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace BuildToolsUnitTests
 {
@@ -19,6 +19,12 @@ namespace BuildToolsUnitTests
         // utility anaylzer data, with thanks to Samo Prelog
         private readonly ITestOutputHelper? _testOutputHelper;
         protected AnalyzerTestBase(ITestOutputHelper? testOutputHelper = null) => _testOutputHelper = testOutputHelper;
+
+        /// <summary>
+        /// MSBuild properties to expose to the analyzer, as <c>build_property.X</c> keys. Empty by
+        /// default, which is the same as a project that sets none of them.
+        /// </summary>
+        protected Dictionary<string, string> GlobalOptions { get; } = new();
 
         protected virtual TAnalyzer Analyzer
         {
@@ -45,7 +51,17 @@ namespace BuildToolsUnitTests
             _ = callerMemberName;
             var (project, compilation) = await ObtainProjectAndCompilationAsync(projectModifier);
             var analyzers = project.AnalyzerReferences.SelectMany(x => x.GetAnalyzers(project.Language)).ToImmutableArray();
-            var compilationWithAnalyzers = compilation.WithAnalyzers(analyzers, project.AnalyzerOptions);
+
+            // Global options exist so that the analyzers keyed on MSBuild properties can be exercised at
+            // all - PublishAot and friends for the two "you asked for AOT" announcements, and
+            // ProtoBufDisableBuildTools. Without this, those code paths could only be read, not run.
+            var analyzerOptions = GlobalOptions.Count == 0
+                ? project.AnalyzerOptions
+                : new AnalyzerOptions(project.AnalyzerOptions.AdditionalFiles,
+                    TestAnalyzeConfigOptionsProvider.Empty.WithGlobalOptions(
+                        new TestAnalyzerConfigOptions(GlobalOptions.ToImmutableDictionary())));
+
+            var compilationWithAnalyzers = compilation.WithAnalyzers(analyzers, analyzerOptions);
             var diagnostics = await compilationWithAnalyzers.GetAllDiagnosticsAsync();
             if (ignoreCompatibilityLevelAdvice)
             {
@@ -65,6 +81,18 @@ namespace BuildToolsUnitTests
             return diagnostics;
         }
 
+        protected async Task<ICollection<Diagnostic>> AnalyzeMultiFileAsync(List<string> sourceCode, [CallerMemberName] string? callerMemberName = null, bool ignoreCompatibilityLevelAdvice = true, bool ignorePreferAsyncAdvice = true)
+        {
+            return await AnalyzeAsync(project =>
+            {
+                for (int i = 0; i < sourceCode.Count; i++)
+                {
+                    project = project.AddDocument($"{callerMemberName}_{i}_.cs", sourceCode[i]).Project;
+                }
+                return project;
+            }, callerMemberName, ignoreCompatibilityLevelAdvice, ignorePreferAsyncAdvice);
+        }
+
         protected async Task<(Project Project, Compilation Compilation)> ObtainProjectAndCompilationAsync(Func<Project, Project>? projectModifier = null, [CallerMemberName] string? callerMemberName = null)
         {
             _ = callerMemberName;
@@ -77,11 +105,8 @@ namespace BuildToolsUnitTests
             project = SetupProject(project);
 
             if (ReferenceProtoBuf)
-            {
-                project = project
-                    .AddMetadataReference(MetadataReference.CreateFromFile(Assembly.Load("netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51").Location))
-                    .AddMetadataReference(MetadataReference.CreateFromFile(Assembly.Load("System.Runtime").Location))
-                    .AddMetadataReference(MetadataReference.CreateFromFile(typeof(TypeModel).Assembly.Location));
+            {                  
+                project = project.ReferenceMetadataReferences(MetadataReferenceHelpers.ProtoBufReferences);
             }
 
             project = projectModifier?.Invoke(project) ?? project;

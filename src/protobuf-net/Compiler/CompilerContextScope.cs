@@ -45,14 +45,13 @@ namespace ProtoBuf.Compiler
         static class SharedModule
         {
             internal static readonly ModuleBuilder Shared
-                = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName(nameof(SharedModule)), AssemblyBuilderAccess.Run)
+                = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName(nameof(SharedModule)), AssemblyBuilderAccess.RunAndCollect)
                     .DefineDynamicModule(nameof(SharedModule));
         }
 
         internal static ILGenerator Implement(TypeBuilder type, Type interfaceType, string name, bool @explicit = true)
         {
-            var decl = interfaceType.GetMethod(name, BindingFlags.Public | BindingFlags.Instance);
-            if (decl is null) throw new ArgumentException($"Declaration not found for '{name}'", nameof(name));
+            var decl = interfaceType.GetMethod(name, BindingFlags.Public | BindingFlags.Instance) ?? throw new ArgumentException($"Declaration not found for '{name}'", nameof(name));
             var args = decl.GetParameters();
             string implName = name; // name.StartsWith("get_") ? name.Substring(4) : name;
             var attribs = (decl.Attributes & ~MethodAttributes.Abstract) | MethodAttributes.Final;
@@ -149,7 +148,7 @@ namespace ProtoBuf.Compiler
                     il.Emit(OpCodes.Ret);
                 }
 
-#if PLAT_NO_EMITDLL
+#if NETSTANDARD2_0
                 Type finalType = type.CreateTypeInfo().AsType();
 #else
                 Type finalType = type.CreateType();
@@ -168,14 +167,14 @@ namespace ProtoBuf.Compiler
 
         internal bool ImplementsServiceFor<T>(CompatibilityLevel ambient)
         {
-            if (_model is null || typeof(T).IsEnum || Nullable.GetUnderlyingType(typeof(T)) is object) return false;
+            if (_model is null || typeof(T).IsEnum || Nullable.GetUnderlyingType(typeof(T)) is not null) return false;
             if (!_model.IsKnownType<T>(ambient)) return false;
 
             var mt = _model[typeof(T)];
             if (mt is null) return false;
-            if (mt.SerializerType is object) return false;
+            if (mt.SerializerType is not null) return false;
 
-            if (_model.TryGetRepeatedProvider(mt.Type) is object) return false;
+            if (_model.TryGetRepeatedProvider(mt.Type) is not null) return false;
             return true;
         }
     }

@@ -58,7 +58,8 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(MeasureState<>))]
 [assembly: TypeForwardedTo(typeof(CompatibilityLevel))]
 [assembly: TypeForwardedTo(typeof(CompatibilityLevelAttribute))]
+[assembly: TypeForwardedTo(typeof(ProtoSyntax))]
 
-#if PLAT_SKIP_LOCALS_INIT
+#if !NETSTANDARD2_0_OR_GREATER // see #1214
 [module: SkipLocalsInit]
 #endif

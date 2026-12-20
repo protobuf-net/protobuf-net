@@ -2,6 +2,7 @@
 using ProtoBuf.Internal.Serializers;
 using ProtoBuf.Serializers;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
@@ -136,13 +137,12 @@ namespace ProtoBuf.Meta
             : this(model, fieldNumber, memberType, itemType, defaultType, dataFormat)
         {
             if (parentType is null) throw new ArgumentNullException(nameof(parentType));
-            if (fieldNumber < 1 && !parentType.IsEnum) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            if (!parentType.IsEnum) MetaType.AssertValidFieldNumber(fieldNumber);
 
             Member = member ?? throw new ArgumentNullException(nameof(member));
             ParentType = parentType;
-            if (fieldNumber < 1 && !parentType.IsEnum) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
-            
-            if (defaultValue is object && (defaultValue.GetType() != memberType))
+
+            if (defaultValue is not null && (defaultValue.GetType() != memberType))
             {
                 defaultValue = ParseDefaultValue(memberType, defaultValue);
             }
@@ -168,7 +168,7 @@ namespace ProtoBuf.Meta
             FieldNumber = fieldNumber;
             MemberType = memberType ?? throw new ArgumentNullException(nameof(memberType));
             ItemType = itemType;
-            if (defaultType is null && itemType is object)
+            if (defaultType is null && itemType is not null)
             {   // reasonable default
                 defaultType = memberType;
             }
@@ -185,7 +185,7 @@ namespace ProtoBuf.Meta
         {
             {
                 Type tmp = Nullable.GetUnderlyingType(type);
-                if (tmp is object) type = tmp;
+                if (tmp is not null) type = tmp;
             }
             if (value is string s)
             {
@@ -213,11 +213,24 @@ namespace ProtoBuf.Meta
                     case ProtoTypeCode.TimeSpan: return TimeSpan.Parse(s);
                     case ProtoTypeCode.Uri: return s; // Uri is decorated as string
                     case ProtoTypeCode.Guid: return new Guid(s);
+                    case ProtoTypeCode.IntPtr: return new IntPtr(long.Parse(s, NumberStyles.Any, CultureInfo.InvariantCulture));
+                    case ProtoTypeCode.UIntPtr: return new UIntPtr(ulong.Parse(s, NumberStyles.Any, CultureInfo.InvariantCulture));
                 }
             }
 
             if (type.IsEnum) return Enum.ToObject(type, value);
-            return Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
+            try
+            {
+                return Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
+            }
+            catch (InvalidCastException) when (type == typeof(IntPtr))
+            {
+                return new IntPtr((long)Convert.ChangeType(value, typeof(long), CultureInfo.InvariantCulture));
+            }
+            catch (InvalidCastException) when (type == typeof(UIntPtr))
+            {
+                return new UIntPtr((ulong)Convert.ChangeType(value, typeof(ulong), CultureInfo.InvariantCulture));
+            }
         }
 
         private IRuntimeProtoSerializerNode serializer;
@@ -372,7 +385,7 @@ namespace ProtoBuf.Meta
         {
             if (this.getSpecified != getSpecified || this.setSpecified != setSpecified)
             {
-                if (getSpecified is object)
+                if (getSpecified is not null)
                 {
                     if (getSpecified.ReturnType != typeof(bool)
                         || getSpecified.IsStatic
@@ -381,7 +394,7 @@ namespace ProtoBuf.Meta
                         throw new ArgumentException("Invalid pattern for checking member-specified", nameof(getSpecified));
                     }
                 }
-                if (setSpecified is object)
+                if (setSpecified is not null)
                 {
                     ParameterInfo[] args;
                     if (setSpecified.ReturnType != typeof(void)
@@ -406,7 +419,7 @@ namespace ProtoBuf.Meta
 
         internal static IRuntimeProtoSerializerNode CreateMap(RepeatedSerializerStub repeated, RuntimeTypeModel model, DataFormat dataFormat,
             CompatibilityLevel compatibilityLevel,
-            DataFormat keyFormat, DataFormat valueFormat, bool asReference, bool dynamicType, bool isMap, bool overwriteList, int fieldNumber)
+            DataFormat keyFormat, DataFormat valueFormat, bool asReference, bool dynamicType, bool isMap, bool overwriteList, int fieldNumber, ValueMember member)
         {
             static Type FlattenRepeated(RuntimeTypeModel model, Type type)
             {   // for the purposes of choosing features, we want to look inside things like arrays/lists/etc
@@ -427,10 +440,45 @@ namespace ProtoBuf.Meta
             if (!isMap) features |= SerializerFeatures.OptionFailOnDuplicateKey;
             if (overwriteList) features |= SerializerFeatures.OptionClearCollection;
 
+            member?.ComposeListFeatures(ref features);
+
+            // transfer OptionWrappedValue and OptionWrappedValueGroup from the serializer features to the value features
+            var valueFeatures = valueWireType.AsFeatures();
+            valueFeatures |= features & (SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup);
+            features &= ~(SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup);
+
             return MapDecorator.Create(repeated, keyType, valueType, fieldNumber, features,
-                keyWireType.AsFeatures(), keyCompatibilityLevel, keyFormat, valueWireType.AsFeatures(), valueCompatibilityLevel, valueFormat);
+                keyWireType.AsFeatures(), keyCompatibilityLevel, keyFormat, valueFeatures, valueCompatibilityLevel, valueFormat);
         }
 
+        void ComposeListFeatures(ref SerializerFeatures listFeatures)
+        {
+            if (!IsPacked) listFeatures |= SerializerFeatures.OptionPackedDisabled;
+            if (OverwriteList) listFeatures |= SerializerFeatures.OptionClearCollection;
+#pragma warning disable CS0618
+            if (SupportNull)
+            {
+                if (NullWrappedValue || NullWrappedCollection || IsPacked)
+                {
+                    ThrowHelper.ThrowNotSupportedException($"{nameof(SupportNull)} cannot be combined with {nameof(IsPacked)}, {nameof(NullWrappedValue)} or {nameof(NullWrappedCollection)}");
+                }
+                listFeatures |= SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup;
+            }
+#pragma warning restore CS0618
+            else
+            {
+                if (NullWrappedCollection)
+                {
+                    listFeatures |= SerializerFeatures.OptionWrappedCollection;
+                    if (NullWrappedCollectionGroup) listFeatures |= SerializerFeatures.OptionWrappedCollectionGroup;
+                }
+                if (NullWrappedValue)
+                {
+                    listFeatures |= SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence;
+                    if (NullWrappedValueGroup) listFeatures |= SerializerFeatures.OptionWrappedValueGroup;
+                }
+            }
+        }
         private IRuntimeProtoSerializerNode BuildSerializer()
         {
             int opaqueToken = 0;
@@ -442,7 +490,7 @@ namespace ProtoBuf.Meta
 
                 var repeated = model.TryGetRepeatedProvider(MemberType);
 
-                if (repeated is object)
+                if (repeated is not null)
                 {
                     if (repeated.IsMap)
                     {
@@ -452,57 +500,51 @@ namespace ProtoBuf.Meta
                             AsReference = MetaType.GetAsReferenceDefault(valueType);
                         }
 #endif
-                        ser = CreateMap(repeated, model, DataFormat, CompatibilityLevel, MapKeyFormat, MapValueFormat, AsReference, DynamicType, IsMap, OverwriteList, FieldNumber);
+                        ser = CreateMap(repeated, model, DataFormat, CompatibilityLevel, MapKeyFormat, MapValueFormat, AsReference, DynamicType, IsMap, OverwriteList, FieldNumber, this);
                     }
                     else
                     {
-                        if (SupportNull)
-                        {
-#if FEAT_NULL_LIST_ITEMS
-                            something new here; old code not even remotely compatible
-#else
-                            ThrowHelper.ThrowNotSupportedException("null items in lists");
-#endif
-                        }
-
                         _ = TryGetCoreSerializer(model, DataFormat, CompatibilityLevel, repeated.ItemType, out WireType wireType, AsReference, DynamicType, OverwriteList, true);
 
-
                         SerializerFeatures listFeatures = wireType.AsFeatures(); // | SerializerFeatures.OptionReturnNothingWhenUnchanged;
-                        if (!IsPacked) listFeatures |= SerializerFeatures.OptionPackedDisabled;
-                        if (OverwriteList) listFeatures |= SerializerFeatures.OptionClearCollection;
-#if FEAT_NULL_LIST_ITEMS
-                        if (SupportNull) listFeatures |= SerializerFeatures.OptionListsSupportNull;
-#endif
+                        ComposeListFeatures(ref listFeatures);
+
                         ser = RepeatedDecorator.Create(repeated, FieldNumber, listFeatures, CompatibilityLevel, DataFormat);
                     }
                 }
                 else
                 {
-                    ser = TryGetCoreSerializer(model, DataFormat, CompatibilityLevel, MemberType, out WireType wireType, AsReference, DynamicType, OverwriteList, true);
-                    if (ser is null)
+                    if (NullWrappedCollection) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedCollection)} can only be used with collection types");
+                    ser = TryGetCoreSerializer(model, DataFormat, CompatibilityLevel, MemberType, out WireType wireType, AsReference, DynamicType, OverwriteList, allowComplexTypes: true);
+                    if (ser is null) ThrowHelper.NoSerializerDefined(MemberType);
+                    if (NullWrappedValue)
                     {
-                        throw new InvalidOperationException("No serializer defined for type: " + MemberType.ToString());
+                        var valueFeatures = SerializerFeatures.OptionWrappedValue;
+                        if (NullWrappedValueGroup) valueFeatures |= SerializerFeatures.OptionWrappedValueGroup;
+                        if (MemberType.IsValueType && Nullable.GetUnderlyingType(MemberType) is null) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedValue)} cannot be used with non-nullable values");
+                        if (_defaultValue is not null) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedValue)} cannot be used with default values");
+                        if (IsRequired) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedValue)} cannot be used with required values");
+                        if (IsPacked) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedValue)} cannot be used with packed values");
+                        if (DataFormat != DataFormat.Default) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedValue)} can only be used with {nameof(DataFormat)}.{nameof(DataFormat.Default)}");
+                        if (!ser.IsScalar) ThrowHelper.ThrowNotSupportedException($"{nameof(NullWrappedValue)} can only be used with scalar types, or in a collection");
+
+                        // we now replace 'ser' with a serializer that uses read/write-any ([wrapped]), but it was
+                        // useful to know that we can at least get a suitable serializer
+                        ser = AnyTypeSerializer.Create(MemberType, valueFeatures, CompatibilityLevel, DataFormat);
                     }
+                    ser = new TagDecorator(FieldNumber, wireType, IsStrict, ser);
 
-                    // apply lists if appropriate (note that we don't end up using "ser" in this case, but that's OK)
-                    
-                    else
-                    {
-                        ser = new TagDecorator(FieldNumber, wireType, IsStrict, ser);
-
-                        if (_defaultValue is object && !IsRequired && getSpecified is null)
-                        {   // note: "ShouldSerialize*" / "*Specified" / etc ^^^^ take precedence over defaultValue,
-                            // as does "IsRequired"
-                            ser = new DefaultValueDecorator(_defaultValue, ser);
-                        }
+                    if (_defaultValue is not null && !IsRequired && getSpecified is null)
+                    {   // note: "ShouldSerialize*" / "*Specified" / etc ^^^^ take precedence over defaultValue,
+                        // as does "IsRequired"
+                        ser = new DefaultValueDecorator(_defaultValue, ser);
                     }
                     if (MemberType == typeof(Uri))
                     {
                         ser = new UriDecorator(ser);
                     }
                 }
-                if (member is object)
+                if (member is not null)
                 {
                     if (member is PropertyInfo prop)
                     {
@@ -517,7 +559,7 @@ namespace ProtoBuf.Meta
                         throw new InvalidOperationException();
                     }
 
-                    if (getSpecified is object || setSpecified is object)
+                    if (getSpecified is not null || setSpecified is not null)
                     {
                         ser = new MemberSpecifiedDecorator(getSpecified, setSpecified, ser);
                     }
@@ -566,7 +608,7 @@ namespace ProtoBuf.Meta
             type = DynamicStub.GetEffectiveType(type);
             if (type.IsEnum)
             {
-                if (allowComplexTypes && model is object)
+                if (allowComplexTypes && model is not null)
                 {
                     // need to do this before checking the typecode; an int enum will report Int32 etc
                     defaultWireType = WireType.Varint;
@@ -646,10 +688,33 @@ namespace ProtoBuf.Meta
                     return StringSerializer.Instance;
                 case ProtoTypeCode.ByteArray:
                     defaultWireType = WireType.String;
-                    return new BlobSerializer(overwriteList);
+                    return new BlobSerializer<byte[]>(overwriteList);
+                case ProtoTypeCode.ByteArraySegment:
+                    defaultWireType = WireType.String;
+                    return new BlobSerializer<ArraySegment<byte>>(overwriteList);
+                case ProtoTypeCode.ByteMemory:
+                    defaultWireType = WireType.String;
+                    return new BlobSerializer<Memory<byte>>(overwriteList);
+                case ProtoTypeCode.ByteReadOnlyMemory:
+                    defaultWireType = WireType.String;
+                    return new BlobSerializer<ReadOnlyMemory<byte>>(overwriteList);
                 case ProtoTypeCode.Type:
                     defaultWireType = WireType.String;
                     return SystemTypeSerializer.Instance;
+                case ProtoTypeCode.IntPtr:
+                    defaultWireType = GetIntWireType(dataFormat, 64);
+                    return IntPtrSerializer.Instance;
+                case ProtoTypeCode.UIntPtr:
+                    defaultWireType = GetIntWireType(dataFormat, 64);
+                    return UIntPtrSerializer.Instance;
+#if NET6_0_OR_GREATER
+                case ProtoTypeCode.DateOnly:
+                    defaultWireType = WireType.Varint;
+                    return DateOnlySerializer.Instance;
+                case ProtoTypeCode.TimeOnly:
+                    defaultWireType = WireType.Varint;
+                    return TimeOnlySerializer.Instance;
+#endif
             }
             IRuntimeProtoSerializerNode parseable = model.AllowParseableTypes ? ParseableSerializer.TryCreate(type) : null;
             if (parseable is object)
@@ -657,7 +722,7 @@ namespace ProtoBuf.Meta
                 defaultWireType = WireType.String;
                 return parseable;
             }
-            if (allowComplexTypes && model is object)
+            if (allowComplexTypes && model is not null)
             {
                 MetaType meta = null;
                 if (model.IsDefined(type, compatibilityLevel))
@@ -705,7 +770,7 @@ namespace ProtoBuf.Meta
                     return default;
 #endif
                 }
-                if (meta is object)
+                if (meta is not null)
                 {
                     IProtoTypeSerializer serializer;
                     if (meta.HasSurrogate && (serializer = meta.Serializer).Features.GetCategory() == SerializerFeatures.CategoryScalar)
@@ -747,23 +812,25 @@ namespace ProtoBuf.Meta
             set { SetName(value); }
         }
 
-        private const byte
-           OPTIONS_IsStrict = 1,
-           OPTIONS_IsPacked = 2,
-           OPTIONS_IsRequired = 4,
-           OPTIONS_OverwriteList = 8,
-#if FEAT_NULL_LIST_ITEMS
-           OPTIONS_SupportNull = 16,
-#endif
+        private const ushort
+           OPTIONS_IsStrict = 1 << 0,
+           OPTIONS_IsPacked = 1 << 1,
+           OPTIONS_IsRequired = 1 << 2,
+           OPTIONS_OverwriteList = 1 << 3,
+           OPTIONS_NullWrappedValue = 1 << 4,
+           OPTIONS_NullWrappedValueGroup = 1 << 5,
 #if FEAT_DYNAMIC_REF
-           OPTIONS_AsReference = 32,
-           OPTIONS_DynamicType = 128,
+           OPTIONS_AsReference = ,
+           OPTIONS_DynamicType = ,
 #endif
-           OPTIONS_IsMap = 64;
+           OPTIONS_IsMap = 1 << 6,
+           OPTIONS_NullWrappedCollection = 1 << 7,
+           OPTIONS_NullWrappedCollectionGroup = 1 << 8,
+           OPTIONS_SupportNull = 1 << 9;
 
-        private byte flags;
-        private bool HasFlag(byte flag) { return (flags & flag) == flag; }
-        private void SetFlag(byte flag, bool value, bool throwIfFrozen)
+        private ushort flags;
+        private bool HasFlag(ushort flag) { return (flags & flag) == flag; }
+        private void SetFlag(ushort flag, bool value, bool throwIfFrozen = true)
         {
             if (throwIfFrozen && HasFlag(flag) != value)
             {
@@ -772,32 +839,63 @@ namespace ProtoBuf.Meta
             if (value)
                 flags |= flag;
             else
-                flags = (byte)(flags & ~flag);
+                flags = (ushort)(flags & ~flag);
         }
 
         /// <summary>
         /// Should lists have extended support for null values? Note this makes the serialization less efficient.
         /// </summary>
+        //[Obsolete("Please use " + nameof(NullWrappedValue) + " with " + nameof(NullWrappedValueGroup) + "; see the documentation for " + nameof(NullWrappedValueAttribute) + " for more information.")]
         public bool SupportNull
         {
-#if FEAT_NULL_LIST_ITEMS
             get { return HasFlag(OPTIONS_SupportNull); }
-            set { SetFlag(OPTIONS_SupportNull, value, true); }
-#else
-            get => false;
-            [Obsolete(SupportNullNotImplemented, true)]
-            set { if (value != SupportNull) ThrowHelper.ThrowNotSupportedException(); }
-#endif
+            set { SetFlag(OPTIONS_SupportNull, value); }
         }
 
-#if !FEAT_NULL_LIST_ITEMS
-        internal const string SupportNullNotImplemented = "Nullable list elements are not currently implemented";
-#endif
+        /// <see cref="NullWrappedValueAttribute"/>
+        internal bool NullWrappedValue
+        {
+            get { return HasFlag(OPTIONS_NullWrappedValue); }
+            set { SetFlag(OPTIONS_NullWrappedValue, value); }
+        }
 
-        internal string GetSchemaTypeName(HashSet<Type> callstack, bool applyNetObjectProxy, HashSet<string> imports, out string altName)
+        /// <see cref="NullWrappedValueAttribute.AsGroup"/>
+        internal bool NullWrappedValueGroup
+        {
+            get { return HasFlag(OPTIONS_NullWrappedValueGroup); }
+            set { SetFlag(OPTIONS_NullWrappedValueGroup, value); }
+        }
+
+        /// <see cref="NullWrappedValueAttribute"/>
+        internal bool NullWrappedCollection
+        {
+            get { return HasFlag(OPTIONS_NullWrappedCollection); }
+            set { SetFlag(OPTIONS_NullWrappedCollection, value); }
+        }
+
+        /// <see cref="NullWrappedValueAttribute.AsGroup"/>
+        internal bool NullWrappedCollectionGroup
+        {
+            get { return HasFlag(OPTIONS_NullWrappedCollectionGroup); }
+            set { SetFlag(OPTIONS_NullWrappedCollectionGroup, value); }
+        }
+
+        /// <see href="https://github.com/protobuf-net/protobuf-net/blob/main/docs/nullwrappers.md"/>
+        internal bool HasExtendedNullSupport() => SupportNull || NullWrappedValueGroup || NullWrappedValue;
+        
+        /// <see href="https://github.com/protobuf-net/protobuf-net/blob/main/docs/nullwrappers.md"/>
+        /// <remarks>NullWrappers are needed **only** for items of collections</remarks>
+        internal bool RequiresExtraLayerInSchema() => ItemType is not null && HasExtendedNullSupport();
+        
+        /// <summary>
+        /// Requires `group` to be placed on original valueMember level
+        /// </summary>
+        internal bool RequiresGroupModifier => SupportNull || NullWrappedValueGroup;
+
+        internal string GetSchemaTypeName(HashSet<Type> callstack, bool applyNetObjectProxy, HashSet<string> imports, out string altName, bool considerWrappersProtoTypes = false)
         {
             Type effectiveType = ItemType ?? MemberType;
-            return model.GetSchemaTypeName(callstack, effectiveType, DataFormat, CompatibilityLevel, applyNetObjectProxy && AsReference, applyNetObjectProxy && DynamicType, imports, out altName);
+            return model.GetSchemaTypeName(callstack, effectiveType, DataFormat, CompatibilityLevel, applyNetObjectProxy && AsReference, applyNetObjectProxy && DynamicType, imports, out altName, considerWrappersProtoTypes);
         }
 
         internal sealed class Comparer : System.Collections.IComparer, IComparer<ValueMember>

@@ -1,13 +1,12 @@
 ﻿using System;
-using System.Data.SqlClient;
 using System.Text;
-using Xunit;
+using Microsoft.Data.SqlClient;
 using ProtoBuf;
 using ProtoBuf.Meta;
+using Xunit;
 
 namespace Examples
 {
-    
     public class TypeTests
     {
         [ProtoContract]

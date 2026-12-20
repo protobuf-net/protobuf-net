@@ -39,6 +39,28 @@ namespace ProtoBuf.Meta
     /// </summary>
     public abstract partial class TypeModel
     {
+        // config options
+
+        /// <summary>
+        /// Gets or sets the buffer-size to use when writing messages via <see cref="IBufferWriter{T}"/>
+        /// </summary>
+        public int BufferSize
+        {
+            get => _bufferSize;
+            set => _bufferSize = value <= 0 ? BufferPool.BUFFER_LENGTH : value; // use default if invalid
+        }
+        /// <summary>
+        /// Gets or sets the max serialization/deserialization depth
+        /// </summary>
+        public int MaxDepth
+        {
+            get => _maxDepth;
+            set => _maxDepth = value <= 0 ? DefaultMaxDepth : value; // use default if invalid
+        }
+
+        private int _bufferSize = BufferPool.BUFFER_LENGTH, _maxDepth = DefaultMaxDepth;
+        internal const int DefaultMaxDepth = 512;
+
         /// <summary>
         /// Gets a cached serializer for a type, as offered by a given provider
         /// </summary>
@@ -99,7 +121,7 @@ namespace ProtoBuf.Meta
         {
             if (type.IsEnum) return WireType.Varint;
 
-            if (model is object && model.CanSerializeContractType(type))
+            if (model is not null && model.CanSerializeContractType(type))
             {
                 return format == DataFormat.Group ? WireType.StartGroup : WireType.String;
             }
@@ -126,6 +148,9 @@ namespace ProtoBuf.Meta
                 case ProtoTypeCode.DateTime:
                 case ProtoTypeCode.Decimal:
                 case ProtoTypeCode.ByteArray:
+                case ProtoTypeCode.ByteArraySegment:
+                case ProtoTypeCode.ByteMemory:
+                case ProtoTypeCode.ByteReadOnlyMemory:
                 case ProtoTypeCode.TimeSpan:
                 case ProtoTypeCode.Guid:
                 case ProtoTypeCode.Uri:
@@ -150,14 +175,14 @@ namespace ProtoBuf.Meta
         ///  - IEnumerable sequences of any type handled by TrySerializeAuxiliaryType
         ///  
         /// </summary>
-        internal bool TrySerializeAuxiliaryType(ref ProtoWriter.State state, Type type, DataFormat format, int tag, object value, bool isInsideList, object parentList)
+        internal bool TrySerializeAuxiliaryType(ref ProtoWriter.State state, Type type, DataFormat format, int tag, object value, bool isInsideList, object parentList, bool isRoot)
         {
             PrepareDeserialize(value, ref type);
 
             WireType wireType = GetWireType(this, format, type);
             if (DynamicStub.CanSerialize(type, this, out var features))
             {
-                var scope = NormalizeAuxScope(features, isInsideList, type);
+                var scope = NormalizeAuxScope(features, isInsideList, type, isRoot);
                 try
                 {
                     if (!DynamicStub.TrySerializeAny(tag, wireType.AsFeatures() | FromAux, type, this, ref state, value))
@@ -177,7 +202,7 @@ namespace ProtoBuf.Meta
                 foreach (object item in sequence)
                 {
                     if (item is null) ThrowHelper.ThrowNullReferenceException();
-                    if (!TrySerializeAuxiliaryType(ref state, null, format, tag, item, true, sequence))
+                    if (!TrySerializeAuxiliaryType(ref state, null, format, tag, item, true, sequence, isRoot))
                     {
                         ThrowUnexpectedType(item.GetType(), this);
                     }
@@ -187,7 +212,7 @@ namespace ProtoBuf.Meta
             return false;
         }
 
-        static ObjectScope NormalizeAuxScope(SerializerFeatures features, bool isInsideList, Type type)
+        static ObjectScope NormalizeAuxScope(SerializerFeatures features, bool isInsideList, Type type, bool isRoot)
         {
             switch (features.GetCategory())
             {
@@ -198,7 +223,7 @@ namespace ProtoBuf.Meta
                 case SerializerFeatures.CategoryMessage:
                     return ObjectScope.WrappedMessage;
                 case SerializerFeatures.CategoryMessageWrappedAtRoot:
-                    return isInsideList ? ObjectScope.WrappedMessage : ObjectScope.LikeRoot;
+                    return (isInsideList | isRoot) ? ObjectScope.WrappedMessage : ObjectScope.LikeRoot;
                 case SerializerFeatures.CategoryScalar:
                     return ObjectScope.Scalar;
                 default:
@@ -273,7 +298,7 @@ namespace ProtoBuf.Meta
 #if FEAT_DYNAMIC_REF
                     state.SetRootObject(value);
 #endif
-                    if (!TrySerializeAuxiliaryType(ref state, type, DataFormat.Default, TypeModel.ListItemTag, value, false, null))
+                    if (!TrySerializeAuxiliaryType(ref state, type, DataFormat.Default, TypeModel.ListItemTag, value, false, null, isRoot: true))
                     {
                         ThrowUnexpectedType(type, this);
                     }
@@ -343,14 +368,14 @@ namespace ProtoBuf.Meta
             SerializeRootFallback(ref state, value);
         }
 
-        internal static long SerializeImpl<T>(ref ProtoWriter.State state, T value)
+        internal static long SerializeImpl<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(ref ProtoWriter.State state, T value)
         {
             if (TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value)) return 0;
 
             var serializer = TryGetSerializer<T>(state.Model);
             if (serializer is null)
             {
-                Debug.Assert(state.Model is object, "Model is null");
+                Debug.Assert(state.Model is not null, "Model is null");
                 long position = state.GetPosition();
                 state.Model.SerializeRootFallback(ref state, value);
                 return state.GetPosition() - position;
@@ -441,7 +466,7 @@ namespace ProtoBuf.Meta
             }
             do
             {
-                bool expectPrefix = expectedField > 0 || resolver is object;
+                bool expectPrefix = expectedField > 0 || resolver is not null;
                 len = ProtoReader.ReadLongLengthPrefix(source, expectPrefix, style, out int actualField, out int tmpBytesRead);
                 if (tmpBytesRead == 0) return value;
                 bytesRead += tmpBytesRead;
@@ -450,7 +475,7 @@ namespace ProtoBuf.Meta
                 switch (style)
                 {
                     case PrefixStyle.Base128:
-                        if (expectPrefix && expectedField == 0 && type is null && resolver is object)
+                        if (expectPrefix && expectedField == 0 && type is null && resolver is not null)
                         {
                             type = resolver(actualField);
                             skip = type is null;
@@ -479,7 +504,7 @@ namespace ProtoBuf.Meta
                 }
                 else
                 {
-                    if (!(TryDeserializeAuxiliaryType(ref state, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, true, false, null) || len == 0))
+                    if (!(TryDeserializeAuxiliaryType(ref state, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, true, false, null, isRoot: true) || len == 0))
                     {
                         TypeModel.ThrowUnexpectedType(type, this); // throws
                     }
@@ -769,7 +794,7 @@ namespace ProtoBuf.Meta
             // as an implementation detail, we sometimes need to be able to use iterator blocks etc - which
             // means we need to be able to persist the span as a memory; the only way to do this
             // *safely and reliably* is to pint the span for the duration of the deserialize, and throw the
-            // pointer into a custom MemoryManager<byte> (pool the manager to reduce allocs)
+            // pointer into a custom MemoryManager<byte> (pool the manager to reduce allocations)
             fixed (byte* ptr = source)
             {
                 FixedMemoryManager wrapper = null;
@@ -852,7 +877,7 @@ namespace ProtoBuf.Meta
             // as an implementation detail, we sometimes need to be able to use iterator blocks etc - which
             // means we need to be able to persist the span as a memory; the only way to do this
             // *safely and reliably* is to pint the span for the duration of the deserialize, and throw the
-            // pointer into a custom MemoryManager<byte> (pool the manager to reduce allocs)
+            // pointer into a custom MemoryManager<byte> (pool the manager to reduce allocations)
             fixed (byte* ptr = source)
             {
                 FixedMemoryManager wrapper = null;
@@ -1056,12 +1081,12 @@ namespace ProtoBuf.Meta
             if (!DynamicStub.TryDeserializeRoot(type, this, ref state, ref value, autoCreate))
             {
                 // this returns true to say we actively found something, but a value is assigned either way (or throws)
-                TryDeserializeAuxiliaryType(ref state, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, autoCreate, false, null);
+                TryDeserializeAuxiliaryType(ref state, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, autoCreate, false, null, isRoot: true);
             }
             return value;
         }
 
-        private bool TryDeserializeList(ref ProtoReader.State state, DataFormat format, int tag, Type listType, Type itemType, ref object value)
+        private bool TryDeserializeList(ref ProtoReader.State state, DataFormat format, int tag, Type listType, Type itemType, ref object value, bool isRoot)
         {
             bool found = false;
             object nextItem = null;
@@ -1069,7 +1094,7 @@ namespace ProtoBuf.Meta
 
             var arraySurrogate = list is null ? (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(itemType), nonPublic: true) : null;
 
-            while (TryDeserializeAuxiliaryType(ref state, format, tag, itemType, ref nextItem, true, true, true, true, value ?? listType))
+            while (TryDeserializeAuxiliaryType(ref state, format, tag, itemType, ref nextItem, true, true, true, true, value ?? listType, isRoot))
             {
                 found = true;
                 if (value is null && arraySurrogate is null)
@@ -1090,7 +1115,7 @@ namespace ProtoBuf.Meta
             if (arraySurrogate is object)
             {
                 Array newArray;
-                if (value is object)
+                if (value is not null)
                 {
                     if (arraySurrogate.Count == 0)
                     {   // we'll stay with what we had, thanks
@@ -1129,7 +1154,7 @@ namespace ProtoBuf.Meta
                 string fullName;
                 bool handled = false;
                 if (listType.IsInterface &&
-                    (fullName = listType.FullName) is object && fullName.Contains("Dictionary")) // have to try to be frugal here...
+                    (fullName = listType.FullName) is not null && fullName.Contains("Dictionary")) // have to try to be frugal here...
                 {
 
                     if (listType.IsGenericType && listType.GetGenericTypeDefinition() == typeof(System.Collections.Generic.IDictionary<,>))
@@ -1163,11 +1188,64 @@ namespace ProtoBuf.Meta
             return Activator.CreateInstance(concreteListType, nonPublic: true);
         }
 
-        internal bool TryDeserializeAuxiliaryType(ref ProtoReader.SolidState state, DataFormat format, int tag, Type type, ref object value, bool skipOtherFields, bool asListItem, bool autoCreate, bool insideList, object parentListOrType)
+        /// <summary>
+        /// Reads every occurrence of <paramref name="tag"/> from the current position into
+        /// <paramref name="results"/>, accepting both the packed and the expanded encoding.
+        /// </summary>
+        /// <remarks>
+        /// The one-value-per-call shape of <see cref="TryDeserializeAuxiliaryType"/> cannot straddle a
+        /// packed run: it would return with the reader parked mid-run, and the next call would read the
+        /// remaining element bytes as a field header. Packable scalars are therefore drained in one pass.
+        /// </remarks>
+        internal void ReadAuxValues(ref ProtoReader.State state, DataFormat format, int tag,
+            [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type type, List<object> results)
+        {
+            if (type is null) ThrowHelper.ThrowArgumentNullException(nameof(type));
+            WireType wiretype = GetWireType(this, format, type);
+            if (!DynamicStub.CanSerialize(type, this, out var features))
+                ThrowHelper.ThrowInvalidOperationException("Unable to deserialize aux type: " + type.NormalizeName());
+
+            var scope = NormalizeAuxScope(features, false, type, false);
+            int fieldNumber;
+            while ((fieldNumber = state.ReadFieldHeader()) > 0)
+            {
+                if (fieldNumber != tag)
+                {
+                    state.SkipField();
+                    continue;
+                }
+
+                // a length-delimited payload for a type whose own wire type is not length-delimited is
+                // packed data - the same inference the repeated serializers make
+                if (state.WireType == WireType.String && wiretype != WireType.String)
+                {
+                    var end = state.StartPackedScalar(wiretype, type);
+                    while (state.ContinuePackedScalar(end, wiretype))
+                    {
+                        results.Add(Deserialize(scope, ref state, type, null));
+                    }
+                }
+                else
+                {
+                    state.Hint(wiretype); // handle signed data etc
+                    results.Add(Deserialize(scope, ref state, type, null));
+                }
+            }
+        }
+
+        internal void ReadAuxValues(ref ProtoReader.SolidState state, DataFormat format, int tag,
+            [DynamicallyAccessedMembers(DynamicAccess.ContractType)] Type type, List<object> results)
+        {
+            var liquid = state.Liquify();
+            ReadAuxValues(ref liquid, format, tag, type, results);
+            state = liquid.Solidify();
+        }
+
+        internal bool TryDeserializeAuxiliaryType(ref ProtoReader.SolidState state, DataFormat format, int tag, Type type, ref object value, bool skipOtherFields, bool asListItem, bool autoCreate, bool insideList, object parentListOrType, bool isRoot)
         {
             var liquid = state.Liquify();
             var result = TryDeserializeAuxiliaryType(ref liquid, format, tag, type, ref value,
-                skipOtherFields, asListItem, autoCreate, insideList, parentListOrType);
+                skipOtherFields, asListItem, autoCreate, insideList, parentListOrType, isRoot);
             state = liquid.Solidify();
             return result;
         }
@@ -1183,7 +1261,7 @@ namespace ProtoBuf.Meta
         ///  - IList sets of any type handled by TryDeserializeAuxiliaryType
         /// </para>
         /// </summary>
-        internal bool TryDeserializeAuxiliaryType(ref ProtoReader.State state, DataFormat format, int tag, Type type, ref object value, bool skipOtherFields, bool asListItem, bool autoCreate, bool insideList, object parentListOrType)
+        internal bool TryDeserializeAuxiliaryType(ref ProtoReader.State state, DataFormat format, int tag, Type type, ref object value, bool skipOtherFields, bool asListItem, bool autoCreate, bool insideList, object parentListOrType, bool isRoot)
         {
             if (type is null) ThrowHelper.ThrowArgumentNullException(nameof(type));
             WireType wiretype = GetWireType(this, format, type);
@@ -1200,10 +1278,10 @@ namespace ProtoBuf.Meta
                 {
                     itemType = type.GetElementType();
                 }
-                if (itemType is object)
+                if (itemType is not null)
                 {
                     if (insideList) TypeModel.ThrowNestedListsNotSupported((parentListOrType as Type) ?? (parentListOrType?.GetType()));
-                    found = TryDeserializeList(ref state, format, tag, type, itemType, ref value);
+                    found = TryDeserializeList(ref state, format, tag, type, itemType, ref value, isRoot);
                     if (!found && autoCreate)
                     {
                         value = CreateListInstance(type, itemType);
@@ -1242,7 +1320,7 @@ namespace ProtoBuf.Meta
 
                 // this calls back into DynamicStub.TryDeserialize (with success assertion),
                 // so will handle primitives etc
-                var scope = NormalizeAuxScope(features, insideList, type);
+                var scope = NormalizeAuxScope(features, insideList, type, isRoot);
                 value = Deserialize(scope, ref state, type, value);
             }
             if (!found && !asListItem && autoCreate)
@@ -1289,7 +1367,7 @@ namespace ProtoBuf.Meta
                 [MethodImpl(MethodImplOptions.NoInlining)]
                 get => s_Singleton;
             }
-            protected override ISerializer<T> GetSerializer<T>() => null;
+            protected override ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>() => null;
         }
 
         /// <summary>
@@ -1345,7 +1423,7 @@ namespace ProtoBuf.Meta
         /// <summary>
         /// Indicates whether the supplied type is explicitly modelled by the model
         /// </summary>
-        internal bool IsDefined(Type type, CompatibilityLevel ambient) => type is object && DynamicStub.IsKnownType(type, this, ambient);
+        internal bool IsDefined(Type type, CompatibilityLevel ambient) => type is not null && DynamicStub.IsKnownType(type, this, ambient);
 
         /// <summary>
         /// Get a typed serializer for <typeparamref name="T"/>
@@ -1353,7 +1431,7 @@ namespace ProtoBuf.Meta
         protected virtual ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
             => this as ISerializer<T>;
 
-        internal virtual ISerializer<T> GetSerializerCore<T>(CompatibilityLevel ambient)
+        internal virtual ISerializer<T> GetSerializerCore<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(CompatibilityLevel ambient)
             => GetSerializer<T>();
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1375,15 +1453,16 @@ namespace ProtoBuf.Meta
             return default;
         }
 
-        internal static T CreateInstance<T>(ISerializationContext context, ISerializer<T> serializer = null)
+        internal static T CreateInstance<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(ISerializationContext context, ISerializer<T> serializer = null)
         {
             if (TypeHelper<T>.IsReferenceType)
             {
                 serializer ??= TypeModel.TryGetSerializer<T>(context?.Model);
                 T obj = default;
                 if (serializer is IFactory<T> factory) obj = factory.Create(context);
+
                 // note we already know this is a ref-type
-                if (obj is null) obj = ActivatorCreate<T>();
+                obj ??= ActivatorCreate<T>();
                 return obj;
             }
             else
@@ -1393,7 +1472,7 @@ namespace ProtoBuf.Meta
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static T ActivatorCreate<T>()
+        internal static T ActivatorCreate<[DynamicallyAccessedMembers(DynamicAccess.Activated)] T>()
         {
             try
             {
@@ -1409,6 +1488,61 @@ namespace ProtoBuf.Meta
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(TypeModel model, CompatibilityLevel ambient = default)
            => SerializerCache<PrimaryTypeProvider, T>.InstanceField
+            ?? model?.GetSerializerCore<T>(ambient)
+            ?? NoSerializer<T>(model);
+
+        /// <summary>
+        /// Resolve a serializer for <typeparamref name="T"/> from a generic path that is only
+        /// *sometimes* a fallback - i.e. one whose caller usually supplies the serializer outright.
+        /// </summary>
+        /// <remarks>
+        /// <para>The point of this is trimming, not behaviour: the two arms are the same resolution.
+        /// A generic utility that ends <c>serializer ??= GetSerializer&lt;T&gt;(model)</c> must
+        /// declare <see cref="DynamicAccess.ContractType"/> on its own <c>T</c>, and every
+        /// instantiation then inherits that demand - including generated models, which pass a
+        /// serializer and never reach the fallback at all.</para>
+        /// <para>Under native AOT ILC substitutes <c>IsDynamicCodeSupported</c> with a constant and
+        /// removes the dynamic arm <em>before</em> trim analysis runs, so the demand disappears
+        /// rather than moving to the caller - which is what distinguishes this from plain annotation
+        /// removal, and from the <c>Requires*</c> attempt before it. Callers may therefore leave
+        /// their own <c>T</c> unannotated.</para>
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static ISerializer<T> ResolveSerializer<T>(TypeModel model, CompatibilityLevel ambient = default)
+        {
+#if PLAT_DYNAMIC_ACCESS_ATTR
+            if (!RuntimeFeature.IsDynamicCodeSupported) return GetSerializerWithoutReflection<T>(model, ambient);
+#endif
+            return GetSerializerAllowingReflection<T>(model, ambient);
+        }
+
+        // the "annotation demanded" arm; a separate method purely so that the suppression on the
+        // other arm cannot accidentally cover this one
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        [UnconditionalSuppressMessage("Trimming", "IL2091",
+            Justification = "The annotation is genuinely required here, and this arm only survives trim analysis when dynamic code does too - see ResolveSerializer.")]
+        private static ISerializer<T> GetSerializerAllowingReflection<T>(TypeModel model, CompatibilityLevel ambient)
+            => GetSerializer<T>(model, ambient);
+
+        /// <summary>
+        /// The resolution that remains available once dynamic code does not: the inbuilt serializers,
+        /// then whatever the model hands out directly.
+        /// </summary>
+        /// <remarks>
+        /// This is the same call chain as <see cref="GetSerializer{T}(TypeModel, CompatibilityLevel)"/>
+        /// - deliberately, since a generated model resolves a repeated enum through it (we pass no
+        /// serializer and rely on <c>ISerializerProxy&lt;TEnum&gt;</c>, so an arm that threw would
+        /// break exactly the shapes AotSmoke covers). What differs is the annotation: the only
+        /// override on this route that reflects over <typeparamref name="T"/> is
+        /// <c>RuntimeTypeModel</c>'s, and it cannot build a serializer at all without dynamic code.
+        /// Where both arms *are* live - ordinary trimming - the other one preserves
+        /// <typeparamref name="T"/> anyway, so the suppression closes no hole that was open.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        [UnconditionalSuppressMessage("Trimming", "IL2091",
+            Justification = "Reached only where RuntimeTypeModel - the one override that reflects over T - cannot function; see the remarks.")]
+        private static ISerializer<T> GetSerializerWithoutReflection<T>(TypeModel model, CompatibilityLevel ambient)
+            => SerializerCache<PrimaryTypeProvider, T>.InstanceField
             ?? model?.GetSerializerCore<T>(ambient)
             ?? NoSerializer<T>(model);
 
@@ -1454,12 +1588,12 @@ namespace ProtoBuf.Meta
 
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static ISerializer<T> TryGetSerializer<T>(TypeModel model)
+        internal static ISerializer<T> TryGetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(TypeModel model)
           => SerializerCache<PrimaryTypeProvider, T>.InstanceField
             ?? model?.GetSerializer<T>();
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static ISubTypeSerializer<T> GetSubTypeSerializer<T>(TypeModel model) where T : class
+        internal static ISubTypeSerializer<T> GetSubTypeSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(TypeModel model) where T : class
            => model?.GetSerializer<T>() as ISubTypeSerializer<T>
             ?? NoSubTypeSerializer<T>(model);
 
@@ -1554,7 +1688,7 @@ namespace ProtoBuf.Meta
             PrepareDeserialize(value, ref type);
             try
             {
-                if (!TrySerializeAuxiliaryType(ref writeState, type, DataFormat.Default, TypeModel.ListItemTag, value, false, null))
+                if (!TrySerializeAuxiliaryType(ref writeState, type, DataFormat.Default, TypeModel.ListItemTag, value, false, null, isRoot: true))
                     ThrowUnexpectedType(type, this);
                 writeState.Close();
             }
@@ -1572,7 +1706,7 @@ namespace ProtoBuf.Meta
             try
             {
                 value = null; // start from scratch!
-                TryDeserializeAuxiliaryType(ref readState, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, true, false, null);
+                TryDeserializeAuxiliaryType(ref readState, DataFormat.Default, TypeModel.ListItemTag, type, ref value, true, false, true, false, null, isRoot: true);
             }
             finally
             {
@@ -1598,8 +1732,15 @@ namespace ProtoBuf.Meta
         /// Indicates that while an inheritance tree exists, the exact type encountered was not
         /// specified in that hierarchy and cannot be processed.
         /// </summary>
+        // T is deliberately *not* annotated: nothing here inspects its members. IsSubType<T> is
+        // `typeof(T) != value.GetType()`, and the pair then goes to the Type-based overload, whose
+        // parameters carry no demand of their own. A ContractType demand here was expensive rather
+        // than idle - the mask includes PublicNestedTypes, and a .proto DTO nests its enums inside
+        // the message, so it kept those enums' members reflectable, inherited statics included; that
+        // is where the IL3050s naming Enum.GetValues came from. This call is emitted for every
+        // non-sealed reference-type contract, so the demand applied to the whole model.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void ThrowUnexpectedSubtype<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(T value) where T : class
+        public static void ThrowUnexpectedSubtype<T>(T value) where T : class
         {
             if (IsSubType<T>(value)) ThrowUnexpectedSubtype(typeof(T), value.GetType());
         }
@@ -1630,10 +1771,10 @@ namespace ProtoBuf.Meta
         {
             string fullName = type is null ? "(unknown)" : type.FullName;
 
-            if (type is object)
+            if (type is not null)
             {
                 Type baseType = type.BaseType;
-                if (baseType is object && baseType
+                if (baseType is not null && baseType
                     .IsGenericType && baseType.GetGenericTypeDefinition().Name == "GeneratedMessage`2")
                 {
                     ThrowHelper.ThrowInvalidOperationException(
@@ -1645,7 +1786,7 @@ namespace ProtoBuf.Meta
             {
                 ThrowHelper.ThrowInvalidOperationException("Type is not expected, and no contract can be inferred: " + fullName);
             }
-            catch (Exception ex) when (model is object)
+            catch (Exception ex) when (model is not null)
             {
                 ex.Data["TypeModel"] = model.ToString();
                 throw;
@@ -1667,10 +1808,10 @@ namespace ProtoBuf.Meta
 
         internal static string SerializeType(TypeModel model, System.Type type)
         {
-            if (model is object)
+            if (model is not null)
             {
                 TypeFormatEventHandler handler = model.DynamicTypeFormatting;
-                if (handler is object)
+                if (handler is not null)
                 {
                     TypeFormatEventArgs args = new TypeFormatEventArgs(type);
                     handler(model, args);
@@ -1682,14 +1823,14 @@ namespace ProtoBuf.Meta
 
         internal static Type DeserializeType(TypeModel model, string value)
         {
-            if (model is object)
+            if (model is not null)
             {
                 TypeFormatEventHandler handler = model.DynamicTypeFormatting;
-                if (handler is object)
+                if (handler is not null)
                 {
                     TypeFormatEventArgs args = new TypeFormatEventArgs(value);
                     handler(model, args);
-                    if (args.Type is object) return args.Type;
+                    if (args.Type is not null) return args.Type;
                 }
             }
             return Type.GetType(value);
@@ -1724,7 +1865,7 @@ namespace ProtoBuf.Meta
             static bool CheckIfNullableT(ref Type type)
             {
                 Type tmp = Nullable.GetUnderlyingType(type);
-                if (tmp is object)
+                if (tmp is not null)
                 {
                     type = tmp;
                     return true;
@@ -1785,7 +1926,7 @@ namespace ProtoBuf.Meta
             else
             {
                 options = new SchemaGenerationOptions { Syntax = syntax };
-                if (type is object) options.Types.Add(type);
+                if (type is not null) options.Types.Add(type);
             }
             return GetSchema(options);
         }
@@ -1807,6 +1948,8 @@ namespace ProtoBuf.Meta
         /// are provided on a single API as it is essential that both are mapped identically at all times.
         /// </summary>
         public event TypeFormatEventHandler DynamicTypeFormatting;
+
+#pragma warning disable SYSLIB0011 // binary formatter - legacy only
 
         /// <summary>
         /// Creates a new IFormatter that uses protocol-buffer [de]serialization.
@@ -1853,8 +1996,12 @@ namespace ProtoBuf.Meta
                 }
             }
 
+#pragma warning disable SYSLIB0050 // binary formatter - legacy only
             public System.Runtime.Serialization.ISurrogateSelector SurrogateSelector { get; set; }
+#pragma warning restore SYSLIB0050 // binary formatter - legacy only
         }
+
+#pragma warning restore SYSLIB0011 // binary formatter - legacy only
 
 #if DEBUG // this is used by some unit tests only, to ensure no buffering when buffering is disabled
         /// <summary>
@@ -1871,7 +2018,7 @@ namespace ProtoBuf.Meta
             {
                 Type type = Type.GetType(name);
 
-                if (type is object) return type;
+                if (type is not null) return type;
             }
             catch { }
             try
@@ -1879,10 +2026,10 @@ namespace ProtoBuf.Meta
                 int i = name.IndexOf(',');
                 string fullName = (i > 0 ? name.Substring(0, i) : name).Trim();
 
-                if (assembly is null) assembly = Assembly.GetCallingAssembly();
+                assembly ??= Assembly.GetCallingAssembly();
 
                 Type type = assembly?.GetType(fullName);
-                if (type is object) return type;
+                if (type is not null) return type;
             }
             catch { }
             return null;

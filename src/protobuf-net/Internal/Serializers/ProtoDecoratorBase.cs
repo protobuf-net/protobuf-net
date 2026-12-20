@@ -4,8 +4,10 @@ namespace ProtoBuf.Internal.Serializers
 {
     internal abstract class ProtoDecoratorBase : IRuntimeProtoSerializerNode
     {
+        public virtual bool IsScalar => Tail.IsScalar;
         public abstract Type ExpectedType { get; }
         protected readonly IRuntimeProtoSerializerNode Tail;
+        internal IRuntimeProtoSerializerNode TailNode => Tail;
         protected ProtoDecoratorBase(IRuntimeProtoSerializerNode tail)
         {
             this.Tail = tail;

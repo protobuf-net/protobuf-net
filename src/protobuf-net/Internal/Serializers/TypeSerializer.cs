@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 
 namespace ProtoBuf.Internal.Serializers
@@ -14,7 +15,7 @@ namespace ProtoBuf.Internal.Serializers
     {
         public static IProtoTypeSerializer Create(Type forType, int[] fieldNumbers, IRuntimeProtoSerializerNode[] serializers, MethodInfo[] baseCtorCallbacks, bool isRootType, bool useConstructor, bool assertKnownType, CallbackSet callbacks, Type constructType, MethodInfo factory, Type rootType, SerializerFeatures features)
         {
-            var obj = (TypeSerializer)(rootType is object
+            var obj = (TypeSerializer)(rootType is not null
                 ? Activator.CreateInstance(typeof(InheritanceTypeSerializer<,>).MakeGenericType(rootType, forType), nonPublic: true)
                 : Activator.CreateInstance(typeof(TypeSerializer<>).MakeGenericType(forType), nonPublic: true));
             
@@ -106,6 +107,7 @@ namespace ProtoBuf.Internal.Serializers
     }
     internal class TypeSerializer<T> : TypeSerializer, ISerializer<T>, IFactory<T>, IProtoTypeSerializer
     {
+        bool IRuntimeProtoSerializerNode.IsScalar => false;
         public virtual bool HasInheritance => false;
         public virtual void EmitReadRoot(CompilerContext context, Local valueFrom)
             => ((IRuntimeProtoSerializerNode)this).EmitRead(context, valueFrom);
@@ -119,7 +121,7 @@ namespace ProtoBuf.Internal.Serializers
 
         public virtual T Read(ref ProtoReader.State state, T value)
         {
-            if (value is null) value = (T)CreateInstance(state.Context);
+            value ??= (T)CreateInstance(state.Context);
 
             Callback(ref value, TypeModel.CallbackType.BeforeDeserialize, state.Context);
             DeserializeBody(ref state, ref value, (ref T o) => o, (ref T o, T v) => o = v);
@@ -136,8 +138,8 @@ namespace ProtoBuf.Internal.Serializers
 
         public bool HasCallbacks(TypeModel.CallbackType callbackType)
         {
-            if (!isRootType) return false;
-            if (callbacks is object && callbacks[callbackType] is object) return true;
+            if (!GetFlag(StateFlags.IsRootType)) return false;
+            if (callbacks is not null && callbacks[callbackType] is not null) return true;
             for (int i = 0; i < serializers.Length; i++)
             {
                 if (serializers[i].ExpectedType != ExpectedType && ((IProtoTypeSerializer)serializers[i]).HasCallbacks(callbackType)) return true;
@@ -152,7 +154,32 @@ namespace ProtoBuf.Internal.Serializers
         Type IProtoTypeSerializer.BaseType => BaseType;
         private IRuntimeProtoSerializerNode[] serializers;
         private int[] fieldNumbers;
-        private bool isRootType, useConstructor, isExtensible, hasConstructor, assertKnownType;
+
+        enum StateFlags
+        {
+            None = 0,
+            IsRootType = 1 << 0,
+            HasConstructor = 1 << 1,
+            UseConstructor = 1 << 2,
+            IsExtensible = 1 << 3,
+            IsTypedExtensible = 1 << 4,
+            AssertKnownType = 1 << 5,
+        }
+        private StateFlags flags;
+        private void SetFlag(StateFlags flag, bool value)
+        {
+            if (value)
+            {
+                flags |= flag;
+            }
+            else
+            {
+                flags &= ~flag;
+            }
+        }
+        private bool GetFlag(StateFlags flag)
+            => (flags & flag) != 0;
+
         private CallbackSet callbacks;
         private MethodInfo[] baseCtorCallbacks;
         private MethodInfo factory;
@@ -163,8 +190,8 @@ namespace ProtoBuf.Internal.Serializers
             bool isRootType, bool useConstructor, bool assertKnownType,
             CallbackSet callbacks, Type constructType, MethodInfo factory, SerializerFeatures features)
         {
-            Debug.Assert(fieldNumbers is object);
-            Debug.Assert(serializers is object);
+            Debug.Assert(fieldNumbers is not null);
+            Debug.Assert(serializers is not null);
             Debug.Assert(fieldNumbers.Length == serializers.Length);
 
             Array.Sort(fieldNumbers, serializers);
@@ -200,11 +227,11 @@ namespace ProtoBuf.Internal.Serializers
             this.serializers = serializers;
             this.fieldNumbers = fieldNumbers;
             this.callbacks = callbacks;
-            this.isRootType = isRootType;
-            this.useConstructor = useConstructor;
-            this.assertKnownType = assertKnownType;
+            SetFlag(StateFlags.IsRootType, isRootType);
+            SetFlag(StateFlags.UseConstructor, useConstructor);
+            SetFlag(StateFlags.AssertKnownType, assertKnownType);
 
-            if (baseCtorCallbacks is object)
+            if (baseCtorCallbacks is not null)
             {
                 foreach (var cb in baseCtorCallbacks)
                 {
@@ -217,27 +244,32 @@ namespace ProtoBuf.Internal.Serializers
 
             this.baseCtorCallbacks = baseCtorCallbacks;
 
-            if (Nullable.GetUnderlyingType(forType) is object)
+            if (Nullable.GetUnderlyingType(forType) is not null)
             {
 #pragma warning disable CA2208 // Instantiate argument exceptions correctly - this is contextually fine
                 throw new ArgumentException("Cannot create a TypeSerializer for nullable types", nameof(forType));
 #pragma warning restore CA2208 // Instantiate argument exceptions correctly
             }
-            if (iextensible.IsAssignableFrom(forType))
+
+            bool isExtensible = TypeSerializerMethodCache.Type_IExtensible.IsAssignableFrom(forType);
+            bool isTypedExtensible = TypeSerializerMethodCache.Type_ITypedIExtensible.IsAssignableFrom(forType);
+            if (isExtensible || isTypedExtensible)
             {
-                if (forType.IsValueType || !isRootType || hasSubTypes)
+                if (forType.IsValueType || ((!isRootType || hasSubTypes) && !isTypedExtensible))
                 {
-                    throw new NotSupportedException("IExtensible is not supported in structs or classes with inheritance");
+                    throw new NotSupportedException(nameof(IExtensible) + " is not supported in structs or classes with inheritance without " + nameof(ITypedExtensible));
                 }
-                isExtensible = true;
+                SetFlag(StateFlags.IsExtensible, isExtensible);
+                SetFlag(StateFlags.IsTypedExtensible, isTypedExtensible);
             }
-            hasConstructor = !constructType.IsAbstract && Helpers.GetConstructor(constructType, Type.EmptyTypes, true) is object;
+            bool hasConstructor = !constructType.IsAbstract && Helpers.GetConstructor(constructType, Type.EmptyTypes, true) is not null;
+            SetFlag(StateFlags.HasConstructor, hasConstructor);
             if (constructType != forType && useConstructor && !hasConstructor)
             {
                 throw new ArgumentException("The supplied default implementation cannot be created: " + constructType.FullName, nameof(constructType));
             }
 
-            if (HasInheritance && callbacks is object)
+            if (HasInheritance && callbacks is not null)
             {
                 _subTypeOnBeforeDeserialize = (val, ctx) =>
                 {   // note: since this only applies when we have inheritance, we don't need to worry about
@@ -246,7 +278,6 @@ namespace ProtoBuf.Internal.Serializers
                 };
             }
         }
-        private static readonly System.Type iextensible = typeof(IExtensible);
 
         private bool CanHaveInheritance
         {
@@ -262,12 +293,12 @@ namespace ProtoBuf.Internal.Serializers
 
         void IProtoTypeSerializer.Callback(object value, TypeModel.CallbackType callbackType, ISerializationContext context)
         {
-            if (isRootType && callbacks is object)
+            if (GetFlag(StateFlags.IsRootType) && callbacks is not null)
                 InvokeCallback(callbacks[callbackType], value, context);
         }
         public void Callback(ref T value, TypeModel.CallbackType callbackType, ISerializationContext context)
         {
-            if (isRootType && callbacks is object)
+            if (GetFlag(StateFlags.IsRootType) && callbacks is not null)
             {
                 object boxed = value;
                 InvokeCallback(callbacks[callbackType], boxed, context);
@@ -291,7 +322,7 @@ namespace ProtoBuf.Internal.Serializers
                 }
             }
             if (actualType == constructType) return null; // needs to be last in case the default concrete type is also a known sub-type
-            if (assertKnownType)
+            if (GetFlag(StateFlags.AssertKnownType))
             {
                 TypeModel.ThrowUnexpectedSubtype(ExpectedType, actualType); // might throw (if not a proxy)
             }
@@ -321,17 +352,58 @@ namespace ProtoBuf.Internal.Serializers
                 }
             }
             //Debug.WriteLine("<< Writing fields for " + forType.FullName);
-            if (isExtensible) state.AppendExtensionData((IExtensible)value);
+
+            if (UseTypedExtensible)
+            {
+                state.AppendExtensionData((ITypedExtensible)value, ExpectedType);
+            }
+            else if (GetFlag(StateFlags.IsExtensible))
+            {
+                state.AppendExtensionData((IExtensible)value);
+            }
             Callback(ref value, TypeModel.CallbackType.AfterSerialize, state.Context);
         }
 
         protected Action<T, ISerializationContext> _subTypeOnBeforeDeserialize;
         protected delegate T StateGetter<TState>(ref TState state);
         protected delegate void StateSetter<TState>(ref TState state, T value);
+        // per serializer: the repeated node to collect into, or null to read per occurrence; computed
+        // once from the (immutable) serializers - a benign race, since every thread computes the same
+        private IRepeatedCollecting[] _collecting;
+
+        private IRepeatedCollecting[] Collecting
+        {
+            get
+            {
+                var collecting = _collecting;
+                if (collecting is null)
+                {
+                    collecting = new IRepeatedCollecting[serializers.Length];
+                    for (int i = 0; i < serializers.Length; i++)
+                    {
+                        collecting[i] = RepeatedDecorator.FindMemberCollecting(serializers[i]);
+                    }
+                    _collecting = collecting;
+                }
+                return collecting;
+            }
+        }
+
+        // A repeated member is collected across the whole message and built once after the loop;
+        // building it per occurrence is quadratic for arrays when its runs are interleaved.
+        //
+        // DeserializeBody is on the stack once per level of message nesting, so its frame is what
+        // bounds how deep a valid message can be read: it gains exactly one local (boxes), and all of
+        // the collector work lives in the helpers below, which are never on the recursion path. An
+        // earlier cut that did the work inline overflowed the stack on a 510-deep message on net472.
+        // That is also why there is no try/finally here: a read that throws part-way abandons its
+        // rented buffers to the GC rather than returning them to the pool, which costs a little
+        // pooling and nothing else - nothing is shared, and the next read starts from fresh boxes.
         protected void DeserializeBody<TState>(ref ProtoReader.State state, ref TState bodyState, StateGetter<TState> getter, StateSetter<TState> setter)
         {
             int fieldNumber, lastFieldNumber = 0, lastFieldIndex = 0;
             bool fieldHandled;
+            object[] boxes = null;
 
             //Debug.WriteLine(">> Reading fields for " + forType.FullName);
             while ((fieldNumber = state.ReadFieldHeader()) > 0)
@@ -347,7 +419,11 @@ namespace ProtoBuf.Internal.Serializers
                     {
                         IRuntimeProtoSerializerNode ser = serializers[i];
                         //Debug.WriteLine(": " + ser.ToString());
-                        if (ser is IProtoTypeSerializer ts && ts.IsSubType)
+                        if (TryCollect(ref state, i, ref boxes))
+                        {
+                            // collected only: the member itself is not touched until the loop has finished
+                        }
+                        else if (ser is IProtoTypeSerializer ts && ts.IsSubType)
                         {
                             // sub-types are implemented differently; pass the entire
                             // state through and unbox again to observe any changes
@@ -377,7 +453,12 @@ namespace ProtoBuf.Internal.Serializers
                 if (!fieldHandled)
                 {
                     //Debug.WriteLine(": [" + fieldNumber + "] (unknown)");
-                    if (isExtensible)
+                    if (UseTypedExtensible)
+                    {
+                        var val = getter(ref bodyState);
+                        state.AppendExtensionData((ITypedExtensible)val, ExpectedType);
+                    }
+                    else if (GetFlag(StateFlags.IsExtensible))
                     {
                         var val = getter(ref bodyState);
                         state.AppendExtensionData((IExtensible)val);
@@ -388,13 +469,54 @@ namespace ProtoBuf.Internal.Serializers
                     }
                 }
             }
+            if (boxes is not null)
+            {
+                CompleteCollected(ref state, ref bodyState, getter, setter, boxes);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)] // keep its locals out of DeserializeBody's frame
+        private bool TryCollect(ref ProtoReader.State state, int index, ref object[] boxes)
+        {
+            var node = Collecting[index];
+            if (node is null) return false;
+            boxes ??= new object[serializers.Length];
+            node.Collect(ref state, boxes[index] ??= node.CreateBox());
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void CompleteCollected<TState>(ref ProtoReader.State state, ref TState bodyState, StateGetter<TState> getter, StateSetter<TState> setter, object[] boxes)
+        {
+            var collecting = Collecting;
+            try
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] is not { } box || !collecting[i].HasValue(box)) continue;
+                    var value = getter(ref bodyState);
+                    object boxed = value;
+                    ((IMemberCompleting)serializers[i]).Complete(ref state, boxed, box);
+                    if (ExpectedType.IsValueType)
+                    {   // make sure changes to structs are preserved
+                        setter(ref bodyState, (T)boxed);
+                    }
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] is { } box) collecting[i].Release(box);
+                }
+            }
         }
 
         private object InvokeCallback(MethodInfo method, object obj, ISerializationContext serializationContext)
         {
             object result = null;
             object[] args;
-            if (method is object)
+            if (method is not null)
             {   // pass in a streaming context if one is needed, else null
                 bool handled;
                 ParameterInfo[] parameters = method.GetParameters();
@@ -439,13 +561,13 @@ namespace ProtoBuf.Internal.Serializers
         {
             //Debug.WriteLine("* creating : " + forType.FullName);
             object obj;
-            if (factory is object)
+            if (factory is not null)
             {
                 obj = InvokeCallback(factory, null, context);
             }
-            else if (useConstructor)
+            else if (GetFlag(StateFlags.UseConstructor))
             {
-                if (!hasConstructor) TypeModel.ThrowCannotCreateInstance(constructType);
+                if (!GetFlag(StateFlags.HasConstructor)) TypeModel.ThrowCannotCreateInstance(constructType);
                 obj = Activator.CreateInstance(constructType, nonPublic: true);
             }
             else
@@ -552,17 +674,17 @@ namespace ProtoBuf.Internal.Serializers
                             {
                                 ser.EmitWrite(ctx, typed);
                             }
-                            
+
                             ctx.Branch(startFields, false);
                             ctx.MarkLabel(nextTest);
                         }
                     }
                 }
 
-                if (assertKnownType)
+                if (GetFlag(StateFlags.AssertKnownType))
                 {
                     MethodInfo method;
-                    if (constructType is object && constructType != ExpectedType)
+                    if (constructType is not null && constructType != ExpectedType)
                     {
                         method = TypeSerializerMethodCache.ThrowUnexpectedSubtype[2].MakeGenericMethod(ExpectedType, constructType);
                     }
@@ -585,17 +707,31 @@ namespace ProtoBuf.Internal.Serializers
             }
 
             // extension data
-            if (isExtensible)
+            if (UseTypedExtensible)
             {
-                ctx.EmitStateBasedWrite(nameof(ProtoWriter.State.AppendExtensionData), loc);
+                using var tmp = ctx.GetLocalWithValue(typeof(ITypedExtensible), loc);
+                ctx.LoadState();
+                ctx.LoadValue(tmp);
+                ctx.LoadValue(ExpectedType);
+                ctx.EmitCall(TypeSerializerMethodCache.Method_Write_AppendExtensionData_ITypedExtensible);
             }
+            else if (GetFlag(StateFlags.IsExtensible))
+            {
+                using var tmp = ctx.GetLocalWithValue(typeof(IExtensible), loc);
+                ctx.LoadState();
+                ctx.LoadValue(tmp);
+                ctx.EmitCall(TypeSerializerMethodCache.Method_Write_AppendExtensionData_IExtensible);
+            }
+
             // post-callbacks
             EmitCallbackIfNeeded(ctx, loc, TypeModel.CallbackType.AfterSerialize);
         }
 
+        private bool UseTypedExtensible => GetFlag(StateFlags.IsTypedExtensible) && (HasInheritance || !GetFlag(StateFlags.IsExtensible));
+
         private static void EmitInvokeCallback(Compiler.CompilerContext ctx, MethodInfo method, Type constructType, Type type, Local valueFrom)
         {
-            if (method is object)
+            if (method is not null)
             {
                 if (method.IsStatic)
                 {
@@ -607,7 +743,7 @@ namespace ProtoBuf.Internal.Serializers
                     // here, we're calling a callback *on an instance*;
                     if (type.IsValueType)
                     {
-                        Debug.Assert(valueFrom is object); // can't do that for structs
+                        Debug.Assert(valueFrom is not null); // can't do that for structs
                         ctx.LoadAddress(valueFrom, type);
                     }
                     else
@@ -642,7 +778,7 @@ namespace ProtoBuf.Internal.Serializers
                 if (handled)
                 {
                     ctx.EmitCall(method);
-                    if (constructType is object)
+                    if (constructType is not null)
                     {
                         if (method.ReturnType == typeof(object))
                         {
@@ -659,8 +795,8 @@ namespace ProtoBuf.Internal.Serializers
 
         private void EmitCallbackIfNeeded(Compiler.CompilerContext ctx, Compiler.Local valueFrom, TypeModel.CallbackType callbackType)
         {
-            Debug.Assert(valueFrom is object);
-            if (isRootType && ((IProtoTypeSerializer)this).HasCallbacks(callbackType))
+            Debug.Assert(valueFrom is not null);
+            if (GetFlag(StateFlags.IsRootType) && ((IProtoTypeSerializer)this).HasCallbacks(callbackType))
             {
                 if (HasInheritance && callbackType == TypeModel.CallbackType.BeforeDeserialize)
                 {
@@ -737,7 +873,7 @@ namespace ProtoBuf.Internal.Serializers
         void IRuntimeProtoSerializerNode.EmitRead(CompilerContext ctx, Local valueFrom)
         {
             Type inputType = HasInheritance ? typeof(SubTypeState<>).MakeGenericType(ExpectedType) : ExpectedType;
-            Debug.Assert(valueFrom is object);
+            Debug.Assert(valueFrom is not null);
 
             using Compiler.Local loc = ctx.GetLocalWithValue(inputType, valueFrom);
             using Compiler.Local fieldNumber = new Compiler.Local(ctx, typeof(int));
@@ -753,7 +889,7 @@ namespace ProtoBuf.Internal.Serializers
                 if (HasInheritance)
                 {
                     var method = callbacks?[TypeModel.CallbackType.BeforeDeserialize];
-                    if (method is object)
+                    if (method is not null)
                     {
                         // subTypeState.OnBeforeDeserialize(callbackField);
                         ctx.LoadAddress(loc, inputType);
@@ -765,6 +901,19 @@ namespace ProtoBuf.Internal.Serializers
                 else
                 {   // nice and simple; just call it
                     EmitCallbackIfNeeded(ctx, loc, TypeModel.CallbackType.BeforeDeserialize);
+                }
+            }
+
+            // a repeated member is collected across the whole message, and built once after the loop;
+            // building it per occurrence is quadratic for arrays when its runs are interleaved
+            Dictionary<IRuntimeProtoSerializerNode, CollectedMember> collectors = null;
+            foreach (var serializer in serializers)
+            {
+                if (RepeatedDecorator.FindCollecting(serializer) is { } collecting)
+                {
+                    var collector = new Compiler.Local(ctx, collecting.CollectorType);
+                    ctx.InitLocal(collecting.CollectorType, collector); // locals are pooled, so not necessarily zeroed
+                    (collectors ??= new())[serializer] = new CollectedMember(collecting, collector);
                 }
             }
 
@@ -784,7 +933,7 @@ namespace ProtoBuf.Internal.Serializers
                     Compiler.CodeLabel processThisField = ctx.DefineLabel();
                     ctx.BranchIfEqual(processThisField, true);
                     ctx.Branch(tryNextField, false);
-                    WriteFieldHandler(ctx, ExpectedType, loc, processThisField, @continue, group.Items[0]);
+                    WriteFieldHandler(ctx, ExpectedType, loc, processThisField, @continue, group.Items[0], collectors);
                 }
                 else
                 {   // implement as a jump-table-based switch
@@ -801,18 +950,23 @@ namespace ProtoBuf.Internal.Serializers
                     ctx.Branch(tryNextField, false);
                     for (int i = 0; i < groupItemCount; i++)
                     {
-                        WriteFieldHandler(ctx, ExpectedType, loc, jmp[i], @continue, group.Items[i]);
+                        WriteFieldHandler(ctx, ExpectedType, loc, jmp[i], @continue, group.Items[i], collectors);
                     }
                 }
                 ctx.MarkLabel(tryNextField);
             }
 
             ctx.LoadState();
-            if (isExtensible)
+            if (UseTypedExtensible)
             {
                 LoadFromState(ctx, loc);
-                ctx.EmitCall(typeof(ProtoReader.State).GetMethod(nameof(ProtoReader.State.AppendExtensionData),
-                    new[] { typeof(IExtensible) }));
+                ctx.LoadValue(ExpectedType);
+                ctx.EmitCall(TypeSerializerMethodCache.Method_Read_AppendExtensionData_ITypedExtensible);
+            }
+            else if (GetFlag(StateFlags.IsExtensible))
+            {
+                LoadFromState(ctx, loc);
+                ctx.EmitCall(TypeSerializerMethodCache.Method_Read_AppendExtensionData_IExtensible);
             }
             else
             {
@@ -825,6 +979,25 @@ namespace ProtoBuf.Internal.Serializers
             ctx.LoadValue(0);
             ctx.BranchIfGreater(processField, false);
 
+            if (collectors is not null)
+            {
+                // complete each collected member, in declaration order, by running its ordinary read
+                // chain with the repeated node redirected to CompleteRepeated
+                foreach (var serializer in serializers)
+                {
+                    if (!collectors.TryGetValue(serializer, out var pair)) continue;
+                    var skip = ctx.DefineLabel();
+                    ctx.LoadAddress(pair.Collector, pair.Node.CollectorType);
+                    ctx.EmitCall(pair.Node.CollectorType.GetProperty(nameof(RepeatedCollector<int>.HasValue)).GetGetMethod());
+                    ctx.BranchIfFalse(skip, false);
+                    ctx.SetCollector(pair.Node, pair.Collector);
+                    EmitMemberRead(ctx, loc, serializer);
+                    ctx.ClearCollector(pair.Node);
+                    ctx.MarkLabel(skip);
+                    pair.Collector.Dispose();
+                }
+            }
+
             // post-callbacks
             if (HasCallbacks(TypeModel.CallbackType.AfterDeserialize))
             {
@@ -836,7 +1009,7 @@ namespace ProtoBuf.Internal.Serializers
                 // in this scenario, before exiting, we'll leave the T on the stack
                 LoadFromState(ctx, loc);
             }
-            else if (valueFrom is object && !loc.IsSame(valueFrom))
+            else if (valueFrom is not null && !loc.IsSame(valueFrom))
             {
                 LoadFromState(ctx, loc);
                 ctx.StoreValue(valueFrom);
@@ -847,9 +1020,24 @@ namespace ProtoBuf.Internal.Serializers
 #pragma warning disable IDE0060
             Compiler.CompilerContext ctx, Type expected, Compiler.Local loc,
 #pragma warning restore IDE0060
-            Compiler.CodeLabel handler, Compiler.CodeLabel @continue, IRuntimeProtoSerializerNode serializer)
+            Compiler.CodeLabel handler, Compiler.CodeLabel @continue, IRuntimeProtoSerializerNode serializer,
+            Dictionary<IRuntimeProtoSerializerNode, CollectedMember> collectors)
         {
             ctx.MarkLabel(handler);
+            if (collectors is not null && collectors.TryGetValue(serializer, out var pair))
+            {
+                // collect only: the member itself is not touched until the loop has finished
+                pair.Node.EmitCollect(ctx, pair.Collector);
+            }
+            else
+            {
+                EmitMemberRead(ctx, loc, serializer);
+            }
+            ctx.Branch(@continue, false); // "continue"
+        }
+
+        private void EmitMemberRead(Compiler.CompilerContext ctx, Compiler.Local loc, IRuntimeProtoSerializerNode serializer)
+        {
 
             //Type serType = serializer.ExpectedType;
 
@@ -956,26 +1144,25 @@ namespace ProtoBuf.Internal.Serializers
             //    }
             //    ctx.StoreValue(loc);
             //}
-            ctx.Branch(@continue, false); // "continue"
         }
 
         bool IProtoTypeSerializer.ShouldEmitCreateInstance
-            => factory is object || !useConstructor;
+            => factory is not null || !GetFlag(StateFlags.UseConstructor);
 
         void IProtoTypeSerializer.EmitCreateInstance(Compiler.CompilerContext ctx, bool callNoteObject)
         {
             // different ways of creating a new instance
-            if (factory is object)
+            if (factory is not null)
             {
                 EmitInvokeCallback(ctx, factory, constructType, ExpectedType, null);
             }
-            else if (!useConstructor)
+            else if (!GetFlag(StateFlags.UseConstructor))
             {   // DataContractSerializer style
                 ctx.LoadValue(constructType);
                 ctx.EmitCall(typeof(BclHelpers).GetMethod(nameof(BclHelpers.GetUninitializedObject)));
                 ctx.Cast(ExpectedType);
             }
-            else if (constructType.IsClass && hasConstructor)
+            else if (constructType.IsClass && GetFlag(StateFlags.HasConstructor))
             {   // XmlSerializer style
                 ctx.EmitCtor(constructType);
             }
@@ -991,7 +1178,7 @@ namespace ProtoBuf.Internal.Serializers
 
             // at this point we have an ExpectedType on the stack
 
-            if (callNoteObject || baseCtorCallbacks is object)
+            if (callNoteObject || baseCtorCallbacks is not null)
             {
                 // we're going to need it multiple times; use a local
                 using var loc = new Local(ctx, ExpectedType);
@@ -1020,7 +1207,7 @@ namespace ProtoBuf.Internal.Serializers
         }
         private void EmitCreateIfNull(Compiler.CompilerContext ctx, Compiler.Local storage)
         {
-            Debug.Assert(storage is object);
+            Debug.Assert(storage is not null);
             if (!ExpectedType.IsValueType)
             {
                 Compiler.CodeLabel afterNullCheck = ctx.DefineLabel();
@@ -1038,6 +1225,13 @@ namespace ProtoBuf.Internal.Serializers
 
     internal static class TypeSerializerMethodCache
     {
+        internal static readonly Type Type_IExtensible = typeof(IExtensible), Type_ITypedIExtensible = typeof(ITypedExtensible);
+        internal static readonly MethodInfo
+            Method_Write_AppendExtensionData_IExtensible = typeof(ProtoWriter.State).GetMethod(nameof(ProtoWriter.State.AppendExtensionData), new[] { typeof(IExtensible) }),
+            Method_Write_AppendExtensionData_ITypedExtensible = typeof(ProtoWriter.State).GetMethod(nameof(ProtoWriter.State.AppendExtensionData), new[] { typeof(ITypedExtensible), typeof(Type) }),
+            Method_Read_AppendExtensionData_IExtensible = typeof(ProtoReader.State).GetMethod(nameof(ProtoReader.State.AppendExtensionData), new[] { typeof(IExtensible) }),
+            Method_Read_AppendExtensionData_ITypedExtensible = typeof(ProtoReader.State).GetMethod(nameof(ProtoReader.State.AppendExtensionData), new[] { typeof(ITypedExtensible), typeof(Type) });
+
         internal static readonly Dictionary<int,MethodInfo> ThrowUnexpectedSubtype
         = (from method in typeof(TypeModel).GetMethods(BindingFlags.Static | BindingFlags.Public)
                 where method.Name == nameof(TypeModel.ThrowUnexpectedSubtype) && method.IsGenericMethodDefinition

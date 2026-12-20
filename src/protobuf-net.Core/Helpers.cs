@@ -1,7 +1,6 @@
 ﻿
 using System;
 using System.IO;
-using System.Text;
 using System.Reflection;
 using ProtoBuf.Internal;
 
@@ -24,7 +23,7 @@ namespace ProtoBuf
 
         internal static MethodInfo GetInstanceMethod(Type declaringType, string name, Type[] types)
         {
-            if (types is null) types = Type.EmptyTypes;
+            types ??= Type.EmptyTypes;
             return declaringType.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                 null, types, null);
         }
@@ -59,7 +58,16 @@ namespace ProtoBuf
             if (type == typeof(Guid)) return ProtoTypeCode.Guid;
             if (type == typeof(Uri)) return ProtoTypeCode.Uri;
             if (type == typeof(byte[])) return ProtoTypeCode.ByteArray;
+            if (type == typeof(ArraySegment<byte>)) return ProtoTypeCode.ByteArraySegment;
+            if (type == typeof(Memory<byte>)) return ProtoTypeCode.ByteMemory;
+            if (type == typeof(ReadOnlyMemory<byte>)) return ProtoTypeCode.ByteReadOnlyMemory;
             if (type == typeof(Type)) return ProtoTypeCode.Type;
+            if (type == typeof(IntPtr)) return ProtoTypeCode.IntPtr;
+            if (type == typeof(UIntPtr)) return ProtoTypeCode.UIntPtr;
+#if NET6_0_OR_GREATER
+            if (type == typeof(DateOnly)) return ProtoTypeCode.DateOnly;
+            if (type == typeof(TimeOnly)) return ProtoTypeCode.TimeOnly;
+#endif
 
             return ProtoTypeCode.Unknown;
         }
@@ -67,11 +75,11 @@ namespace ProtoBuf
         internal static MethodInfo GetGetMethod(PropertyInfo property, bool nonPublic, bool allowInternal)
         {
             if (property is null) return null;
-            MethodInfo method = property.GetGetMethod(nonPublic);
+            var method = property.GetGetMethod(nonPublic);
             if (method is null && !nonPublic && allowInternal)
             { // could be "internal" or "protected internal"; look for a non-public, then back-check
                 method = property.GetGetMethod(true);
-                if (method is null && !(method.IsAssembly || method.IsFamilyOrAssembly))
+                if (method is not null && !(method.IsAssembly || method.IsFamilyOrAssembly))
                 {
                     method = null;
                 }
@@ -83,11 +91,11 @@ namespace ProtoBuf
         {
             if (property is null) return null;
 
-            MethodInfo method = property.GetSetMethod(nonPublic);
+            var method = property.GetSetMethod(nonPublic);
             if (method is null && !nonPublic && allowInternal)
             { // could be "internal" or "protected internal"; look for a non-public, then back-check
-                method = property.GetGetMethod(true);
-                if (method is null && !(method.IsAssembly || method.IsFamilyOrAssembly))
+                method = property.GetSetMethod(true);
+                if (method is not null && !(method.IsAssembly || method.IsFamilyOrAssembly))
                 {
                     method = null;
                 }
@@ -128,10 +136,10 @@ namespace ProtoBuf
 
         internal static MemberInfo[] GetInstanceFieldsAndProperties(Type type, bool publicOnly)
         {
-            BindingFlags flags = publicOnly ? BindingFlags.Public | BindingFlags.Instance : BindingFlags.Public | BindingFlags.Instance | BindingFlags.NonPublic;
-            PropertyInfo[] props = type.GetProperties(flags);
-            FieldInfo[] fields = type.GetFields(flags);
-            MemberInfo[] members = new MemberInfo[fields.Length + props.Length];
+            var flags = publicOnly ? BindingFlags.Public | BindingFlags.Instance : BindingFlags.Public | BindingFlags.Instance | BindingFlags.NonPublic;
+            var props = type.GetProperties(flags);
+            var fields = type.GetFields(flags);
+            var members = new MemberInfo[fields.Length + props.Length];
             props.CopyTo(members, 0);
             fields.CopyTo(members, props.Length);
             return members;
@@ -177,6 +185,15 @@ namespace ProtoBuf
         ByteArray = 101,
         Guid = 102,
         Uri = 103,
-        Type = 104
+        Type = 104,
+        ByteArraySegment = 105,
+        ByteMemory = 106,
+        ByteReadOnlyMemory = 107,
+        IntPtr = 108,
+        UIntPtr = 109,
+#if NET6_0_OR_GREATER
+        DateOnly = 110,
+        TimeOnly = 111,
+#endif
     }
 }

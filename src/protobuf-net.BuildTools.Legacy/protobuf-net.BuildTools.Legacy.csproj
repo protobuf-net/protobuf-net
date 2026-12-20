@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>ProtoBuf.BuildTools</RootNamespace>
@@ -6,23 +6,63 @@
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);RS2007;NU5128</NoWarn>
-    <Description>Analyzer and Generator support for protobuf-net, using SDK 3.3.1 (pre .NET 5)</Description>
+    <Title>protobuf-net.BuildTools.Legacy</Title>
+    <Description>Analyzer and Generator support for protobuf-net, using build SDK 3</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoPackageAnalysis>true</NoPackageAnalysis>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <DefineConstants>$(DefineConstants);PLAT_NO_RECORDS;BUILD_TOOLS</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="3.3.1" Pack="false" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Pack="false" PrivateAssets="all" VersionOverride="3.8.0" />
     <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- compile what we need from protobuf-net directly; package refs cause pure pain in anaylizers-->
-    <Compile Include="../protobuf-net.Core/**/*.cs" Link="protobuf-net.Core"/>
+    <Compile Include="../protobuf-net.Core/**/*.cs" Link="protobuf-net.Core" />
     <Compile Remove="../protobuf-net.Core/obj/**/*.cs" />
+    <Compile Include="../protobuf-net.Reflection/**/*.cs" Link="protobuf-net.Reflection" />
+    <Compile Remove="../protobuf-net.Reflection/obj/**/*.cs" />
     
     <!-- cross-reference the analyzer code -->
-    <Compile Include="../protobuf-net.BuildTools/Internal/**/*.cs" Link="Internal"/>
+    <Compile Include="../protobuf-net.BuildTools/Internal/**/*.cs" Link="Internal" />
     <Compile Include="../protobuf-net.BuildTools/Analyzers/DataContractAnalyzer.cs" />
     <Compile Include="../protobuf-net.BuildTools/Analyzers/ServiceContractAnalyzer.cs" />
+    <Compile Include="../protobuf-net.BuildTools/CodeFixes/**/*.cs" />
+    <!-- the AOT migration analyzer and its fixer are deliberately *not* here: this package exists to
+         serve very old SDKs, which do not get ProtoModelGenerator, so no [ProtoModel] can exist and
+         both would be inert. Note the asymmetry that made this a build break rather than a no-op -
+         the analyzers above are listed by name, the code fixes by glob, so a new fixer arrives here
+         on its own unless it is removed. -->
+    <Compile Remove="../protobuf-net.BuildTools/CodeFixes/UseAotModelCodeFixProvider.cs" />
+    <Compile Remove="../protobuf-net.BuildTools/CodeFixes/AddProtoModelCodeFixProvider.cs" />
+    <!-- same for the gRPC one: it fixes PBN4016, which GrpcMigrationAnalyzer reports, and that analyzer
+         is not listed above either -->
+    <Compile Remove="../protobuf-net.BuildTools/CodeFixes/UseGeneratedClientFactoryCodeFixProvider.cs" />
+    <!-- Internal/** is a glob too, so the gRPC generator's plan types arrive here on their own.
+         Legacy serves very old SDKs, which never get GrpcProxyGenerator (generators are listed by
+         name, above), so these would be dead weight. Same reasoning as the AOT fixers. -->
+    <Compile Remove="../protobuf-net.BuildTools/Internal/Grpc/**/*.cs" />
+    <!-- and the Connect generator's, for the same reason. Note this is not optional tidiness: the
+         Connect plan reuses DiagnosticInfo and GrpcInterfaceModel from Internal/Grpc, which is removed
+         above, so leaving it in is a build break rather than dead weight - which is how it was found. -->
+    <Compile Remove="../protobuf-net.BuildTools/Internal/Connect/**/*.cs" />
+    <Compile Include="../protobuf-net.BuildTools/Generators/ProtoFileGenerator.cs" Link="ProtoFileGenerator.cs" />
   </ItemGroup>
+
+    <ItemGroup>
+        <!-- every .proto protobuf-net.Reflection embeds, by the same globs: a hand-kept list here
+             fell behind (google/api, google/rpc, the *_features.proto set), so an import that
+             resolved in protogen and on the website failed in a build. LinkBase keeps the
+             resource names exactly as the old per-file Link values gave them. -->
+        <EmbeddedResource Include="../protobuf-net.Reflection/google/**/*.proto" LinkBase="google" />
+        <EmbeddedResource Include="../protobuf-net.Reflection/protobuf-net/**/*.proto" LinkBase="protobuf-net" />
+    </ItemGroup>
+  <PropertyGroup Label="package validation">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>$(ProtoBufPackageBaseline)</PackageValidationBaselineVersion>
+  </PropertyGroup>
 </Project>

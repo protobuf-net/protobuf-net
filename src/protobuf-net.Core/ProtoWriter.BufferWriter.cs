@@ -4,6 +4,7 @@ using ProtoBuf.Serializers;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 
@@ -14,7 +15,7 @@ namespace ProtoBuf
         partial struct State
         {
             /// <summary>
-            /// Create a new ProtoWriter that tagets a buffer writer
+            /// Create a new ProtoWriter that targets a buffer writer
             /// </summary>
             public static State Create(IBufferWriter<byte> writer, TypeModel model, object userState = null)
                 => BufferWriterProtoWriter.CreateBufferWriterProtoWriter(writer, model, userState);
@@ -76,15 +77,22 @@ namespace ProtoBuf
                 if (state.IsActive)
                 {
                     int bytes = 0;
+                    bool step = false;
                     try
                     {
                         bytes = state.ConsiderWritten();
+                        step = true;
                         _writer.Advance(bytes);
                     }
                     catch (Exception ex)
                     {
-                        ex.Data?.Add("ProtoBuf.Position", _position64);
-                        ex.Data?.Add("ProtoBuf.Flushing", bytes);
+                        var data = ex.Data;
+                        if (data is not null)
+                        {
+                            data.Add("ProtoBuf.Operation", step ? "Advance" : "ConsiderWritten");
+                            data.Add("ProtoBuf.Position", _position64);
+                            data.Add("ProtoBuf.Flushing", bytes);
+                        }
                         throw;
                     }
                 }
@@ -135,15 +143,37 @@ namespace ProtoBuf
             [MethodImpl(MethodImplOptions.NoInlining)]
             private void GetBuffer(ref State state)
             {
+                var writer = _writer;
+                if (writer is null) ThrowNoWriter();
                 TryFlush(ref state);
-                state.Init(_writer.GetMemory(128));
+
+                int bytes = model is null ? BufferPool.BUFFER_LENGTH : model.BufferSize;
+                bool step = false;
+                try
+                {
+                    var buffer = _writer.GetMemory(bytes);
+                    step = true;
+                    state.Init(buffer);
+                }
+                catch (Exception ex)
+                {
+                    var data = ex.Data;
+                    if (data is not null)
+                    {
+                        data.Add("ProtoBuf.Operation", step ? "Init" : "GetMemory");
+                        data.Add("ProtoBuf.Position", _position64);
+                        data.Add("ProtoBuf.Requesting", bytes);
+                    }
+                    throw;
+                }
+
+                static void ThrowNoWriter() => throw new InvalidOperationException("Invalid state: there is no writer for this instance");
             }
 
-            private protected override void ImplWriteBytes(ref State state, ReadOnlyMemory<byte> bytes)
+            private protected override void ImplWriteBytes(ref State state, ReadOnlySpan<byte> bytes)
             {
-                var span = bytes.Span;
-                if (bytes.Length <= state.RemainingInCurrent) state.LocalWriteBytes(span);
-                else FallbackWriteBytes(ref state, span);
+                if (bytes.Length <= state.RemainingInCurrent) state.LocalWriteBytes(bytes);
+                else FallbackWriteBytes(ref state, bytes);
             }
 
             private protected override void ImplWriteBytes(ref State state, ReadOnlySequence<byte> data)
@@ -215,6 +245,113 @@ namespace ProtoBuf
                 }
             }
 
+            internal override void WriteWrappedItem<T>(ref State state, SerializerFeatures features, T value, ISerializer<T> serializer)
+            {
+                switch (WireType)
+                {
+                    case WireType.String:
+                        serializer ??= TypeModel.ResolveSerializer<T>(Model);
+                        long calculatedLength = MeasureAny<T>(_nullWriter, TypeModel.ListItemTag, features, value, serializer);
+
+                        // write length-prefix as varint
+                        AdvanceAndReset(ImplWriteVarint64(ref state, (ulong)calculatedLength));
+
+                        if (calculatedLength != 0)
+                        {
+                            var oldPos = GetPosition(ref state);
+                            state.WriteAny(TypeModel.ListItemTag, features, value, serializer);
+                            var newPos = GetPosition(ref state);
+
+                            var actualLength = (newPos - oldPos);
+                            if (actualLength != calculatedLength)
+                            {
+                                ThrowHelper.ThrowInvalidOperationException($"Length mismatch; calculated '{calculatedLength}', actual '{actualLength}'");
+                            }
+                        }
+
+                        return;
+                    case WireType.StartGroup:
+                        // forwards-only; can use default implementation
+                        base.WriteWrappedItem<T>(ref state, features, value, serializer);
+                        return;
+                    default:
+                        // if we aren't using length-prefix or group... what are we even?
+                        ThrowHelper.ThrowArgumentOutOfRangeException(nameof(WireType));
+                        return;
+                }
+            }
+
+            internal override void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+            {
+                switch (WireType)
+                {
+                    case WireType.String:
+                        valueSerializer ??= TypeModel.ResolveSerializer<TItem>(Model);
+                        long calculatedLength = MeasureRepeated<TCollection, TItem>(_nullWriter, TypeModel.ListItemTag, features, values, serializer, valueSerializer);
+
+                        // write length-prefix as varint
+                        AdvanceAndReset(ImplWriteVarint64(ref state, (ulong)calculatedLength));
+
+                        if (calculatedLength != 0)
+                        {
+                            var oldPos = GetPosition(ref state);
+                            serializer.WriteRepeated(ref state, TypeModel.ListItemTag, features, values, valueSerializer);
+                            var newPos = GetPosition(ref state);
+
+                            var actualLength = (newPos - oldPos);
+                            if (actualLength != calculatedLength)
+                            {
+                                ThrowHelper.ThrowInvalidOperationException($"Length mismatch; calculated '{calculatedLength}', actual '{actualLength}'");
+                            }
+                        }
+
+                        return;
+                    case WireType.StartGroup:
+                        // forwards-only; can use default implementation
+                        base.WriteWrappedCollection<TCollection, TItem>(ref state, features, values, serializer, valueSerializer);
+                        return;
+                    default:
+                        // if we aren't using length-prefix or group... what are we even?
+                        ThrowHelper.ThrowArgumentOutOfRangeException(nameof(WireType));
+                        return;
+                }
+            }
+
+            internal override void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+            {
+                switch (WireType)
+                {
+                    case WireType.String:
+                        long calculatedLength = MeasureMap<TCollection, TKey, TValue>(_nullWriter, TypeModel.ListItemTag, features, values, serializer, keyFeatures, valueFeatures, keySerializer, valueSerializer);
+
+                        // write length-prefix as varint
+                        AdvanceAndReset(ImplWriteVarint64(ref state, (ulong)calculatedLength));
+
+                        if (calculatedLength != 0)
+                        {
+                            var oldPos = GetPosition(ref state);
+                            serializer.WriteMap(ref state, TypeModel.ListItemTag, features, values, keyFeatures, valueFeatures, keySerializer, valueSerializer);
+                            var newPos = GetPosition(ref state);
+
+                            var actualLength = (newPos - oldPos);
+                            if (actualLength != calculatedLength)
+                            {
+                                ThrowHelper.ThrowInvalidOperationException($"Length mismatch; calculated '{calculatedLength}', actual '{actualLength}'");
+                            }
+                        }
+
+                        return;
+                    case WireType.StartGroup:
+                        // forwards-only; can use default implementation
+                        base.WriteWrappedMap(ref state, features, values, serializer, keyFeatures, valueFeatures, keySerializer, valueSerializer);
+                        return;
+                    default:
+                        // if we aren't using length-prefix or group... what are we even?
+                        ThrowHelper.ThrowArgumentOutOfRangeException(nameof(WireType));
+                        return;
+                }
+            }
+
             protected internal override void WriteSubType<T>(ref State state, T value, ISubTypeSerializer<T> serializer)
             {
                 switch (WireType)
@@ -232,7 +369,7 @@ namespace ProtoBuf
 
             private void WriteWithLengthPrefix<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style)
             {
-                if (serializer is null) serializer = TypeModel.GetSerializer<T>(Model);
+                serializer ??= TypeModel.ResolveSerializer<T>(Model);
                 long calculatedLength = Measure<T>(_nullWriter, value, serializer);
 
                 switch (style)
@@ -271,7 +408,7 @@ namespace ProtoBuf
             private void WriteWithLengthPrefix<T>(ref State state, T value, ISubTypeSerializer<T> serializer)
                 where T : class
             {
-                if (serializer is null) serializer = TypeModel.GetSubTypeSerializer<T>(Model);
+                serializer ??= TypeModel.GetSubTypeSerializer<T>(Model);
                 long calculatedLength = Measure<T>(_nullWriter, value, serializer);
                 
                 // we'll always use varint here

@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>net472;net8.0</TargetFrameworks>
+        <OutputType>exe</OutputType>
+        <RootNamespace>ProtoBuf.FSharp.Test</RootNamespace>
+        <IsPackable>false</IsPackable>
+        <LangVersion>latest</LangVersion>
+        <GenerateProgramFile>false</GenerateProgramFile>
+        <NoWarn>$(NoWarn);FS0988;FS0203</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="Tests.fs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="xunit.v3" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\protobuf-net.Core\protobuf-net.Core.csproj" />
+        <ProjectReference Include="..\protobuf-net.FSharp\protobuf-net.FSharp.csproj" />
+        <ProjectReference Include="..\protobuf-net\protobuf-net.csproj" />
+    </ItemGroup>
+</Project>

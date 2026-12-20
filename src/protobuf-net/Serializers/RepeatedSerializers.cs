@@ -18,7 +18,7 @@ namespace ProtoBuf.Serializers
         private static readonly Hashtable s_providers;
 
         private static readonly Hashtable s_methodsPerDeclaringType = new Hashtable(), s_knownTypes = new Hashtable();
-        private static MemberInfo Resolve(Type declaringType, string methodName, Type[] targs)
+        internal static MemberInfo Resolve(Type declaringType, string methodName, Type[] targs)
         {
             targs ??= Type.EmptyTypes;
             var methods = (MethodTuple[])s_methodsPerDeclaringType[declaringType];
@@ -93,20 +93,27 @@ namespace ProtoBuf.Serializers
             // pretty normal stuff
             Add(typeof(Dictionary<,>), (root, current, targs) => Resolve(typeof(MapSerializer), nameof(MapSerializer.CreateDictionary), root == current ? targs : new[] { root, targs[0], targs[1] }), false);
             Add(typeof(IDictionary<,>), (root, current, targs) => Resolve(typeof(MapSerializer), nameof(MapSerializer.CreateDictionary), new[] { root, targs[0], targs[1] }), false);
+            Add(typeof(IReadOnlyDictionary<,>), (root, current, targs) => Resolve(typeof(MapSerializer), nameof(MapSerializer.CreateIReadOnlyDictionary), targs));
             Add(typeof(Queue<>), (root, current, targs) => Resolve(typeof(RepeatedSerializer), nameof(RepeatedSerializer.CreateQueue), new[] { root, targs[0] }), false);
             Add(typeof(Stack<>), (root, current, targs) => Resolve(typeof(RepeatedSerializer), nameof(RepeatedSerializer.CreateStack), new[] { root, targs[0] }), false);
+            Add(typeof(HashSet<>), (root, current, targs) => Resolve(typeof(RepeatedSerializer), nameof(RepeatedSerializer.CreateSet), new[] { root, targs[0] }));
+            Add(typeof(ISet<>), (root, current, targs) => Resolve(typeof(RepeatedSerializer), nameof(RepeatedSerializer.CreateSet), new[] { root, targs[0] }));
+#if NET6_0_OR_GREATER
+            Add(typeof(IReadOnlySet<>), (root, current, targs) => Resolve(typeof(RepeatedSerializer), nameof(RepeatedSerializer.CreateReadOnySet), new[] { targs[0] }));
+#endif
 
             // fallbacks, these should be at the end
             Add(typeof(IEnumerable<>), (root, current, targs) => Resolve(typeof(RepeatedSerializer), nameof(RepeatedSerializer.CreateEnumerable), new[] { root, targs[0] }), false);
         }
 
-        public static void Add(Type type, Func<Type, Type, Type[], MemberInfo> implementation, bool exactOnly = true)
+        public static void Add(Type type, Func<Type, Type, Type[], MemberInfo> implementation, bool exactOnly = true, Hashtable externalProviders = null)
         {
+            var providers = (externalProviders == null ? s_providers : externalProviders);
             if (type is null) ThrowHelper.ThrowArgumentNullException(nameof(type));
-            lock (s_providers)
+            lock (providers)
             {
-                var reg = new Registration(s_providers.Count + 1, implementation, exactOnly);
-                s_providers.Add(type, reg);
+                var reg = new Registration(s_providers.Count * (externalProviders == null ? 1 : -1) + 1, implementation, exactOnly);
+                providers.Add(type, reg);
             }
             lock (s_knownTypes)
             {
@@ -114,7 +121,7 @@ namespace ProtoBuf.Serializers
             }
         }
 
-        internal static RepeatedSerializerStub TryGetRepeatedProvider(Type type)
+        internal static RepeatedSerializerStub TryGetRepeatedProvider(Type type, Hashtable externalProvders = null)
         {
             if (type is null || type == typeof(string)) return null;
 
@@ -122,7 +129,7 @@ namespace ProtoBuf.Serializers
             if (known is null)
             {
                 Type genDef;
-                if (type.IsGenericType && Array.IndexOf(NotSupportedFlavors, (genDef = type.GetGenericTypeDefinition())) >= 0)
+                if (!TypeHelper.IsBytesLike(type) && type.IsGenericType && Array.IndexOf(NotSupportedFlavors, (genDef = type.GetGenericTypeDefinition())) >= 0)
                 {
                     if (genDef == typeof(Span<>) || genDef == typeof(ReadOnlySpan<>))
                     {   // needs special handling because can't use Span<T> as a TSomething in a Foo<TSomething>
@@ -132,7 +139,7 @@ namespace ProtoBuf.Serializers
                 }
                 else
                 {
-                    var rawProvider = GetProviderForType(type);
+                    var rawProvider = GetProviderForType(type, externalProvders);
                     if (rawProvider is null)
                     {
                         if (type.IsArray && type != typeof(byte[]))
@@ -168,12 +175,12 @@ namespace ProtoBuf.Serializers
 
         static readonly Type[] NotSupportedFlavors = new[]
         {   // see notes in /src/protobuf-net.Test/Serializers/Collections.cs for reasons and roadmap
-            typeof(ArraySegment<>),
             typeof(Span<>),
             typeof(ReadOnlySpan<>),
-            typeof(Memory<>),
-            typeof(ReadOnlyMemory<>),
             typeof(ReadOnlySequence<>),
+            typeof(ReadOnlyMemory<>),
+            typeof(Memory<>),
+            typeof(ArraySegment<>),
             typeof(IMemoryOwner<>),
         };
 
@@ -191,20 +198,20 @@ namespace ProtoBuf.Serializers
 
             if (!repeated.IsMap) // we allow nesting on dictionaries, just not on arrays/lists etc
             {
-                if (repeated.ItemType == repeated.ForType || TryGetRepeatedProvider(repeated.ItemType) is object) return true;
+                if (repeated.ItemType == repeated.ForType || TryGetRepeatedProvider(repeated.ItemType) is not null) return true;
             }
             return false;
         }
 
-        private static MemberInfo GetProviderForType(Type type)
+        private static MemberInfo GetProviderForType(Type type, Hashtable externalProviders)
         {
             if (type is null) return null;
 
+            // the fun bit here is checking we mean a *vector*
+            if (TypeHelper.IsBytesLike(type)) return null; // special-case, "bytes"
+
             if (type.IsArray)
             {
-                // the fun bit here is checking we mean a *vector*
-                if (type == typeof(byte[])) return null; // special-case, "bytes"
-
                 var vectorType = type.GetElementType().MakeArrayType();
                 return vectorType == type ? s_Array.Resolve(type, vectorType) : null;
             }
@@ -228,7 +235,21 @@ namespace ProtoBuf.Serializers
             }
 
             Type current = type;
-            while (current is object && current != typeof(object))
+            if (externalProviders != null)
+            {
+                while (current is not null && current != typeof(object))
+                {
+                    if (TryGetExternalProvider(type, current, bestMatchPriority, out var found, out var priority, externalProviders)) Consider(found, priority);
+                    current = current.BaseType;
+                }
+
+                foreach (var iType in type.GetInterfaces())
+                {
+                    if (TryGetExternalProvider(type, iType, bestMatchPriority, out var found, out var priority, externalProviders)) Consider(found, priority);
+                }
+            }
+            current = type;
+            while (current is not null && current != typeof(object))
             {
                 if (TryGetProvider(type, current, bestMatchPriority, out var found, out var priority)) Consider(found, priority);
                 current = current.BaseType;
@@ -262,6 +283,26 @@ namespace ProtoBuf.Serializers
             priority = found.Priority;
             return true;
 
+        }
+        private static bool TryGetExternalProvider(Type root, Type current, int bestMatchPriority, out MemberInfo member, out int priority, Hashtable externalProviders)
+        {
+            var found = (Registration)externalProviders[current];
+            if (found is null && current.IsGenericType)
+            {
+                found = (Registration)externalProviders[current.GetGenericTypeDefinition()];
+            }
+
+            if (found is null
+                || (found.Priority > bestMatchPriority)
+                || (found.ExactOnly && root != current))
+            {
+                member = null;
+                priority = default;
+                return false;
+            }
+            member = found.Resolve(root, current);
+            priority = found.Priority;
+            return true;
         }
 
         private sealed class Registration

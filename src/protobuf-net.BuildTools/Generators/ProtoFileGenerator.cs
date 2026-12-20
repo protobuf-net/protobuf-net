@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using Google.Protobuf.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -8,7 +8,6 @@ using ProtoBuf.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -35,6 +34,10 @@ namespace ProtoBuf.BuildTools.Generators
         {
             try
             {
+                // the opt-out, first and before anything else: one property lookup is the whole cost
+                // of having protobuf-net's build-time tooling installed but switched off
+                if (context.AnalyzerConfigOptions.BuildToolsDisabled()) return;
+
                 var log = Log;
                 log?.Invoke($"Execute with debug log enabled");
 
@@ -118,9 +121,9 @@ namespace ProtoBuf.BuildTools.Generators
                     if (userOptions is not null && userOptions.TryGetValue(Literals.AdditionalFileMetadataPrefix + "ImportPaths", out var extraPaths) && !string.IsNullOrWhiteSpace(extraPaths))
                     {
                         var baseUri = new Uri("file://" + schema.Value.Path, UriKind.Absolute);
-                        if (extraPaths.IndexOf(';') >= 0)
+                        if (extraPaths.IndexOf(',') >= 0)
                         {
-                            foreach (var part in extraPaths.Split(';'))
+                            foreach (var part in extraPaths.Split(','))
                             {
                                 AddExtraPath(part);
                             }
@@ -151,8 +154,14 @@ namespace ProtoBuf.BuildTools.Generators
                             }
                         }
                     }
+
+                    bool includeInOutput = true;
+                    if (userOptions is not null && userOptions.TryGetValue(Literals.AdditionalFileMetadataPrefix + "IncludeInOutput", out var optionValue) && bool.TryParse(optionValue, out var tmpIncludeInOutput))
+                    {
+                        includeInOutput = tmpIncludeInOutput;
+                    }
                     
-                    if (!set.Add(name))
+                    if (!set.Add(name, includeInOutput))
                     {
                         log?.Invoke($"Failed to add '{name}'; skipping");
                         continue;
@@ -193,7 +202,7 @@ namespace ProtoBuf.BuildTools.Generators
                         };
                         if (services is not null)
                         {
-                            options.Add("services", "yes");
+                            options.Add("services", services);
                         }
 
                         if (userOptions is not null)
@@ -205,6 +214,12 @@ namespace ProtoBuf.BuildTools.Generators
                             AddOption(Literals.AdditionalFileMetadataPrefix + "LangVersion", "langver");
                             AddOption(Literals.AdditionalFileMetadataPrefix + "Package", "package");
                             AddOption(Literals.AdditionalFileMetadataPrefix + "Names", "names");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "Bytes", "bytes");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "NullWrappers", "nullwrappers");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "CompatLevel", "compatlevel");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "NullableValueType", "nullablevaluetype");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "RepeatedAsList", "repeatedaslist");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "PreserveUnknownFields", "preserveunknownfields");
 
                             void AddOption(string readKey, string writeKey)
                             {
@@ -224,15 +239,32 @@ namespace ProtoBuf.BuildTools.Generators
                         }
 
                         var files = generator.Generate(set, options: options);
+                        var root = Directory.GetCurrentDirectory();
                         foreach (var file in files)
                         {
-                            var finalName = Path.GetFileName(file.Name); // not allowed to use path qualifiers
-                            var ext = Path.GetExtension(finalName);
-                            if (!ext.StartsWith(".generated."))
-                            {
-                                finalName = Path.ChangeExtension(finalName, "generated" + ext);
-                            }
-                            log?.Invoke($"Adding: '{finalName}' ({file.Text.Length} characters)");
+                            // not allowed to use path qualifiers
+                            // fix not unique HintName (AddSource method)
+                            // like embedded resource path: xxx.xxx.xxx.generated.cs
+
+                            // absolute path issue
+                            // oh, you can specify any path, so ...
+                            var fullName = Path.GetFullPath(file.Name);
+                            var finalName =
+                            (
+                                // try to fix absolute path (if the file is in the project folder)
+                                fullName.StartsWith(root) ? fullName.Substring(root.Length) :
+                                // skip drive letter (windows fix)
+                                fullName.IndexOf(@":\") is var lpos && lpos != -1 ? fullName.Substring(lpos + 1) :
+                                // else
+                                fullName
+                            )
+                            // normalize name
+                            .Replace(Path.DirectorySeparatorChar, '.').TrimStart('.');
+
+                            // set 'generated' file extension prefix
+                            finalName = Path.ChangeExtension(finalName, $"generated{Path.GetExtension(file.Name)}");
+
+                            log?.Invoke($"Adding: '{finalName}' ({file.Text.Length} characters) [{file.Name}]");
                             context.AddSource(finalName, SourceText.From(file.Text, Encoding.UTF8));
                         }
                     }

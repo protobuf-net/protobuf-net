@@ -1,0 +1,3006 @@
+edition = "2026";
+message Wide {
+  oneof o1 {
+    int32 f1 = 1;
+  }
+  oneof o2 {
+    int32 f2 = 2;
+  }
+  oneof o3 {
+    int32 f3 = 3;
+  }
+  oneof o4 {
+    int32 f4 = 4;
+  }
+  oneof o5 {
+    int32 f5 = 5;
+  }
+  oneof o6 {
+    int32 f6 = 6;
+  }
+  oneof o7 {
+    int32 f7 = 7;
+  }
+  oneof o8 {
+    int32 f8 = 8;
+  }
+  oneof o9 {
+    int32 f9 = 9;
+  }
+  oneof o10 {
+    int32 f10 = 10;
+  }
+  oneof o11 {
+    int32 f11 = 11;
+  }
+  oneof o12 {
+    int32 f12 = 12;
+  }
+  oneof o13 {
+    int32 f13 = 13;
+  }
+  oneof o14 {
+    int32 f14 = 14;
+  }
+  oneof o15 {
+    int32 f15 = 15;
+  }
+  oneof o16 {
+    int32 f16 = 16;
+  }
+  oneof o17 {
+    int32 f17 = 17;
+  }
+  oneof o18 {
+    int32 f18 = 18;
+  }
+  oneof o19 {
+    int32 f19 = 19;
+  }
+  oneof o20 {
+    int32 f20 = 20;
+  }
+  oneof o21 {
+    int32 f21 = 21;
+  }
+  oneof o22 {
+    int32 f22 = 22;
+  }
+  oneof o23 {
+    int32 f23 = 23;
+  }
+  oneof o24 {
+    int32 f24 = 24;
+  }
+  oneof o25 {
+    int32 f25 = 25;
+  }
+  oneof o26 {
+    int32 f26 = 26;
+  }
+  oneof o27 {
+    int32 f27 = 27;
+  }
+  oneof o28 {
+    int32 f28 = 28;
+  }
+  oneof o29 {
+    int32 f29 = 29;
+  }
+  oneof o30 {
+    int32 f30 = 30;
+  }
+  oneof o31 {
+    int32 f31 = 31;
+  }
+  oneof o32 {
+    int32 f32 = 32;
+  }
+  oneof o33 {
+    int32 f33 = 33;
+  }
+  oneof o34 {
+    int32 f34 = 34;
+  }
+  oneof o35 {
+    int32 f35 = 35;
+  }
+  oneof o36 {
+    int32 f36 = 36;
+  }
+  oneof o37 {
+    int32 f37 = 37;
+  }
+  oneof o38 {
+    int32 f38 = 38;
+  }
+  oneof o39 {
+    int32 f39 = 39;
+  }
+  oneof o40 {
+    int32 f40 = 40;
+  }
+  oneof o41 {
+    int32 f41 = 41;
+  }
+  oneof o42 {
+    int32 f42 = 42;
+  }
+  oneof o43 {
+    int32 f43 = 43;
+  }
+  oneof o44 {
+    int32 f44 = 44;
+  }
+  oneof o45 {
+    int32 f45 = 45;
+  }
+  oneof o46 {
+    int32 f46 = 46;
+  }
+  oneof o47 {
+    int32 f47 = 47;
+  }
+  oneof o48 {
+    int32 f48 = 48;
+  }
+  oneof o49 {
+    int32 f49 = 49;
+  }
+  oneof o50 {
+    int32 f50 = 50;
+  }
+  oneof o51 {
+    int32 f51 = 51;
+  }
+  oneof o52 {
+    int32 f52 = 52;
+  }
+  oneof o53 {
+    int32 f53 = 53;
+  }
+  oneof o54 {
+    int32 f54 = 54;
+  }
+  oneof o55 {
+    int32 f55 = 55;
+  }
+  oneof o56 {
+    int32 f56 = 56;
+  }
+  oneof o57 {
+    int32 f57 = 57;
+  }
+  oneof o58 {
+    int32 f58 = 58;
+  }
+  oneof o59 {
+    int32 f59 = 59;
+  }
+  oneof o60 {
+    int32 f60 = 60;
+  }
+  oneof o61 {
+    int32 f61 = 61;
+  }
+  oneof o62 {
+    int32 f62 = 62;
+  }
+  oneof o63 {
+    int32 f63 = 63;
+  }
+  oneof o64 {
+    int32 f64 = 64;
+  }
+  oneof o65 {
+    int32 f65 = 65;
+  }
+  oneof o66 {
+    int32 f66 = 66;
+  }
+  oneof o67 {
+    int32 f67 = 67;
+  }
+  oneof o68 {
+    int32 f68 = 68;
+  }
+  oneof o69 {
+    int32 f69 = 69;
+  }
+  oneof o70 {
+    int32 f70 = 70;
+  }
+  oneof o71 {
+    int32 f71 = 71;
+  }
+  oneof o72 {
+    int32 f72 = 72;
+  }
+  oneof o73 {
+    int32 f73 = 73;
+  }
+  oneof o74 {
+    int32 f74 = 74;
+  }
+  oneof o75 {
+    int32 f75 = 75;
+  }
+  oneof o76 {
+    int32 f76 = 76;
+  }
+  oneof o77 {
+    int32 f77 = 77;
+  }
+  oneof o78 {
+    int32 f78 = 78;
+  }
+  oneof o79 {
+    int32 f79 = 79;
+  }
+  oneof o80 {
+    int32 f80 = 80;
+  }
+  oneof o81 {
+    int32 f81 = 81;
+  }
+  oneof o82 {
+    int32 f82 = 82;
+  }
+  oneof o83 {
+    int32 f83 = 83;
+  }
+  oneof o84 {
+    int32 f84 = 84;
+  }
+  oneof o85 {
+    int32 f85 = 85;
+  }
+  oneof o86 {
+    int32 f86 = 86;
+  }
+  oneof o87 {
+    int32 f87 = 87;
+  }
+  oneof o88 {
+    int32 f88 = 88;
+  }
+  oneof o89 {
+    int32 f89 = 89;
+  }
+  oneof o90 {
+    int32 f90 = 90;
+  }
+  oneof o91 {
+    int32 f91 = 91;
+  }
+  oneof o92 {
+    int32 f92 = 92;
+  }
+  oneof o93 {
+    int32 f93 = 93;
+  }
+  oneof o94 {
+    int32 f94 = 94;
+  }
+  oneof o95 {
+    int32 f95 = 95;
+  }
+  oneof o96 {
+    int32 f96 = 96;
+  }
+  oneof o97 {
+    int32 f97 = 97;
+  }
+  oneof o98 {
+    int32 f98 = 98;
+  }
+  oneof o99 {
+    int32 f99 = 99;
+  }
+  oneof o100 {
+    int32 f100 = 100;
+  }
+  oneof o101 {
+    int32 f101 = 101;
+  }
+  oneof o102 {
+    int32 f102 = 102;
+  }
+  oneof o103 {
+    int32 f103 = 103;
+  }
+  oneof o104 {
+    int32 f104 = 104;
+  }
+  oneof o105 {
+    int32 f105 = 105;
+  }
+  oneof o106 {
+    int32 f106 = 106;
+  }
+  oneof o107 {
+    int32 f107 = 107;
+  }
+  oneof o108 {
+    int32 f108 = 108;
+  }
+  oneof o109 {
+    int32 f109 = 109;
+  }
+  oneof o110 {
+    int32 f110 = 110;
+  }
+  oneof o111 {
+    int32 f111 = 111;
+  }
+  oneof o112 {
+    int32 f112 = 112;
+  }
+  oneof o113 {
+    int32 f113 = 113;
+  }
+  oneof o114 {
+    int32 f114 = 114;
+  }
+  oneof o115 {
+    int32 f115 = 115;
+  }
+  oneof o116 {
+    int32 f116 = 116;
+  }
+  oneof o117 {
+    int32 f117 = 117;
+  }
+  oneof o118 {
+    int32 f118 = 118;
+  }
+  oneof o119 {
+    int32 f119 = 119;
+  }
+  oneof o120 {
+    int32 f120 = 120;
+  }
+  oneof o121 {
+    int32 f121 = 121;
+  }
+  oneof o122 {
+    int32 f122 = 122;
+  }
+  oneof o123 {
+    int32 f123 = 123;
+  }
+  oneof o124 {
+    int32 f124 = 124;
+  }
+  oneof o125 {
+    int32 f125 = 125;
+  }
+  oneof o126 {
+    int32 f126 = 126;
+  }
+  oneof o127 {
+    int32 f127 = 127;
+  }
+  oneof o128 {
+    int32 f128 = 128;
+  }
+  oneof o129 {
+    int32 f129 = 129;
+  }
+  oneof o130 {
+    int32 f130 = 130;
+  }
+  oneof o131 {
+    int32 f131 = 131;
+  }
+  oneof o132 {
+    int32 f132 = 132;
+  }
+  oneof o133 {
+    int32 f133 = 133;
+  }
+  oneof o134 {
+    int32 f134 = 134;
+  }
+  oneof o135 {
+    int32 f135 = 135;
+  }
+  oneof o136 {
+    int32 f136 = 136;
+  }
+  oneof o137 {
+    int32 f137 = 137;
+  }
+  oneof o138 {
+    int32 f138 = 138;
+  }
+  oneof o139 {
+    int32 f139 = 139;
+  }
+  oneof o140 {
+    int32 f140 = 140;
+  }
+  oneof o141 {
+    int32 f141 = 141;
+  }
+  oneof o142 {
+    int32 f142 = 142;
+  }
+  oneof o143 {
+    int32 f143 = 143;
+  }
+  oneof o144 {
+    int32 f144 = 144;
+  }
+  oneof o145 {
+    int32 f145 = 145;
+  }
+  oneof o146 {
+    int32 f146 = 146;
+  }
+  oneof o147 {
+    int32 f147 = 147;
+  }
+  oneof o148 {
+    int32 f148 = 148;
+  }
+  oneof o149 {
+    int32 f149 = 149;
+  }
+  oneof o150 {
+    int32 f150 = 150;
+  }
+  oneof o151 {
+    int32 f151 = 151;
+  }
+  oneof o152 {
+    int32 f152 = 152;
+  }
+  oneof o153 {
+    int32 f153 = 153;
+  }
+  oneof o154 {
+    int32 f154 = 154;
+  }
+  oneof o155 {
+    int32 f155 = 155;
+  }
+  oneof o156 {
+    int32 f156 = 156;
+  }
+  oneof o157 {
+    int32 f157 = 157;
+  }
+  oneof o158 {
+    int32 f158 = 158;
+  }
+  oneof o159 {
+    int32 f159 = 159;
+  }
+  oneof o160 {
+    int32 f160 = 160;
+  }
+  oneof o161 {
+    int32 f161 = 161;
+  }
+  oneof o162 {
+    int32 f162 = 162;
+  }
+  oneof o163 {
+    int32 f163 = 163;
+  }
+  oneof o164 {
+    int32 f164 = 164;
+  }
+  oneof o165 {
+    int32 f165 = 165;
+  }
+  oneof o166 {
+    int32 f166 = 166;
+  }
+  oneof o167 {
+    int32 f167 = 167;
+  }
+  oneof o168 {
+    int32 f168 = 168;
+  }
+  oneof o169 {
+    int32 f169 = 169;
+  }
+  oneof o170 {
+    int32 f170 = 170;
+  }
+  oneof o171 {
+    int32 f171 = 171;
+  }
+  oneof o172 {
+    int32 f172 = 172;
+  }
+  oneof o173 {
+    int32 f173 = 173;
+  }
+  oneof o174 {
+    int32 f174 = 174;
+  }
+  oneof o175 {
+    int32 f175 = 175;
+  }
+  oneof o176 {
+    int32 f176 = 176;
+  }
+  oneof o177 {
+    int32 f177 = 177;
+  }
+  oneof o178 {
+    int32 f178 = 178;
+  }
+  oneof o179 {
+    int32 f179 = 179;
+  }
+  oneof o180 {
+    int32 f180 = 180;
+  }
+  oneof o181 {
+    int32 f181 = 181;
+  }
+  oneof o182 {
+    int32 f182 = 182;
+  }
+  oneof o183 {
+    int32 f183 = 183;
+  }
+  oneof o184 {
+    int32 f184 = 184;
+  }
+  oneof o185 {
+    int32 f185 = 185;
+  }
+  oneof o186 {
+    int32 f186 = 186;
+  }
+  oneof o187 {
+    int32 f187 = 187;
+  }
+  oneof o188 {
+    int32 f188 = 188;
+  }
+  oneof o189 {
+    int32 f189 = 189;
+  }
+  oneof o190 {
+    int32 f190 = 190;
+  }
+  oneof o191 {
+    int32 f191 = 191;
+  }
+  oneof o192 {
+    int32 f192 = 192;
+  }
+  oneof o193 {
+    int32 f193 = 193;
+  }
+  oneof o194 {
+    int32 f194 = 194;
+  }
+  oneof o195 {
+    int32 f195 = 195;
+  }
+  oneof o196 {
+    int32 f196 = 196;
+  }
+  oneof o197 {
+    int32 f197 = 197;
+  }
+  oneof o198 {
+    int32 f198 = 198;
+  }
+  oneof o199 {
+    int32 f199 = 199;
+  }
+  oneof o200 {
+    int32 f200 = 200;
+  }
+  oneof o201 {
+    int32 f201 = 201;
+  }
+  oneof o202 {
+    int32 f202 = 202;
+  }
+  oneof o203 {
+    int32 f203 = 203;
+  }
+  oneof o204 {
+    int32 f204 = 204;
+  }
+  oneof o205 {
+    int32 f205 = 205;
+  }
+  oneof o206 {
+    int32 f206 = 206;
+  }
+  oneof o207 {
+    int32 f207 = 207;
+  }
+  oneof o208 {
+    int32 f208 = 208;
+  }
+  oneof o209 {
+    int32 f209 = 209;
+  }
+  oneof o210 {
+    int32 f210 = 210;
+  }
+  oneof o211 {
+    int32 f211 = 211;
+  }
+  oneof o212 {
+    int32 f212 = 212;
+  }
+  oneof o213 {
+    int32 f213 = 213;
+  }
+  oneof o214 {
+    int32 f214 = 214;
+  }
+  oneof o215 {
+    int32 f215 = 215;
+  }
+  oneof o216 {
+    int32 f216 = 216;
+  }
+  oneof o217 {
+    int32 f217 = 217;
+  }
+  oneof o218 {
+    int32 f218 = 218;
+  }
+  oneof o219 {
+    int32 f219 = 219;
+  }
+  oneof o220 {
+    int32 f220 = 220;
+  }
+  oneof o221 {
+    int32 f221 = 221;
+  }
+  oneof o222 {
+    int32 f222 = 222;
+  }
+  oneof o223 {
+    int32 f223 = 223;
+  }
+  oneof o224 {
+    int32 f224 = 224;
+  }
+  oneof o225 {
+    int32 f225 = 225;
+  }
+  oneof o226 {
+    int32 f226 = 226;
+  }
+  oneof o227 {
+    int32 f227 = 227;
+  }
+  oneof o228 {
+    int32 f228 = 228;
+  }
+  oneof o229 {
+    int32 f229 = 229;
+  }
+  oneof o230 {
+    int32 f230 = 230;
+  }
+  oneof o231 {
+    int32 f231 = 231;
+  }
+  oneof o232 {
+    int32 f232 = 232;
+  }
+  oneof o233 {
+    int32 f233 = 233;
+  }
+  oneof o234 {
+    int32 f234 = 234;
+  }
+  oneof o235 {
+    int32 f235 = 235;
+  }
+  oneof o236 {
+    int32 f236 = 236;
+  }
+  oneof o237 {
+    int32 f237 = 237;
+  }
+  oneof o238 {
+    int32 f238 = 238;
+  }
+  oneof o239 {
+    int32 f239 = 239;
+  }
+  oneof o240 {
+    int32 f240 = 240;
+  }
+  oneof o241 {
+    int32 f241 = 241;
+  }
+  oneof o242 {
+    int32 f242 = 242;
+  }
+  oneof o243 {
+    int32 f243 = 243;
+  }
+  oneof o244 {
+    int32 f244 = 244;
+  }
+  oneof o245 {
+    int32 f245 = 245;
+  }
+  oneof o246 {
+    int32 f246 = 246;
+  }
+  oneof o247 {
+    int32 f247 = 247;
+  }
+  oneof o248 {
+    int32 f248 = 248;
+  }
+  oneof o249 {
+    int32 f249 = 249;
+  }
+  oneof o250 {
+    int32 f250 = 250;
+  }
+  oneof o251 {
+    int32 f251 = 251;
+  }
+  oneof o252 {
+    int32 f252 = 252;
+  }
+  oneof o253 {
+    int32 f253 = 253;
+  }
+  oneof o254 {
+    int32 f254 = 254;
+  }
+  oneof o255 {
+    int32 f255 = 255;
+  }
+  oneof o256 {
+    int32 f256 = 256;
+  }
+  oneof o257 {
+    int32 f257 = 257;
+  }
+  oneof o258 {
+    int32 f258 = 258;
+  }
+  oneof o259 {
+    int32 f259 = 259;
+  }
+  oneof o260 {
+    int32 f260 = 260;
+  }
+  oneof o261 {
+    int32 f261 = 261;
+  }
+  oneof o262 {
+    int32 f262 = 262;
+  }
+  oneof o263 {
+    int32 f263 = 263;
+  }
+  oneof o264 {
+    int32 f264 = 264;
+  }
+  oneof o265 {
+    int32 f265 = 265;
+  }
+  oneof o266 {
+    int32 f266 = 266;
+  }
+  oneof o267 {
+    int32 f267 = 267;
+  }
+  oneof o268 {
+    int32 f268 = 268;
+  }
+  oneof o269 {
+    int32 f269 = 269;
+  }
+  oneof o270 {
+    int32 f270 = 270;
+  }
+  oneof o271 {
+    int32 f271 = 271;
+  }
+  oneof o272 {
+    int32 f272 = 272;
+  }
+  oneof o273 {
+    int32 f273 = 273;
+  }
+  oneof o274 {
+    int32 f274 = 274;
+  }
+  oneof o275 {
+    int32 f275 = 275;
+  }
+  oneof o276 {
+    int32 f276 = 276;
+  }
+  oneof o277 {
+    int32 f277 = 277;
+  }
+  oneof o278 {
+    int32 f278 = 278;
+  }
+  oneof o279 {
+    int32 f279 = 279;
+  }
+  oneof o280 {
+    int32 f280 = 280;
+  }
+  oneof o281 {
+    int32 f281 = 281;
+  }
+  oneof o282 {
+    int32 f282 = 282;
+  }
+  oneof o283 {
+    int32 f283 = 283;
+  }
+  oneof o284 {
+    int32 f284 = 284;
+  }
+  oneof o285 {
+    int32 f285 = 285;
+  }
+  oneof o286 {
+    int32 f286 = 286;
+  }
+  oneof o287 {
+    int32 f287 = 287;
+  }
+  oneof o288 {
+    int32 f288 = 288;
+  }
+  oneof o289 {
+    int32 f289 = 289;
+  }
+  oneof o290 {
+    int32 f290 = 290;
+  }
+  oneof o291 {
+    int32 f291 = 291;
+  }
+  oneof o292 {
+    int32 f292 = 292;
+  }
+  oneof o293 {
+    int32 f293 = 293;
+  }
+  oneof o294 {
+    int32 f294 = 294;
+  }
+  oneof o295 {
+    int32 f295 = 295;
+  }
+  oneof o296 {
+    int32 f296 = 296;
+  }
+  oneof o297 {
+    int32 f297 = 297;
+  }
+  oneof o298 {
+    int32 f298 = 298;
+  }
+  oneof o299 {
+    int32 f299 = 299;
+  }
+  oneof o300 {
+    int32 f300 = 300;
+  }
+  oneof o301 {
+    int32 f301 = 301;
+  }
+  oneof o302 {
+    int32 f302 = 302;
+  }
+  oneof o303 {
+    int32 f303 = 303;
+  }
+  oneof o304 {
+    int32 f304 = 304;
+  }
+  oneof o305 {
+    int32 f305 = 305;
+  }
+  oneof o306 {
+    int32 f306 = 306;
+  }
+  oneof o307 {
+    int32 f307 = 307;
+  }
+  oneof o308 {
+    int32 f308 = 308;
+  }
+  oneof o309 {
+    int32 f309 = 309;
+  }
+  oneof o310 {
+    int32 f310 = 310;
+  }
+  oneof o311 {
+    int32 f311 = 311;
+  }
+  oneof o312 {
+    int32 f312 = 312;
+  }
+  oneof o313 {
+    int32 f313 = 313;
+  }
+  oneof o314 {
+    int32 f314 = 314;
+  }
+  oneof o315 {
+    int32 f315 = 315;
+  }
+  oneof o316 {
+    int32 f316 = 316;
+  }
+  oneof o317 {
+    int32 f317 = 317;
+  }
+  oneof o318 {
+    int32 f318 = 318;
+  }
+  oneof o319 {
+    int32 f319 = 319;
+  }
+  oneof o320 {
+    int32 f320 = 320;
+  }
+  oneof o321 {
+    int32 f321 = 321;
+  }
+  oneof o322 {
+    int32 f322 = 322;
+  }
+  oneof o323 {
+    int32 f323 = 323;
+  }
+  oneof o324 {
+    int32 f324 = 324;
+  }
+  oneof o325 {
+    int32 f325 = 325;
+  }
+  oneof o326 {
+    int32 f326 = 326;
+  }
+  oneof o327 {
+    int32 f327 = 327;
+  }
+  oneof o328 {
+    int32 f328 = 328;
+  }
+  oneof o329 {
+    int32 f329 = 329;
+  }
+  oneof o330 {
+    int32 f330 = 330;
+  }
+  oneof o331 {
+    int32 f331 = 331;
+  }
+  oneof o332 {
+    int32 f332 = 332;
+  }
+  oneof o333 {
+    int32 f333 = 333;
+  }
+  oneof o334 {
+    int32 f334 = 334;
+  }
+  oneof o335 {
+    int32 f335 = 335;
+  }
+  oneof o336 {
+    int32 f336 = 336;
+  }
+  oneof o337 {
+    int32 f337 = 337;
+  }
+  oneof o338 {
+    int32 f338 = 338;
+  }
+  oneof o339 {
+    int32 f339 = 339;
+  }
+  oneof o340 {
+    int32 f340 = 340;
+  }
+  oneof o341 {
+    int32 f341 = 341;
+  }
+  oneof o342 {
+    int32 f342 = 342;
+  }
+  oneof o343 {
+    int32 f343 = 343;
+  }
+  oneof o344 {
+    int32 f344 = 344;
+  }
+  oneof o345 {
+    int32 f345 = 345;
+  }
+  oneof o346 {
+    int32 f346 = 346;
+  }
+  oneof o347 {
+    int32 f347 = 347;
+  }
+  oneof o348 {
+    int32 f348 = 348;
+  }
+  oneof o349 {
+    int32 f349 = 349;
+  }
+  oneof o350 {
+    int32 f350 = 350;
+  }
+  oneof o351 {
+    int32 f351 = 351;
+  }
+  oneof o352 {
+    int32 f352 = 352;
+  }
+  oneof o353 {
+    int32 f353 = 353;
+  }
+  oneof o354 {
+    int32 f354 = 354;
+  }
+  oneof o355 {
+    int32 f355 = 355;
+  }
+  oneof o356 {
+    int32 f356 = 356;
+  }
+  oneof o357 {
+    int32 f357 = 357;
+  }
+  oneof o358 {
+    int32 f358 = 358;
+  }
+  oneof o359 {
+    int32 f359 = 359;
+  }
+  oneof o360 {
+    int32 f360 = 360;
+  }
+  oneof o361 {
+    int32 f361 = 361;
+  }
+  oneof o362 {
+    int32 f362 = 362;
+  }
+  oneof o363 {
+    int32 f363 = 363;
+  }
+  oneof o364 {
+    int32 f364 = 364;
+  }
+  oneof o365 {
+    int32 f365 = 365;
+  }
+  oneof o366 {
+    int32 f366 = 366;
+  }
+  oneof o367 {
+    int32 f367 = 367;
+  }
+  oneof o368 {
+    int32 f368 = 368;
+  }
+  oneof o369 {
+    int32 f369 = 369;
+  }
+  oneof o370 {
+    int32 f370 = 370;
+  }
+  oneof o371 {
+    int32 f371 = 371;
+  }
+  oneof o372 {
+    int32 f372 = 372;
+  }
+  oneof o373 {
+    int32 f373 = 373;
+  }
+  oneof o374 {
+    int32 f374 = 374;
+  }
+  oneof o375 {
+    int32 f375 = 375;
+  }
+  oneof o376 {
+    int32 f376 = 376;
+  }
+  oneof o377 {
+    int32 f377 = 377;
+  }
+  oneof o378 {
+    int32 f378 = 378;
+  }
+  oneof o379 {
+    int32 f379 = 379;
+  }
+  oneof o380 {
+    int32 f380 = 380;
+  }
+  oneof o381 {
+    int32 f381 = 381;
+  }
+  oneof o382 {
+    int32 f382 = 382;
+  }
+  oneof o383 {
+    int32 f383 = 383;
+  }
+  oneof o384 {
+    int32 f384 = 384;
+  }
+  oneof o385 {
+    int32 f385 = 385;
+  }
+  oneof o386 {
+    int32 f386 = 386;
+  }
+  oneof o387 {
+    int32 f387 = 387;
+  }
+  oneof o388 {
+    int32 f388 = 388;
+  }
+  oneof o389 {
+    int32 f389 = 389;
+  }
+  oneof o390 {
+    int32 f390 = 390;
+  }
+  oneof o391 {
+    int32 f391 = 391;
+  }
+  oneof o392 {
+    int32 f392 = 392;
+  }
+  oneof o393 {
+    int32 f393 = 393;
+  }
+  oneof o394 {
+    int32 f394 = 394;
+  }
+  oneof o395 {
+    int32 f395 = 395;
+  }
+  oneof o396 {
+    int32 f396 = 396;
+  }
+  oneof o397 {
+    int32 f397 = 397;
+  }
+  oneof o398 {
+    int32 f398 = 398;
+  }
+  oneof o399 {
+    int32 f399 = 399;
+  }
+  oneof o400 {
+    int32 f400 = 400;
+  }
+  oneof o401 {
+    int32 f401 = 401;
+  }
+  oneof o402 {
+    int32 f402 = 402;
+  }
+  oneof o403 {
+    int32 f403 = 403;
+  }
+  oneof o404 {
+    int32 f404 = 404;
+  }
+  oneof o405 {
+    int32 f405 = 405;
+  }
+  oneof o406 {
+    int32 f406 = 406;
+  }
+  oneof o407 {
+    int32 f407 = 407;
+  }
+  oneof o408 {
+    int32 f408 = 408;
+  }
+  oneof o409 {
+    int32 f409 = 409;
+  }
+  oneof o410 {
+    int32 f410 = 410;
+  }
+  oneof o411 {
+    int32 f411 = 411;
+  }
+  oneof o412 {
+    int32 f412 = 412;
+  }
+  oneof o413 {
+    int32 f413 = 413;
+  }
+  oneof o414 {
+    int32 f414 = 414;
+  }
+  oneof o415 {
+    int32 f415 = 415;
+  }
+  oneof o416 {
+    int32 f416 = 416;
+  }
+  oneof o417 {
+    int32 f417 = 417;
+  }
+  oneof o418 {
+    int32 f418 = 418;
+  }
+  oneof o419 {
+    int32 f419 = 419;
+  }
+  oneof o420 {
+    int32 f420 = 420;
+  }
+  oneof o421 {
+    int32 f421 = 421;
+  }
+  oneof o422 {
+    int32 f422 = 422;
+  }
+  oneof o423 {
+    int32 f423 = 423;
+  }
+  oneof o424 {
+    int32 f424 = 424;
+  }
+  oneof o425 {
+    int32 f425 = 425;
+  }
+  oneof o426 {
+    int32 f426 = 426;
+  }
+  oneof o427 {
+    int32 f427 = 427;
+  }
+  oneof o428 {
+    int32 f428 = 428;
+  }
+  oneof o429 {
+    int32 f429 = 429;
+  }
+  oneof o430 {
+    int32 f430 = 430;
+  }
+  oneof o431 {
+    int32 f431 = 431;
+  }
+  oneof o432 {
+    int32 f432 = 432;
+  }
+  oneof o433 {
+    int32 f433 = 433;
+  }
+  oneof o434 {
+    int32 f434 = 434;
+  }
+  oneof o435 {
+    int32 f435 = 435;
+  }
+  oneof o436 {
+    int32 f436 = 436;
+  }
+  oneof o437 {
+    int32 f437 = 437;
+  }
+  oneof o438 {
+    int32 f438 = 438;
+  }
+  oneof o439 {
+    int32 f439 = 439;
+  }
+  oneof o440 {
+    int32 f440 = 440;
+  }
+  oneof o441 {
+    int32 f441 = 441;
+  }
+  oneof o442 {
+    int32 f442 = 442;
+  }
+  oneof o443 {
+    int32 f443 = 443;
+  }
+  oneof o444 {
+    int32 f444 = 444;
+  }
+  oneof o445 {
+    int32 f445 = 445;
+  }
+  oneof o446 {
+    int32 f446 = 446;
+  }
+  oneof o447 {
+    int32 f447 = 447;
+  }
+  oneof o448 {
+    int32 f448 = 448;
+  }
+  oneof o449 {
+    int32 f449 = 449;
+  }
+  oneof o450 {
+    int32 f450 = 450;
+  }
+  oneof o451 {
+    int32 f451 = 451;
+  }
+  oneof o452 {
+    int32 f452 = 452;
+  }
+  oneof o453 {
+    int32 f453 = 453;
+  }
+  oneof o454 {
+    int32 f454 = 454;
+  }
+  oneof o455 {
+    int32 f455 = 455;
+  }
+  oneof o456 {
+    int32 f456 = 456;
+  }
+  oneof o457 {
+    int32 f457 = 457;
+  }
+  oneof o458 {
+    int32 f458 = 458;
+  }
+  oneof o459 {
+    int32 f459 = 459;
+  }
+  oneof o460 {
+    int32 f460 = 460;
+  }
+  oneof o461 {
+    int32 f461 = 461;
+  }
+  oneof o462 {
+    int32 f462 = 462;
+  }
+  oneof o463 {
+    int32 f463 = 463;
+  }
+  oneof o464 {
+    int32 f464 = 464;
+  }
+  oneof o465 {
+    int32 f465 = 465;
+  }
+  oneof o466 {
+    int32 f466 = 466;
+  }
+  oneof o467 {
+    int32 f467 = 467;
+  }
+  oneof o468 {
+    int32 f468 = 468;
+  }
+  oneof o469 {
+    int32 f469 = 469;
+  }
+  oneof o470 {
+    int32 f470 = 470;
+  }
+  oneof o471 {
+    int32 f471 = 471;
+  }
+  oneof o472 {
+    int32 f472 = 472;
+  }
+  oneof o473 {
+    int32 f473 = 473;
+  }
+  oneof o474 {
+    int32 f474 = 474;
+  }
+  oneof o475 {
+    int32 f475 = 475;
+  }
+  oneof o476 {
+    int32 f476 = 476;
+  }
+  oneof o477 {
+    int32 f477 = 477;
+  }
+  oneof o478 {
+    int32 f478 = 478;
+  }
+  oneof o479 {
+    int32 f479 = 479;
+  }
+  oneof o480 {
+    int32 f480 = 480;
+  }
+  oneof o481 {
+    int32 f481 = 481;
+  }
+  oneof o482 {
+    int32 f482 = 482;
+  }
+  oneof o483 {
+    int32 f483 = 483;
+  }
+  oneof o484 {
+    int32 f484 = 484;
+  }
+  oneof o485 {
+    int32 f485 = 485;
+  }
+  oneof o486 {
+    int32 f486 = 486;
+  }
+  oneof o487 {
+    int32 f487 = 487;
+  }
+  oneof o488 {
+    int32 f488 = 488;
+  }
+  oneof o489 {
+    int32 f489 = 489;
+  }
+  oneof o490 {
+    int32 f490 = 490;
+  }
+  oneof o491 {
+    int32 f491 = 491;
+  }
+  oneof o492 {
+    int32 f492 = 492;
+  }
+  oneof o493 {
+    int32 f493 = 493;
+  }
+  oneof o494 {
+    int32 f494 = 494;
+  }
+  oneof o495 {
+    int32 f495 = 495;
+  }
+  oneof o496 {
+    int32 f496 = 496;
+  }
+  oneof o497 {
+    int32 f497 = 497;
+  }
+  oneof o498 {
+    int32 f498 = 498;
+  }
+  oneof o499 {
+    int32 f499 = 499;
+  }
+  oneof o500 {
+    int32 f500 = 500;
+  }
+  oneof o501 {
+    int32 f501 = 501;
+  }
+  oneof o502 {
+    int32 f502 = 502;
+  }
+  oneof o503 {
+    int32 f503 = 503;
+  }
+  oneof o504 {
+    int32 f504 = 504;
+  }
+  oneof o505 {
+    int32 f505 = 505;
+  }
+  oneof o506 {
+    int32 f506 = 506;
+  }
+  oneof o507 {
+    int32 f507 = 507;
+  }
+  oneof o508 {
+    int32 f508 = 508;
+  }
+  oneof o509 {
+    int32 f509 = 509;
+  }
+  oneof o510 {
+    int32 f510 = 510;
+  }
+  oneof o511 {
+    int32 f511 = 511;
+  }
+  oneof o512 {
+    int32 f512 = 512;
+  }
+  oneof o513 {
+    int32 f513 = 513;
+  }
+  oneof o514 {
+    int32 f514 = 514;
+  }
+  oneof o515 {
+    int32 f515 = 515;
+  }
+  oneof o516 {
+    int32 f516 = 516;
+  }
+  oneof o517 {
+    int32 f517 = 517;
+  }
+  oneof o518 {
+    int32 f518 = 518;
+  }
+  oneof o519 {
+    int32 f519 = 519;
+  }
+  oneof o520 {
+    int32 f520 = 520;
+  }
+  oneof o521 {
+    int32 f521 = 521;
+  }
+  oneof o522 {
+    int32 f522 = 522;
+  }
+  oneof o523 {
+    int32 f523 = 523;
+  }
+  oneof o524 {
+    int32 f524 = 524;
+  }
+  oneof o525 {
+    int32 f525 = 525;
+  }
+  oneof o526 {
+    int32 f526 = 526;
+  }
+  oneof o527 {
+    int32 f527 = 527;
+  }
+  oneof o528 {
+    int32 f528 = 528;
+  }
+  oneof o529 {
+    int32 f529 = 529;
+  }
+  oneof o530 {
+    int32 f530 = 530;
+  }
+  oneof o531 {
+    int32 f531 = 531;
+  }
+  oneof o532 {
+    int32 f532 = 532;
+  }
+  oneof o533 {
+    int32 f533 = 533;
+  }
+  oneof o534 {
+    int32 f534 = 534;
+  }
+  oneof o535 {
+    int32 f535 = 535;
+  }
+  oneof o536 {
+    int32 f536 = 536;
+  }
+  oneof o537 {
+    int32 f537 = 537;
+  }
+  oneof o538 {
+    int32 f538 = 538;
+  }
+  oneof o539 {
+    int32 f539 = 539;
+  }
+  oneof o540 {
+    int32 f540 = 540;
+  }
+  oneof o541 {
+    int32 f541 = 541;
+  }
+  oneof o542 {
+    int32 f542 = 542;
+  }
+  oneof o543 {
+    int32 f543 = 543;
+  }
+  oneof o544 {
+    int32 f544 = 544;
+  }
+  oneof o545 {
+    int32 f545 = 545;
+  }
+  oneof o546 {
+    int32 f546 = 546;
+  }
+  oneof o547 {
+    int32 f547 = 547;
+  }
+  oneof o548 {
+    int32 f548 = 548;
+  }
+  oneof o549 {
+    int32 f549 = 549;
+  }
+  oneof o550 {
+    int32 f550 = 550;
+  }
+  oneof o551 {
+    int32 f551 = 551;
+  }
+  oneof o552 {
+    int32 f552 = 552;
+  }
+  oneof o553 {
+    int32 f553 = 553;
+  }
+  oneof o554 {
+    int32 f554 = 554;
+  }
+  oneof o555 {
+    int32 f555 = 555;
+  }
+  oneof o556 {
+    int32 f556 = 556;
+  }
+  oneof o557 {
+    int32 f557 = 557;
+  }
+  oneof o558 {
+    int32 f558 = 558;
+  }
+  oneof o559 {
+    int32 f559 = 559;
+  }
+  oneof o560 {
+    int32 f560 = 560;
+  }
+  oneof o561 {
+    int32 f561 = 561;
+  }
+  oneof o562 {
+    int32 f562 = 562;
+  }
+  oneof o563 {
+    int32 f563 = 563;
+  }
+  oneof o564 {
+    int32 f564 = 564;
+  }
+  oneof o565 {
+    int32 f565 = 565;
+  }
+  oneof o566 {
+    int32 f566 = 566;
+  }
+  oneof o567 {
+    int32 f567 = 567;
+  }
+  oneof o568 {
+    int32 f568 = 568;
+  }
+  oneof o569 {
+    int32 f569 = 569;
+  }
+  oneof o570 {
+    int32 f570 = 570;
+  }
+  oneof o571 {
+    int32 f571 = 571;
+  }
+  oneof o572 {
+    int32 f572 = 572;
+  }
+  oneof o573 {
+    int32 f573 = 573;
+  }
+  oneof o574 {
+    int32 f574 = 574;
+  }
+  oneof o575 {
+    int32 f575 = 575;
+  }
+  oneof o576 {
+    int32 f576 = 576;
+  }
+  oneof o577 {
+    int32 f577 = 577;
+  }
+  oneof o578 {
+    int32 f578 = 578;
+  }
+  oneof o579 {
+    int32 f579 = 579;
+  }
+  oneof o580 {
+    int32 f580 = 580;
+  }
+  oneof o581 {
+    int32 f581 = 581;
+  }
+  oneof o582 {
+    int32 f582 = 582;
+  }
+  oneof o583 {
+    int32 f583 = 583;
+  }
+  oneof o584 {
+    int32 f584 = 584;
+  }
+  oneof o585 {
+    int32 f585 = 585;
+  }
+  oneof o586 {
+    int32 f586 = 586;
+  }
+  oneof o587 {
+    int32 f587 = 587;
+  }
+  oneof o588 {
+    int32 f588 = 588;
+  }
+  oneof o589 {
+    int32 f589 = 589;
+  }
+  oneof o590 {
+    int32 f590 = 590;
+  }
+  oneof o591 {
+    int32 f591 = 591;
+  }
+  oneof o592 {
+    int32 f592 = 592;
+  }
+  oneof o593 {
+    int32 f593 = 593;
+  }
+  oneof o594 {
+    int32 f594 = 594;
+  }
+  oneof o595 {
+    int32 f595 = 595;
+  }
+  oneof o596 {
+    int32 f596 = 596;
+  }
+  oneof o597 {
+    int32 f597 = 597;
+  }
+  oneof o598 {
+    int32 f598 = 598;
+  }
+  oneof o599 {
+    int32 f599 = 599;
+  }
+  oneof o600 {
+    int32 f600 = 600;
+  }
+  oneof o601 {
+    int32 f601 = 601;
+  }
+  oneof o602 {
+    int32 f602 = 602;
+  }
+  oneof o603 {
+    int32 f603 = 603;
+  }
+  oneof o604 {
+    int32 f604 = 604;
+  }
+  oneof o605 {
+    int32 f605 = 605;
+  }
+  oneof o606 {
+    int32 f606 = 606;
+  }
+  oneof o607 {
+    int32 f607 = 607;
+  }
+  oneof o608 {
+    int32 f608 = 608;
+  }
+  oneof o609 {
+    int32 f609 = 609;
+  }
+  oneof o610 {
+    int32 f610 = 610;
+  }
+  oneof o611 {
+    int32 f611 = 611;
+  }
+  oneof o612 {
+    int32 f612 = 612;
+  }
+  oneof o613 {
+    int32 f613 = 613;
+  }
+  oneof o614 {
+    int32 f614 = 614;
+  }
+  oneof o615 {
+    int32 f615 = 615;
+  }
+  oneof o616 {
+    int32 f616 = 616;
+  }
+  oneof o617 {
+    int32 f617 = 617;
+  }
+  oneof o618 {
+    int32 f618 = 618;
+  }
+  oneof o619 {
+    int32 f619 = 619;
+  }
+  oneof o620 {
+    int32 f620 = 620;
+  }
+  oneof o621 {
+    int32 f621 = 621;
+  }
+  oneof o622 {
+    int32 f622 = 622;
+  }
+  oneof o623 {
+    int32 f623 = 623;
+  }
+  oneof o624 {
+    int32 f624 = 624;
+  }
+  oneof o625 {
+    int32 f625 = 625;
+  }
+  oneof o626 {
+    int32 f626 = 626;
+  }
+  oneof o627 {
+    int32 f627 = 627;
+  }
+  oneof o628 {
+    int32 f628 = 628;
+  }
+  oneof o629 {
+    int32 f629 = 629;
+  }
+  oneof o630 {
+    int32 f630 = 630;
+  }
+  oneof o631 {
+    int32 f631 = 631;
+  }
+  oneof o632 {
+    int32 f632 = 632;
+  }
+  oneof o633 {
+    int32 f633 = 633;
+  }
+  oneof o634 {
+    int32 f634 = 634;
+  }
+  oneof o635 {
+    int32 f635 = 635;
+  }
+  oneof o636 {
+    int32 f636 = 636;
+  }
+  oneof o637 {
+    int32 f637 = 637;
+  }
+  oneof o638 {
+    int32 f638 = 638;
+  }
+  oneof o639 {
+    int32 f639 = 639;
+  }
+  oneof o640 {
+    int32 f640 = 640;
+  }
+  oneof o641 {
+    int32 f641 = 641;
+  }
+  oneof o642 {
+    int32 f642 = 642;
+  }
+  oneof o643 {
+    int32 f643 = 643;
+  }
+  oneof o644 {
+    int32 f644 = 644;
+  }
+  oneof o645 {
+    int32 f645 = 645;
+  }
+  oneof o646 {
+    int32 f646 = 646;
+  }
+  oneof o647 {
+    int32 f647 = 647;
+  }
+  oneof o648 {
+    int32 f648 = 648;
+  }
+  oneof o649 {
+    int32 f649 = 649;
+  }
+  oneof o650 {
+    int32 f650 = 650;
+  }
+  oneof o651 {
+    int32 f651 = 651;
+  }
+  oneof o652 {
+    int32 f652 = 652;
+  }
+  oneof o653 {
+    int32 f653 = 653;
+  }
+  oneof o654 {
+    int32 f654 = 654;
+  }
+  oneof o655 {
+    int32 f655 = 655;
+  }
+  oneof o656 {
+    int32 f656 = 656;
+  }
+  oneof o657 {
+    int32 f657 = 657;
+  }
+  oneof o658 {
+    int32 f658 = 658;
+  }
+  oneof o659 {
+    int32 f659 = 659;
+  }
+  oneof o660 {
+    int32 f660 = 660;
+  }
+  oneof o661 {
+    int32 f661 = 661;
+  }
+  oneof o662 {
+    int32 f662 = 662;
+  }
+  oneof o663 {
+    int32 f663 = 663;
+  }
+  oneof o664 {
+    int32 f664 = 664;
+  }
+  oneof o665 {
+    int32 f665 = 665;
+  }
+  oneof o666 {
+    int32 f666 = 666;
+  }
+  oneof o667 {
+    int32 f667 = 667;
+  }
+  oneof o668 {
+    int32 f668 = 668;
+  }
+  oneof o669 {
+    int32 f669 = 669;
+  }
+  oneof o670 {
+    int32 f670 = 670;
+  }
+  oneof o671 {
+    int32 f671 = 671;
+  }
+  oneof o672 {
+    int32 f672 = 672;
+  }
+  oneof o673 {
+    int32 f673 = 673;
+  }
+  oneof o674 {
+    int32 f674 = 674;
+  }
+  oneof o675 {
+    int32 f675 = 675;
+  }
+  oneof o676 {
+    int32 f676 = 676;
+  }
+  oneof o677 {
+    int32 f677 = 677;
+  }
+  oneof o678 {
+    int32 f678 = 678;
+  }
+  oneof o679 {
+    int32 f679 = 679;
+  }
+  oneof o680 {
+    int32 f680 = 680;
+  }
+  oneof o681 {
+    int32 f681 = 681;
+  }
+  oneof o682 {
+    int32 f682 = 682;
+  }
+  oneof o683 {
+    int32 f683 = 683;
+  }
+  oneof o684 {
+    int32 f684 = 684;
+  }
+  oneof o685 {
+    int32 f685 = 685;
+  }
+  oneof o686 {
+    int32 f686 = 686;
+  }
+  oneof o687 {
+    int32 f687 = 687;
+  }
+  oneof o688 {
+    int32 f688 = 688;
+  }
+  oneof o689 {
+    int32 f689 = 689;
+  }
+  oneof o690 {
+    int32 f690 = 690;
+  }
+  oneof o691 {
+    int32 f691 = 691;
+  }
+  oneof o692 {
+    int32 f692 = 692;
+  }
+  oneof o693 {
+    int32 f693 = 693;
+  }
+  oneof o694 {
+    int32 f694 = 694;
+  }
+  oneof o695 {
+    int32 f695 = 695;
+  }
+  oneof o696 {
+    int32 f696 = 696;
+  }
+  oneof o697 {
+    int32 f697 = 697;
+  }
+  oneof o698 {
+    int32 f698 = 698;
+  }
+  oneof o699 {
+    int32 f699 = 699;
+  }
+  oneof o700 {
+    int32 f700 = 700;
+  }
+  oneof o701 {
+    int32 f701 = 701;
+  }
+  oneof o702 {
+    int32 f702 = 702;
+  }
+  oneof o703 {
+    int32 f703 = 703;
+  }
+  oneof o704 {
+    int32 f704 = 704;
+  }
+  oneof o705 {
+    int32 f705 = 705;
+  }
+  oneof o706 {
+    int32 f706 = 706;
+  }
+  oneof o707 {
+    int32 f707 = 707;
+  }
+  oneof o708 {
+    int32 f708 = 708;
+  }
+  oneof o709 {
+    int32 f709 = 709;
+  }
+  oneof o710 {
+    int32 f710 = 710;
+  }
+  oneof o711 {
+    int32 f711 = 711;
+  }
+  oneof o712 {
+    int32 f712 = 712;
+  }
+  oneof o713 {
+    int32 f713 = 713;
+  }
+  oneof o714 {
+    int32 f714 = 714;
+  }
+  oneof o715 {
+    int32 f715 = 715;
+  }
+  oneof o716 {
+    int32 f716 = 716;
+  }
+  oneof o717 {
+    int32 f717 = 717;
+  }
+  oneof o718 {
+    int32 f718 = 718;
+  }
+  oneof o719 {
+    int32 f719 = 719;
+  }
+  oneof o720 {
+    int32 f720 = 720;
+  }
+  oneof o721 {
+    int32 f721 = 721;
+  }
+  oneof o722 {
+    int32 f722 = 722;
+  }
+  oneof o723 {
+    int32 f723 = 723;
+  }
+  oneof o724 {
+    int32 f724 = 724;
+  }
+  oneof o725 {
+    int32 f725 = 725;
+  }
+  oneof o726 {
+    int32 f726 = 726;
+  }
+  oneof o727 {
+    int32 f727 = 727;
+  }
+  oneof o728 {
+    int32 f728 = 728;
+  }
+  oneof o729 {
+    int32 f729 = 729;
+  }
+  oneof o730 {
+    int32 f730 = 730;
+  }
+  oneof o731 {
+    int32 f731 = 731;
+  }
+  oneof o732 {
+    int32 f732 = 732;
+  }
+  oneof o733 {
+    int32 f733 = 733;
+  }
+  oneof o734 {
+    int32 f734 = 734;
+  }
+  oneof o735 {
+    int32 f735 = 735;
+  }
+  oneof o736 {
+    int32 f736 = 736;
+  }
+  oneof o737 {
+    int32 f737 = 737;
+  }
+  oneof o738 {
+    int32 f738 = 738;
+  }
+  oneof o739 {
+    int32 f739 = 739;
+  }
+  oneof o740 {
+    int32 f740 = 740;
+  }
+  oneof o741 {
+    int32 f741 = 741;
+  }
+  oneof o742 {
+    int32 f742 = 742;
+  }
+  oneof o743 {
+    int32 f743 = 743;
+  }
+  oneof o744 {
+    int32 f744 = 744;
+  }
+  oneof o745 {
+    int32 f745 = 745;
+  }
+  oneof o746 {
+    int32 f746 = 746;
+  }
+  oneof o747 {
+    int32 f747 = 747;
+  }
+  oneof o748 {
+    int32 f748 = 748;
+  }
+  oneof o749 {
+    int32 f749 = 749;
+  }
+  oneof o750 {
+    int32 f750 = 750;
+  }
+  oneof o751 {
+    int32 f751 = 751;
+  }
+  oneof o752 {
+    int32 f752 = 752;
+  }
+  oneof o753 {
+    int32 f753 = 753;
+  }
+  oneof o754 {
+    int32 f754 = 754;
+  }
+  oneof o755 {
+    int32 f755 = 755;
+  }
+  oneof o756 {
+    int32 f756 = 756;
+  }
+  oneof o757 {
+    int32 f757 = 757;
+  }
+  oneof o758 {
+    int32 f758 = 758;
+  }
+  oneof o759 {
+    int32 f759 = 759;
+  }
+  oneof o760 {
+    int32 f760 = 760;
+  }
+  oneof o761 {
+    int32 f761 = 761;
+  }
+  oneof o762 {
+    int32 f762 = 762;
+  }
+  oneof o763 {
+    int32 f763 = 763;
+  }
+  oneof o764 {
+    int32 f764 = 764;
+  }
+  oneof o765 {
+    int32 f765 = 765;
+  }
+  oneof o766 {
+    int32 f766 = 766;
+  }
+  oneof o767 {
+    int32 f767 = 767;
+  }
+  oneof o768 {
+    int32 f768 = 768;
+  }
+  oneof o769 {
+    int32 f769 = 769;
+  }
+  oneof o770 {
+    int32 f770 = 770;
+  }
+  oneof o771 {
+    int32 f771 = 771;
+  }
+  oneof o772 {
+    int32 f772 = 772;
+  }
+  oneof o773 {
+    int32 f773 = 773;
+  }
+  oneof o774 {
+    int32 f774 = 774;
+  }
+  oneof o775 {
+    int32 f775 = 775;
+  }
+  oneof o776 {
+    int32 f776 = 776;
+  }
+  oneof o777 {
+    int32 f777 = 777;
+  }
+  oneof o778 {
+    int32 f778 = 778;
+  }
+  oneof o779 {
+    int32 f779 = 779;
+  }
+  oneof o780 {
+    int32 f780 = 780;
+  }
+  oneof o781 {
+    int32 f781 = 781;
+  }
+  oneof o782 {
+    int32 f782 = 782;
+  }
+  oneof o783 {
+    int32 f783 = 783;
+  }
+  oneof o784 {
+    int32 f784 = 784;
+  }
+  oneof o785 {
+    int32 f785 = 785;
+  }
+  oneof o786 {
+    int32 f786 = 786;
+  }
+  oneof o787 {
+    int32 f787 = 787;
+  }
+  oneof o788 {
+    int32 f788 = 788;
+  }
+  oneof o789 {
+    int32 f789 = 789;
+  }
+  oneof o790 {
+    int32 f790 = 790;
+  }
+  oneof o791 {
+    int32 f791 = 791;
+  }
+  oneof o792 {
+    int32 f792 = 792;
+  }
+  oneof o793 {
+    int32 f793 = 793;
+  }
+  oneof o794 {
+    int32 f794 = 794;
+  }
+  oneof o795 {
+    int32 f795 = 795;
+  }
+  oneof o796 {
+    int32 f796 = 796;
+  }
+  oneof o797 {
+    int32 f797 = 797;
+  }
+  oneof o798 {
+    int32 f798 = 798;
+  }
+  oneof o799 {
+    int32 f799 = 799;
+  }
+  oneof o800 {
+    int32 f800 = 800;
+  }
+  oneof o801 {
+    int32 f801 = 801;
+  }
+  oneof o802 {
+    int32 f802 = 802;
+  }
+  oneof o803 {
+    int32 f803 = 803;
+  }
+  oneof o804 {
+    int32 f804 = 804;
+  }
+  oneof o805 {
+    int32 f805 = 805;
+  }
+  oneof o806 {
+    int32 f806 = 806;
+  }
+  oneof o807 {
+    int32 f807 = 807;
+  }
+  oneof o808 {
+    int32 f808 = 808;
+  }
+  oneof o809 {
+    int32 f809 = 809;
+  }
+  oneof o810 {
+    int32 f810 = 810;
+  }
+  oneof o811 {
+    int32 f811 = 811;
+  }
+  oneof o812 {
+    int32 f812 = 812;
+  }
+  oneof o813 {
+    int32 f813 = 813;
+  }
+  oneof o814 {
+    int32 f814 = 814;
+  }
+  oneof o815 {
+    int32 f815 = 815;
+  }
+  oneof o816 {
+    int32 f816 = 816;
+  }
+  oneof o817 {
+    int32 f817 = 817;
+  }
+  oneof o818 {
+    int32 f818 = 818;
+  }
+  oneof o819 {
+    int32 f819 = 819;
+  }
+  oneof o820 {
+    int32 f820 = 820;
+  }
+  oneof o821 {
+    int32 f821 = 821;
+  }
+  oneof o822 {
+    int32 f822 = 822;
+  }
+  oneof o823 {
+    int32 f823 = 823;
+  }
+  oneof o824 {
+    int32 f824 = 824;
+  }
+  oneof o825 {
+    int32 f825 = 825;
+  }
+  oneof o826 {
+    int32 f826 = 826;
+  }
+  oneof o827 {
+    int32 f827 = 827;
+  }
+  oneof o828 {
+    int32 f828 = 828;
+  }
+  oneof o829 {
+    int32 f829 = 829;
+  }
+  oneof o830 {
+    int32 f830 = 830;
+  }
+  oneof o831 {
+    int32 f831 = 831;
+  }
+  oneof o832 {
+    int32 f832 = 832;
+  }
+  oneof o833 {
+    int32 f833 = 833;
+  }
+  oneof o834 {
+    int32 f834 = 834;
+  }
+  oneof o835 {
+    int32 f835 = 835;
+  }
+  oneof o836 {
+    int32 f836 = 836;
+  }
+  oneof o837 {
+    int32 f837 = 837;
+  }
+  oneof o838 {
+    int32 f838 = 838;
+  }
+  oneof o839 {
+    int32 f839 = 839;
+  }
+  oneof o840 {
+    int32 f840 = 840;
+  }
+  oneof o841 {
+    int32 f841 = 841;
+  }
+  oneof o842 {
+    int32 f842 = 842;
+  }
+  oneof o843 {
+    int32 f843 = 843;
+  }
+  oneof o844 {
+    int32 f844 = 844;
+  }
+  oneof o845 {
+    int32 f845 = 845;
+  }
+  oneof o846 {
+    int32 f846 = 846;
+  }
+  oneof o847 {
+    int32 f847 = 847;
+  }
+  oneof o848 {
+    int32 f848 = 848;
+  }
+  oneof o849 {
+    int32 f849 = 849;
+  }
+  oneof o850 {
+    int32 f850 = 850;
+  }
+  oneof o851 {
+    int32 f851 = 851;
+  }
+  oneof o852 {
+    int32 f852 = 852;
+  }
+  oneof o853 {
+    int32 f853 = 853;
+  }
+  oneof o854 {
+    int32 f854 = 854;
+  }
+  oneof o855 {
+    int32 f855 = 855;
+  }
+  oneof o856 {
+    int32 f856 = 856;
+  }
+  oneof o857 {
+    int32 f857 = 857;
+  }
+  oneof o858 {
+    int32 f858 = 858;
+  }
+  oneof o859 {
+    int32 f859 = 859;
+  }
+  oneof o860 {
+    int32 f860 = 860;
+  }
+  oneof o861 {
+    int32 f861 = 861;
+  }
+  oneof o862 {
+    int32 f862 = 862;
+  }
+  oneof o863 {
+    int32 f863 = 863;
+  }
+  oneof o864 {
+    int32 f864 = 864;
+  }
+  oneof o865 {
+    int32 f865 = 865;
+  }
+  oneof o866 {
+    int32 f866 = 866;
+  }
+  oneof o867 {
+    int32 f867 = 867;
+  }
+  oneof o868 {
+    int32 f868 = 868;
+  }
+  oneof o869 {
+    int32 f869 = 869;
+  }
+  oneof o870 {
+    int32 f870 = 870;
+  }
+  oneof o871 {
+    int32 f871 = 871;
+  }
+  oneof o872 {
+    int32 f872 = 872;
+  }
+  oneof o873 {
+    int32 f873 = 873;
+  }
+  oneof o874 {
+    int32 f874 = 874;
+  }
+  oneof o875 {
+    int32 f875 = 875;
+  }
+  oneof o876 {
+    int32 f876 = 876;
+  }
+  oneof o877 {
+    int32 f877 = 877;
+  }
+  oneof o878 {
+    int32 f878 = 878;
+  }
+  oneof o879 {
+    int32 f879 = 879;
+  }
+  oneof o880 {
+    int32 f880 = 880;
+  }
+  oneof o881 {
+    int32 f881 = 881;
+  }
+  oneof o882 {
+    int32 f882 = 882;
+  }
+  oneof o883 {
+    int32 f883 = 883;
+  }
+  oneof o884 {
+    int32 f884 = 884;
+  }
+  oneof o885 {
+    int32 f885 = 885;
+  }
+  oneof o886 {
+    int32 f886 = 886;
+  }
+  oneof o887 {
+    int32 f887 = 887;
+  }
+  oneof o888 {
+    int32 f888 = 888;
+  }
+  oneof o889 {
+    int32 f889 = 889;
+  }
+  oneof o890 {
+    int32 f890 = 890;
+  }
+  oneof o891 {
+    int32 f891 = 891;
+  }
+  oneof o892 {
+    int32 f892 = 892;
+  }
+  oneof o893 {
+    int32 f893 = 893;
+  }
+  oneof o894 {
+    int32 f894 = 894;
+  }
+  oneof o895 {
+    int32 f895 = 895;
+  }
+  oneof o896 {
+    int32 f896 = 896;
+  }
+  oneof o897 {
+    int32 f897 = 897;
+  }
+  oneof o898 {
+    int32 f898 = 898;
+  }
+  oneof o899 {
+    int32 f899 = 899;
+  }
+  oneof o900 {
+    int32 f900 = 900;
+  }
+  oneof o901 {
+    int32 f901 = 901;
+  }
+  oneof o902 {
+    int32 f902 = 902;
+  }
+  oneof o903 {
+    int32 f903 = 903;
+  }
+  oneof o904 {
+    int32 f904 = 904;
+  }
+  oneof o905 {
+    int32 f905 = 905;
+  }
+  oneof o906 {
+    int32 f906 = 906;
+  }
+  oneof o907 {
+    int32 f907 = 907;
+  }
+  oneof o908 {
+    int32 f908 = 908;
+  }
+  oneof o909 {
+    int32 f909 = 909;
+  }
+  oneof o910 {
+    int32 f910 = 910;
+  }
+  oneof o911 {
+    int32 f911 = 911;
+  }
+  oneof o912 {
+    int32 f912 = 912;
+  }
+  oneof o913 {
+    int32 f913 = 913;
+  }
+  oneof o914 {
+    int32 f914 = 914;
+  }
+  oneof o915 {
+    int32 f915 = 915;
+  }
+  oneof o916 {
+    int32 f916 = 916;
+  }
+  oneof o917 {
+    int32 f917 = 917;
+  }
+  oneof o918 {
+    int32 f918 = 918;
+  }
+  oneof o919 {
+    int32 f919 = 919;
+  }
+  oneof o920 {
+    int32 f920 = 920;
+  }
+  oneof o921 {
+    int32 f921 = 921;
+  }
+  oneof o922 {
+    int32 f922 = 922;
+  }
+  oneof o923 {
+    int32 f923 = 923;
+  }
+  oneof o924 {
+    int32 f924 = 924;
+  }
+  oneof o925 {
+    int32 f925 = 925;
+  }
+  oneof o926 {
+    int32 f926 = 926;
+  }
+  oneof o927 {
+    int32 f927 = 927;
+  }
+  oneof o928 {
+    int32 f928 = 928;
+  }
+  oneof o929 {
+    int32 f929 = 929;
+  }
+  oneof o930 {
+    int32 f930 = 930;
+  }
+  oneof o931 {
+    int32 f931 = 931;
+  }
+  oneof o932 {
+    int32 f932 = 932;
+  }
+  oneof o933 {
+    int32 f933 = 933;
+  }
+  oneof o934 {
+    int32 f934 = 934;
+  }
+  oneof o935 {
+    int32 f935 = 935;
+  }
+  oneof o936 {
+    int32 f936 = 936;
+  }
+  oneof o937 {
+    int32 f937 = 937;
+  }
+  oneof o938 {
+    int32 f938 = 938;
+  }
+  oneof o939 {
+    int32 f939 = 939;
+  }
+  oneof o940 {
+    int32 f940 = 940;
+  }
+  oneof o941 {
+    int32 f941 = 941;
+  }
+  oneof o942 {
+    int32 f942 = 942;
+  }
+  oneof o943 {
+    int32 f943 = 943;
+  }
+  oneof o944 {
+    int32 f944 = 944;
+  }
+  oneof o945 {
+    int32 f945 = 945;
+  }
+  oneof o946 {
+    int32 f946 = 946;
+  }
+  oneof o947 {
+    int32 f947 = 947;
+  }
+  oneof o948 {
+    int32 f948 = 948;
+  }
+  oneof o949 {
+    int32 f949 = 949;
+  }
+  oneof o950 {
+    int32 f950 = 950;
+  }
+  oneof o951 {
+    int32 f951 = 951;
+  }
+  oneof o952 {
+    int32 f952 = 952;
+  }
+  oneof o953 {
+    int32 f953 = 953;
+  }
+  oneof o954 {
+    int32 f954 = 954;
+  }
+  oneof o955 {
+    int32 f955 = 955;
+  }
+  oneof o956 {
+    int32 f956 = 956;
+  }
+  oneof o957 {
+    int32 f957 = 957;
+  }
+  oneof o958 {
+    int32 f958 = 958;
+  }
+  oneof o959 {
+    int32 f959 = 959;
+  }
+  oneof o960 {
+    int32 f960 = 960;
+  }
+  oneof o961 {
+    int32 f961 = 961;
+  }
+  oneof o962 {
+    int32 f962 = 962;
+  }
+  oneof o963 {
+    int32 f963 = 963;
+  }
+  oneof o964 {
+    int32 f964 = 964;
+  }
+  oneof o965 {
+    int32 f965 = 965;
+  }
+  oneof o966 {
+    int32 f966 = 966;
+  }
+  oneof o967 {
+    int32 f967 = 967;
+  }
+  oneof o968 {
+    int32 f968 = 968;
+  }
+  oneof o969 {
+    int32 f969 = 969;
+  }
+  oneof o970 {
+    int32 f970 = 970;
+  }
+  oneof o971 {
+    int32 f971 = 971;
+  }
+  oneof o972 {
+    int32 f972 = 972;
+  }
+  oneof o973 {
+    int32 f973 = 973;
+  }
+  oneof o974 {
+    int32 f974 = 974;
+  }
+  oneof o975 {
+    int32 f975 = 975;
+  }
+  oneof o976 {
+    int32 f976 = 976;
+  }
+  oneof o977 {
+    int32 f977 = 977;
+  }
+  oneof o978 {
+    int32 f978 = 978;
+  }
+  oneof o979 {
+    int32 f979 = 979;
+  }
+  oneof o980 {
+    int32 f980 = 980;
+  }
+  oneof o981 {
+    int32 f981 = 981;
+  }
+  oneof o982 {
+    int32 f982 = 982;
+  }
+  oneof o983 {
+    int32 f983 = 983;
+  }
+  oneof o984 {
+    int32 f984 = 984;
+  }
+  oneof o985 {
+    int32 f985 = 985;
+  }
+  oneof o986 {
+    int32 f986 = 986;
+  }
+  oneof o987 {
+    int32 f987 = 987;
+  }
+  oneof o988 {
+    int32 f988 = 988;
+  }
+  oneof o989 {
+    int32 f989 = 989;
+  }
+  oneof o990 {
+    int32 f990 = 990;
+  }
+  oneof o991 {
+    int32 f991 = 991;
+  }
+  oneof o992 {
+    int32 f992 = 992;
+  }
+  oneof o993 {
+    int32 f993 = 993;
+  }
+  oneof o994 {
+    int32 f994 = 994;
+  }
+  oneof o995 {
+    int32 f995 = 995;
+  }
+  oneof o996 {
+    int32 f996 = 996;
+  }
+  oneof o997 {
+    int32 f997 = 997;
+  }
+  oneof o998 {
+    int32 f998 = 998;
+  }
+  oneof o999 {
+    int32 f999 = 999;
+  }
+  oneof o1000 {
+    int32 f1000 = 1000;
+  }
+  oneof o1001 {
+    int32 f1001 = 1001;
+  }
+}

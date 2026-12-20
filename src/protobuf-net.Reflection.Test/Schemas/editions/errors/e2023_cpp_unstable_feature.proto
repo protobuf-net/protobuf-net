@@ -1,0 +1,6 @@
+edition = "2023";
+import "google/protobuf/cpp_features.proto";
+option features.(pb.cpp).repeated_type = PROXY;
+message Thing {
+  int32 a = 1;
+}

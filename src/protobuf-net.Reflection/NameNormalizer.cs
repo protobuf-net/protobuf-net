@@ -135,8 +135,8 @@ namespace ProtoBuf.Reflection
         {
             var ns = definition?.Options?.GetOptions()?.Namespace;
             if (!string.IsNullOrWhiteSpace(ns)) return ns;
-            ns = definition.Options?.CsharpNamespace;
-            if (string.IsNullOrWhiteSpace(ns)) ns = GetName(definition.Package);
+            ns = definition?.Options?.CsharpNamespace;
+            if (string.IsNullOrWhiteSpace(ns)) ns = GetName(definition?.Package);
 
             if (string.IsNullOrEmpty(ns)) ns = definition?.DefaultPackage;
 
@@ -223,7 +223,7 @@ namespace ProtoBuf.Reflection
         protected HashSet<string> BuildConflicts(DescriptorProto parent, bool includeDescendents)
         {
             var conflicts = new HashSet<string>(
-                IsCaseSensitive ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+                IsCaseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
             if (parent != null)
             {
                 conflicts.Add(GetName(parent));

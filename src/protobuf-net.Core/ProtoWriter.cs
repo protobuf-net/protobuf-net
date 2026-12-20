@@ -2,6 +2,7 @@
 using System.Buffers;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -72,7 +73,7 @@ namespace ProtoBuf
         public static void WriteBytes(byte[] data, int offset, int length, ProtoWriter writer)
             => writer.DefaultState().WriteBytes(new ReadOnlyMemory<byte>(data, offset, length));
 
-        private int depth = 0;
+        private int _depth = 0;
         private const int RecursionCheckDepth = 25;
 
         /// <summary>
@@ -88,8 +89,12 @@ namespace ProtoBuf
 
         private void PreSubItem(ref State state, object instance)
         {
-            if (depth < 0) state.ThrowInvalidSerializationOperation();
-            if (++depth > RecursionCheckDepth)
+            if (_depth < 0) state.ThrowInvalidSerializationOperation();
+            if (++_depth >= (model is null ? TypeModel.DefaultMaxDepth : model.MaxDepth))
+            {
+                state.ThrowTooDeep(_depth);
+            }
+            if (_depth > RecursionCheckDepth)
             {
                 CheckRecursionStackAndPush(instance);
             }
@@ -100,7 +105,7 @@ namespace ProtoBuf
         private void CheckRecursionStackAndPush(object instance)
         {
             if (recursionStack is null) { recursionStack = new List<object>(); }
-            else if (instance is object)
+            else if (instance is not null)
             {
                 int hitLevel = 0;
                 foreach (var obj in recursionStack)
@@ -119,7 +124,7 @@ namespace ProtoBuf
         /// <summary>
         /// Indicates the end of a nested record.
         /// </summary>
-        /// <param name="token">The token obtained from StartubItem.</param>
+        /// <param name="token">The token obtained from StartSubItem.</param>
         /// <param name="writer">The destination.</param>
         [MethodImpl(HotPath)]
         [Obsolete(PreferWriteMessage, false)]
@@ -129,8 +134,8 @@ namespace ProtoBuf
         private void PostSubItem(ref State state)
         {
             if (WireType != WireType.None) state.ThrowInvalidSerializationOperation();
-            if (depth <= 0) state.ThrowInvalidSerializationOperation();
-            if (depth-- > RecursionCheckDepth)
+            if (_depth <= 0) state.ThrowInvalidSerializationOperation();
+            if (_depth-- > RecursionCheckDepth)
             {
                 PopRecursionStack();
             }
@@ -155,7 +160,7 @@ namespace ProtoBuf
             _position64 = 0;
             _needFlush = false;
             this.packedFieldNumber = 0;
-            depth = 0;
+            _depth = 0;
             fieldNumber = 0;
             this.model = model;
             WireType = WireType.None;
@@ -234,9 +239,9 @@ namespace ProtoBuf
 
         protected private virtual void Cleanup()
         {
-            if (depth == 0 && _needFlush && ImplDemandFlushOnDispose)
+            if (_depth == 0 && _needFlush && ImplDemandFlushOnDispose)
             {
-                ThrowHelper.ThrowInvalidOperationException("Writer was diposed without being flushed; data may be lost - you should ensure that Flush (or Abandon) is called");
+                ThrowHelper.ThrowInvalidOperationException("Writer was disposed without being flushed; data may be lost - you should ensure that Flush (or Abandon) is called");
             }
             recursionStack?.Clear();
             ClearKnownObjects();
@@ -251,12 +256,63 @@ namespace ProtoBuf
         /// <summary>
         /// Writes a sub-item to the input writer
         /// </summary>
-        protected internal virtual void WriteMessage<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
+        protected internal virtual void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
         {
 #pragma warning disable CS0618 // StartSubItem/EndSubItem
             var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null, style);
-            (serializer ?? TypeModel.GetSerializer<T>(model)).Write(ref state, value);
+            (serializer ?? TypeModel.ResolveSerializer<T>(model)).Write(ref state, value);
             state.EndSubItem(tok, style);
+#pragma warning restore CS0618
+        }
+
+        internal virtual void WriteWrappedCollection<TCollection, TItem>(ref State state, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+        {
+#pragma warning disable CS0618 // StartSubItem/EndSubItem
+            var tok = state.StartSubItem(null);
+            serializer.WriteRepeated(ref state, TypeModel.ListItemTag, features, values, valueSerializer);
+            state.EndSubItem(tok);
+#pragma warning restore CS0618
+        }
+
+        internal virtual void WriteWrappedMap<TCollection, TKey, TValue>(ref State state, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey, TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+        {
+#pragma warning disable CS0618 // StartSubItem/EndSubItem
+            var tok = state.StartSubItem(null);
+            serializer.WriteMap(ref state, TypeModel.ListItemTag, features, values, keyFeatures, valueFeatures, keySerializer, valueSerializer);
+            state.EndSubItem(tok);
+#pragma warning restore CS0618
+        }
+
+        internal void WriteEmptyWrappedItem(ref State state)
+        {
+            // semantically, this is the same as the two lines below; just:
+            // without the indirection and without needing to have
+            // writer-specific implementations (since we can go forwards-only)
+            //
+            // var tok = state.StartSubItem(null, PrefixStyle.Base128);
+            // state.EndSubItem(tok);
+
+            switch (WireType)
+            {
+                case WireType.String:
+                    AdvanceAndReset(ImplWriteVarint32(ref state, 0));
+                    break;
+                case WireType.StartGroup:
+                    state.WriteHeaderCore(state.FieldNumber, WireType.EndGroup);
+                    WireType = WireType.None; // reset
+                    break;
+                default:
+                    ThrowHelper.ThrowArgumentOutOfRangeException(nameof(WireType));
+                    break;
+            }
+        }
+
+        internal virtual void WriteWrappedItem<T>(ref State state, SerializerFeatures features, T value, ISerializer<T> serializer)
+        {
+#pragma warning disable CS0618 // we don't want to use WriteMessage here; this is a pseudo message layer
+            var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & features.ApplyRecursionCheck() ? (object)value : null, PrefixStyle.Base128);
+            state.WriteAny<T>(TypeModel.ListItemTag, features, value, serializer);
+            state.EndSubItem(tok);
 #pragma warning restore CS0618
         }
 
@@ -303,12 +359,12 @@ namespace ProtoBuf
         [MethodImpl(HotPath)]
         public void Close() => DefaultState().Close();
 
-        internal int Depth => depth;
+        internal int Depth => _depth;
 
         [MethodImpl(HotPath)]
         internal void CheckClear(ref State state)
         {
-            if (depth != 0 || !TryFlush(ref state)) ThrowHelper.ThrowInvalidOperationException($"The writer is in an incomplete state (depth: {depth}, type: {GetType().Name}, field: {fieldNumber}, wire-type: {WireType}, position: {state.GetPosition()})");
+            if (_depth != 0 || !TryFlush(ref state)) ThrowHelper.ThrowInvalidOperationException($"The writer is in an incomplete state (depth: {_depth}, type: {GetType().Name}, field: {fieldNumber}, wire-type: {WireType}, position: {state.GetPosition()})");
             _needFlush = false; // because we ^^^ *JUST DID*
         }
 
@@ -349,7 +405,7 @@ namespace ProtoBuf
         internal abstract int ImplWriteVarint64(ref State state, ulong value);
         protected private abstract void ImplWriteFixed32(ref State state, uint value);
         protected private abstract void ImplWriteFixed64(ref State state, ulong value);
-        protected private abstract void ImplWriteBytes(ref State state, ReadOnlyMemory<byte> data);
+        protected private abstract void ImplWriteBytes(ref State state, ReadOnlySpan<byte> data);
         protected private abstract void ImplWriteBytes(ref State state, ReadOnlySequence<byte> data);
         protected private abstract void ImplCopyRawFromStream(ref State state, Stream source);
         private protected abstract SubItemToken ImplStartLengthPrefixedSubItem(ref State state, object instance, PrefixStyle style);
@@ -359,7 +415,7 @@ namespace ProtoBuf
         /// <summary>
         /// Writes any buffered data (if possible) to the underlying stream.
         /// </summary>
-        /// <param name="state">Wwriter state</param>
+        /// <param name="state">writer state</param>
         /// <remarks>It is not always possible to fully flush, since some sequences
         /// may require values to be back-filled into the byte-stream.</remarks>
         private protected abstract bool TryFlush(ref State state);
@@ -486,6 +542,17 @@ namespace ProtoBuf
             return TypeModel.SerializeType(model, type);
         }
 
+        /// <summary>
+        /// Buffer size to use when writing; if non-positive, an internal default is used.
+        /// </summary>
+        /// <remarks>Not all writer implementations make use of this API</remarks>
+        [Obsolete("Please migrate to " + nameof(TypeModel) + "." + nameof(TypeModel.BufferSize))]
+        public static int BufferSize
+        {
+            get => TypeModel.DefaultModel.BufferSize;
+            set => TypeModel.DefaultModel.BufferSize = value;
+        }
+
 #if FEAT_DYNAMIC_REF
         /// <summary>
         /// Specifies a known root object to use during reference-tracked serialization
@@ -517,6 +584,74 @@ namespace ProtoBuf
         public static void WriteType(Type value, ProtoWriter writer)
             => writer.DefaultState().WriteType(value);
 
+        internal static long MeasureRepeated<TCollection, TItem>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, TCollection values, RepeatedSerializer<TCollection, TItem> serializer, ISerializer<TItem> valueSerializer)
+        {
+            long length;
+            object obj = default;
+            if (TypeHelper<TCollection>.IsReferenceType)
+            {
+                obj = values;
+                if (obj is null) return 0;
+                if (writer.netCache.TryGetKnownLength(obj, null, out length))
+                    return length;
+            }
+
+            // do the actual work
+            var oldState = writer.ResetWriteState();
+            var nulState = new State(writer);
+            serializer.WriteRepeated(ref nulState, fieldNumber, features, values, valueSerializer);
+            length = nulState.GetPosition();
+            writer.SetWriteState(oldState); // make sure we leave it how we found it
+
+            // cache it if we can
+            if (obj is not null)
+            {   // we know it isn't null; we'd have exited above
+                writer.netCache.SetKnownLength(obj, null, length);
+            }
+            return length;
+        }
+
+        internal static long MeasureMap<TCollection, TKey, TValue>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, TCollection values, MapSerializer<TCollection, TKey,TValue> serializer, SerializerFeatures keyFeatures, SerializerFeatures valueFeatures, ISerializer<TKey> keySerializer, ISerializer<TValue> valueSerializer)
+        {
+            long length;
+            object obj = default;
+            if (TypeHelper<TCollection>.IsReferenceType)
+            {
+                obj = values;
+                if (obj is null) return 0;
+                if (writer.netCache.TryGetKnownLength(obj, null, out length))
+                    return length;
+            }
+
+            // do the actual work
+            var oldState = writer.ResetWriteState();
+            var nulState = new State(writer);
+            serializer.WriteMap(ref nulState, fieldNumber, features, values, keyFeatures, valueFeatures, keySerializer, valueSerializer);
+            length = nulState.GetPosition();
+            writer.SetWriteState(oldState); // make sure we leave it how we found it
+
+            // cache it if we can
+            if (obj is not null)
+            {   // we know it isn't null; we'd have exited above
+                writer.netCache.SetKnownLength(obj, null, length);
+            }
+            return length;
+        }
+
+        internal static long MeasureAny<T>(NullProtoWriter writer, int fieldNumber, SerializerFeatures features, T value, ISerializer<T> serializer)
+        {
+            // note: not using cache here is intentional, since we're calling from the wrapped-item path; we don't
+            // want to get confused between the wrapped and non-wrapped variants
+
+            var oldState = writer.ResetWriteState();
+            var nulState = new State(writer);
+            nulState.WriteAny<T>(fieldNumber, features, value, serializer);
+            var length = nulState.GetPosition();
+            writer.SetWriteState(oldState); // make sure we leave it how we found it
+
+            return length;
+        }
+
         internal static long Measure<T>(NullProtoWriter writer, T value, ISerializer<T> serializer)
         {
             long length;
@@ -529,6 +664,18 @@ namespace ProtoBuf
                     return length;
             }
 
+            if (serializer is IMeasuringSerializer<T> measuringSerializer
+                && serializer.Features.HasFlag(SerializerFeatures.OptionTrySkipWritingWhenMeasuring)
+                && (length = measuringSerializer.Measure(writer, writer.WireType, value)) > 0)
+            {
+                // cache it if we can
+                if (obj is not null)
+                {
+                    writer.netCache.SetKnownLength(obj, null, length);
+                }
+                return length;
+            }
+
             // do the actual work
             var oldState = writer.ResetWriteState();
             var nulState = new State(writer);
@@ -537,7 +684,7 @@ namespace ProtoBuf
             writer.SetWriteState(oldState); // make sure we leave it how we found it
 
             // cache it if we can
-            if (TypeHelper<T>.IsReferenceType)
+            if (obj is not null)
             {   // we know it isn't null; we'd have exited above
                 writer.netCache.SetKnownLength(obj, null, length);
             }
@@ -560,6 +707,7 @@ namespace ProtoBuf
             writer.SetWriteState(oldState); // make sure we leave it how we found it
             writer.netCache.SetKnownLength(obj, typeof(T), length);
             return length;
+
         }
     }
 }

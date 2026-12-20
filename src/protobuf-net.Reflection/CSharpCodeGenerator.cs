@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using ProtoBuf.Internal;
 
 namespace ProtoBuf.Reflection
 {
@@ -125,7 +126,7 @@ namespace ProtoBuf.Reflection
         protected override string GetLanguageVersion(FileDescriptorProto obj)
             => obj?.Options?.GetOptions()?.CSharpLanguageVersion;
 
-        private const string AdditionalSuppressionCodes = ", IDE0079, IDE1006, RCS1036, RCS1057, RCS1085, RCS1192";
+        private const string AdditionalSuppressionCodes = ", CS8981, IDE0079, IDE1006, RCS1036, RCS1057, RCS1085, RCS1192";
 
         /// <summary>
         /// Start a file
@@ -217,6 +218,25 @@ namespace ProtoBuf.Reflection
         /// </summary>
         protected override void WriteMessageFooter(GeneratorContext ctx, DescriptorProto message, ref object state)
         {
+            //if (UsePooledMemory(ctx, message))
+            //{
+            //    ctx.Write("public virtual void Dispose()").WriteLine();
+            //    ctx.WriteLine("{").Indent();
+            //    bool first = true;
+            //    foreach (var field in message.Fields)
+            //    {
+            //        if (field.type == FieldDescriptorProto.Type.TypeBytes)
+            //        {
+            //            var member = Escape(ctx.NameNormalizer.GetName(field));
+            //            ctx.WriteLine($"{(first ? "var " : "")}__oldMemory = {member};");
+            //            ctx.WriteLine($"{member} = default{(ctx.Supports(CSharp7_1) ? "" : "(global::ProtoBuf.PooledMemory<byte>)")};");
+            //            ctx.WriteLine("__oldMemory.Dispose();");
+            //            first = false;
+            //        }
+            //    }
+            //    ctx.WriteLine("OnDispose(); // invoke user-defined additional dispose features, if any");
+            //    ctx.Outdent().WriteLine("}").WriteLine("partial void OnDispose(); // implement in a partial class to add additional dispose features").WriteLine();
+            //}
             ctx.Outdent().WriteLine("}").WriteLine();
         }
         /// <summary>
@@ -230,7 +250,17 @@ namespace ProtoBuf.Reflection
             tw.WriteLine(")]");
             WriteOptions(ctx, message.Options);
             tw = ctx.Write($"{GetAccess(GetAccess(message))} partial class {Escape(name)}");
-            tw.Write(" : global::ProtoBuf.IExtensible");
+            // a message with extension ranges must stay extensible - the generated extension
+            // accessors (Extensible.GetValue etc) require IExtensible to compile
+            var extensible = ctx.PreserveUnknownFields || message.ExtensionRanges.Count != 0;
+            if (extensible)
+            {
+                tw.Write(" : global::ProtoBuf.IExtensible");
+            }
+            //if (UsePooledMemory(ctx, message))
+            //{
+            //    tw.Write(", global::System.IDisposable");
+            //}
             tw.WriteLine();
             ctx.WriteLine("{").Indent();
             if (message.Options?.MessageSetWireFormat == true)
@@ -238,16 +268,19 @@ namespace ProtoBuf.Reflection
                 ctx.WriteLine("#error message_set_wire_format is not currently implemented").WriteLine();
             }
 
-            ctx.WriteLine($"private global::ProtoBuf.IExtension {FieldPrefix}extensionData;")
-                .WriteLine($"global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)");
+            if (extensible)
+            {
+                ctx.WriteLine($"private global::ProtoBuf.IExtension {FieldPrefix}extensionData;")
+                    .WriteLine($"global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)");
 
-            if (ctx.Supports(CSharp6))
-            {
-                ctx.Indent().WriteLine($"=> global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine();
-            }
-            else
-            {
-                ctx.WriteLine("{").Indent().WriteLine($"return global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine("}");
+                if (ctx.Supports(CSharp6))
+                {
+                    ctx.Indent().WriteLine($"=> global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine();
+                }
+                else
+                {
+                    ctx.WriteLine("{").Indent().WriteLine($"return global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine("}");
+                }
             }
         }
 
@@ -316,10 +349,10 @@ namespace ProtoBuf.Reflection
             var name = ctx.NameNormalizer.GetName(field);
             bool isOptional = field.label == FieldDescriptorProto.Label.LabelOptional;
             bool isRepeated = field.label == FieldDescriptorProto.Label.LabelRepeated;
-            var typeName = GetTypeName(ctx, field, out var dataFormat, out var isMap);
+            var typeName = GetTypeName(ctx, field, out var dataFormat, out _, out _, out var isMap);
             bool trackPresence = TrackFieldPresence(ctx, field, oneOfs, out _);
 
-            string defaultValue = GetDefaultValue(ctx, field, typeName);
+            string defaultValue = GetDefaultValue(ctx, field, typeName, out var suffix);
 
             if (isRepeated)
             {
@@ -327,12 +360,12 @@ namespace ProtoBuf.Reflection
                 if (mapMsgType != null)
                 {
                     var keyTypeName = GetTypeName(ctx, mapMsgType.Fields.Single(x => x.Number == 1),
-                        out var keyDataFormat, out var _);
+                        out var keyDataFormat, out _, out _, out _);
                     var valueTypeName = GetTypeName(ctx, mapMsgType.Fields.Single(x => x.Number == 2),
-                        out var valueDataFormat, out var _);
+                        out var valueDataFormat, out _, out _, out _);
                     ctx.WriteLine($"{Escape(name)} = new global::System.Collections.Generic.Dictionary<{keyTypeName}, {valueTypeName}>();");
                 }
-                else if (!UseArray(field))
+                else if (ctx.RepeatedAsList || !UseArray(field))
                 {
                     ctx.WriteLine($"{Escape(name)} = new global::System.Collections.Generic.List<{typeName}>();");
                 }
@@ -341,73 +374,116 @@ namespace ProtoBuf.Reflection
             {
                 if (!string.IsNullOrWhiteSpace(defaultValue))
                 {
-                    ctx.WriteLine($"{Escape(name)} = {defaultValue};");
+                    ctx.WriteLine($"{Escape(name)} = {defaultValue}{suffix};");
                 }
             }
         }
 
-        private string GetDefaultValue(GeneratorContext ctx, FieldDescriptorProto obj, string typeName)
+        private string GetDefaultValue(GeneratorContext ctx, FieldDescriptorProto obj, string typeName, out string suffix)
         {
             string defaultValue = null;
             bool isOptional = obj.label == FieldDescriptorProto.Label.LabelOptional;
-
+            suffix = "";
             if (isOptional || ctx.EmitRequiredDefaults || obj.type == FieldDescriptorProto.Type.TypeEnum)
             {
                 defaultValue = obj.DefaultValue;
 
-                if (obj.type == FieldDescriptorProto.Type.TypeString)
+                switch (obj.type)
                 {
-                    defaultValue = string.IsNullOrEmpty(defaultValue) ? "\"\""
+                    case FieldDescriptorProto.Type.TypeString:
+                        defaultValue = string.IsNullOrEmpty(defaultValue) ? "\"\""
                         : ("@\"" + (defaultValue ?? "").Replace("\"", "\"\"") + "\"");
-                }
-                else if (obj.type == FieldDescriptorProto.Type.TypeDouble)
-                {
-                    switch (defaultValue)
-                    {
-                        case "inf": defaultValue = "double.PositiveInfinity"; break;
-                        case "-inf": defaultValue = "double.NegativeInfinity"; break;
-                        case "nan": defaultValue = "double.NaN"; break;
-                    }
-                }
-                else if (obj.type == FieldDescriptorProto.Type.TypeFloat)
-                {
-                    switch (defaultValue)
-                    {
-                        case "inf": defaultValue = "float.PositiveInfinity"; break;
-                        case "-inf": defaultValue = "float.NegativeInfinity"; break;
-                        case "nan": defaultValue = "float.NaN"; break;
-                    }
-                }
-                else if (obj.type == FieldDescriptorProto.Type.TypeEnum)
-                {
-                    var enumType = ctx.TryFind<EnumDescriptorProto>(obj.TypeName);
-                    if (enumType != null)
-                    {
-                        EnumValueDescriptorProto found = null;
-                        if (!string.IsNullOrEmpty(defaultValue))
+                        break;
+                    case FieldDescriptorProto.Type.TypeDouble:
+                        switch (defaultValue)
                         {
-                            found = enumType.Values.Find(x => x.Name == defaultValue);
+                            case "inf": defaultValue = "double.PositiveInfinity"; break;
+                            case "-inf": defaultValue = "double.NegativeInfinity"; break;
+                            case "nan": defaultValue = "double.NaN"; break;
+                            default: suffix = "d"; break;
                         }
-                        else if (ctx.Syntax == FileDescriptorProto.SyntaxProto2)
+                        break;
+                    case FieldDescriptorProto.Type.TypeFloat:
+                        switch (defaultValue)
                         {
-                            // find the first one; if that is a zero, we don't need it after all
-                            found = enumType.Values.FirstOrDefault();
-                            if (found != null && found.Number == 0)
+                            case "inf": defaultValue = "float.PositiveInfinity"; break;
+                            case "-inf": defaultValue = "float.NegativeInfinity"; break;
+                            case "nan": defaultValue = "float.NaN"; break;
+                            default: suffix = "f"; break;
+                        }
+                        break;
+                    case FieldDescriptorProto.Type.TypeSfixed64:
+                    case FieldDescriptorProto.Type.TypeSint64:
+                    case FieldDescriptorProto.Type.TypeInt64:
+                        suffix = "L";
+                        break;
+                    case FieldDescriptorProto.Type.TypeFixed64:
+                    case FieldDescriptorProto.Type.TypeUint64:
+                        suffix = "ul";
+                        break;
+                    case FieldDescriptorProto.Type.TypeFixed32:
+                    case FieldDescriptorProto.Type.TypeUint32:
+                        suffix = "u";
+                        break;
+                    case FieldDescriptorProto.Type.TypeEnum:
+                        var enumType = ctx.TryFind<EnumDescriptorProto>(obj.TypeName);
+                        if (enumType != null)
+                        {
+                            EnumValueDescriptorProto found = null;
+                            if (!string.IsNullOrEmpty(defaultValue))
                             {
-                                if (!isOptional) found = null; // we don't need it after all
+                                found = enumType.Values.Find(x => x.Name == defaultValue);
+                            }
+                            else if (enumType.ResolvedFeatures.EnumType == FeatureSet.EnumType.Closed)
+                            {
+                                // a closed enum (proto2, or editions with enum_type=CLOSED)
+                                // defaults to its first value;
+                                // find the first one; if that is a zero, we don't need it after all
+                                found = enumType.Values.FirstOrDefault();
+                                if (found != null && found.Number == 0)
+                                {
+                                    if (!isOptional) found = null; // we don't need it after all
+                                }
+                            }
+                            // for open enums the default is 0, so no need to do anything - GetValueOrDefault() will do it all
+
+                            if (found != null)
+                            {
+                                defaultValue = ctx.NameNormalizer.GetName(found);
+                            }
+                            if (!string.IsNullOrWhiteSpace(defaultValue))
+                            {
+                                // In an expression, a property can hide the first part of a relative type name.
+                                var separator = typeName.IndexOf('.');
+                                var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+                                // Resolve the type denoted by firstPart before comparing member types.
+                                IType firstType = enumType;
+                                while (firstType != null && FindNameFromCommonAncestor(obj.Parent as IType, firstType, ctx.NameNormalizer) != firstPart)
+                                {
+                                    firstType = firstType.Parent;
+                                }
+                                for (var scope = obj.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
+                                {
+                                    // C# permits "Color Color" when the property has the named type itself.
+                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart
+                                        && (x.label == FieldDescriptorProto.Label.LabelRepeated || firstType == null
+                                            || !ReferenceEquals(ctx.TryFind<IType>(x.TypeName), firstType))))
+                                    {
+                                        var root = enumType.Parent;
+                                        while (root.Parent is DescriptorProto) root = root.Parent;
+                                        var namespaceOverride = (root as DescriptorProto)?.Options?.GetOptions()?.Namespace;
+                                        var fullName = string.IsNullOrWhiteSpace(namespaceOverride)
+                                            ? FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer)
+                                            : namespaceOverride + "." + FindNameFromCommonAncestor(root.Parent, enumType, ctx.NameNormalizer);
+                                        typeName = fullName.StartsWith("global::", StringComparison.Ordinal)
+                                            ? fullName : "global::" + fullName;
+                                        break;
+                                    }
+                                }
+                                defaultValue = typeName + "." + defaultValue;
                             }
                         }
-                        // for proto3 the default is 0, so no need to do anything - GetValueOrDefault() will do it all
-
-                        if (found != null)
-                        {
-                            defaultValue = ctx.NameNormalizer.GetName(found);
-                        }
-                        if (!string.IsNullOrWhiteSpace(defaultValue))
-                        {
-                            defaultValue = typeName + "." + defaultValue;
-                        }
-                    }
+                        break;
                 }
             }
 
@@ -440,22 +516,53 @@ namespace ProtoBuf.Reflection
             bool trackPresence = TrackFieldPresence(ctx, field, oneOfs, out var oneOf);
 
             bool suppressDefaultAttribute = !isOptional;
-            var typeName = GetTypeName(ctx, field, out var dataFormat, out var isMap);
-            string defaultValue = GetDefaultValue(ctx, field, typeName);
+            var typeName = GetTypeName(ctx, field, out var dataFormat, out var nullabilityType, out var compatibilityLevel, out var isMap);
+            string defaultValue = GetDefaultValue(ctx, field, typeName, out var suffix);
 
-            if (!string.IsNullOrWhiteSpace(dataFormat))
+            WriteDataFormatAttribute();
+            WriteNullabilityTypeAttribute();
+            WriteCompatibilityLevelAttribute();
+
+            void WriteDataFormatAttribute()
             {
-                tw.Write($", DataFormat = global::ProtoBuf.DataFormat.{dataFormat}");
+                if (!string.IsNullOrWhiteSpace(dataFormat))
+                {
+                    tw.Write($", DataFormat = global::ProtoBuf.DataFormat.{dataFormat}");
+                }
+                if (field.IsPackedField())
+                {
+                    tw.Write($", IsPacked = true");
+                }
+                if (field.ResolvedFeatures.FieldPresence == FeatureSet.FieldPresence.LegacyRequired)
+                {
+                    tw.Write($", IsRequired = true");
+                }
+                if (field.type == FieldDescriptorProto.Type.TypeBytes && !isRepeated && !isMap)
+                {
+                    // .proto semantics are "last one wins" for a bytes field that occurs more than once;
+                    // without this protobuf-net appends, which disagrees with other implementations
+                    // and costs quadratic time when a field is repeated many times
+                    tw.Write($", OverwriteList = true");
+                }
+                tw.WriteLine(")]");
             }
-            if (field.IsPackedField(ctx.Syntax))
+
+            void WriteNullabilityTypeAttribute()
             {
-                tw.Write($", IsPacked = true");
+                if (!nullabilityType.HasValue) return;
+                switch (nullabilityType)
+                {
+                    case NullabilityType.NullWrappedValue: ctx.WriteLine("[global::ProtoBuf.NullWrappedValue]"); break;
+                    case NullabilityType.NullWrappedValueAsGroup: ctx.WriteLine("[global::ProtoBuf.NullWrappedValue(AsGroup = true)]"); break;
+                }
             }
-            if (field.label == FieldDescriptorProto.Label.LabelRequired)
+
+            void WriteCompatibilityLevelAttribute()
             {
-                tw.Write($", IsRequired = true");
+                if (!compatibilityLevel.HasValue) return;
+                ctx.WriteLine($"[global::ProtoBuf.CompatibilityLevel(global::ProtoBuf.CompatibilityLevel.{compatibilityLevel.Value})]");
             }
-            tw.WriteLine(")]");
+            
             if (!isRepeated && !string.IsNullOrWhiteSpace(defaultValue) && !suppressDefaultAttribute)
             {
                 switch (field.type)
@@ -464,9 +571,8 @@ namespace ProtoBuf.Reflection
                     case FieldDescriptorProto.Type.TypeUint64:
                         ctx.WriteLine($"[global::System.ComponentModel.DefaultValue(typeof(ulong), \"{defaultValue}\")]");
                         break;
-
                     default:
-                        ctx.WriteLine($"[global::System.ComponentModel.DefaultValue({defaultValue})]");
+                        ctx.WriteLine($"[global::System.ComponentModel.DefaultValue({defaultValue}{suffix})]");
                         break;
                 }
             }
@@ -478,9 +584,9 @@ namespace ProtoBuf.Reflection
                 if (mapMsgType != null)
                 {
                     var keyTypeName = GetTypeName(ctx, mapMsgType.Fields.Single(x => x.Number == 1),
-                        out var keyDataFormat, out var _);
+                        out var keyDataFormat, out _, out _, out var _);
                     var valueTypeName = GetTypeName(ctx, mapMsgType.Fields.Single(x => x.Number == 2),
-                        out var valueDataFormat, out var _);
+                        out var valueDataFormat, out _, out _, out var _);
 
                     bool first = true;
                     tw = ctx.Write($"[global::ProtoBuf.ProtoMap");
@@ -504,7 +610,7 @@ namespace ProtoBuf.Reflection
                         ctx.WriteLine($"{GetAccess(GetAccess(field))} global::System.Collections.Generic.Dictionary<{keyTypeName}, {valueTypeName}> {Escape(name)} {{ get; {(allowSet ? "" : "private ")}set; }}");
                     }
                 }
-                else if (UseArray(field))
+                else if (!ctx.RepeatedAsList && UseArray(field))
                 {
                     ctx.WriteLine($"{GetAccess(GetAccess(field))} {typeName}[] {Escape(name)} {{ get; set; }}");
                 }
@@ -517,9 +623,9 @@ namespace ProtoBuf.Reflection
                     ctx.WriteLine($"{GetAccess(GetAccess(field))} global::System.Collections.Generic.List<{typeName}> {Escape(name)} {{ get; {(allowSet ? "" : "private ")}set; }}");
                 }
             }
-            else if (oneOf is object)
+            else if (oneOf is not null)
             {
-                var defValue = string.IsNullOrWhiteSpace(defaultValue) ? (ctx.Supports(CSharp7_1) ? "default" : $"default({typeName})") : defaultValue;
+                var defValue = string.IsNullOrWhiteSpace(defaultValue) ? (ctx.Supports(CSharp7_1) ? "default" : $"default({typeName})") : (defaultValue + suffix);
                 var fieldName = GetOneOfFieldName(oneOf.OneOf);
                 var storage = oneOf.GetStorage(field.type, field.TypeName);
                 ctx.WriteLine($"{GetAccess(GetAccess(field))} {typeName} {Escape(name)}").WriteLine("{").Indent();
@@ -562,6 +668,7 @@ namespace ProtoBuf.Reflection
             }
             else if (trackPresence)
             {
+                bool isNullable = IsNullableType(ctx, field, defaultValue, isOptional);
                 string fieldName = FieldPrefix + name, fieldType;
                 bool isRef = false;
                 switch (field.type)
@@ -573,15 +680,17 @@ namespace ProtoBuf.Reflection
                         break;
                     default:
                         fieldType = typeName + "?";
+                        isRef = isNullable;
                         break;
                 }
-                ctx.WriteLine($"{GetAccess(GetAccess(field))} {typeName} {Escape(name)}").WriteLine("{").Indent();
+                ctx.WriteLine($"{GetAccess(GetAccess(field))} {typeName}{(isNullable ? "?": "")} {Escape(name)}").WriteLine("{").Indent();
                 tw = ctx.Write(PropGetPrefix());
                 tw.Write(fieldName);
                 if (!string.IsNullOrWhiteSpace(defaultValue))
                 {
                     tw.Write(" ?? ");
                     tw.Write(defaultValue);
+                    tw.Write(suffix);
                 }
                 else if (!isRef)
                 {
@@ -608,8 +717,8 @@ namespace ProtoBuf.Reflection
             }
             else
             {
-                tw = ctx.Write($"{GetAccess(GetAccess(field))} {typeName} {Escape(name)} {{ get; set; }}");
-                if (!string.IsNullOrWhiteSpace(defaultValue) && ctx.Supports(CSharp6)) tw.Write($" = {defaultValue};");
+                tw = ctx.Write($"{GetAccess(GetAccess(field))} {typeName}{(IsNullableType(ctx, field, defaultValue, isOptional) ? "?" : "")} {Escape(name)} {{ get; set; }}");
+                if (!string.IsNullOrWhiteSpace(defaultValue) && ctx.Supports(CSharp6)) tw.Write($" = {defaultValue}{suffix};");
                 tw.WriteLine();
             }
             ctx.WriteLine();
@@ -638,7 +747,7 @@ namespace ProtoBuf.Reflection
             ctx.WriteLine($"{GetAccess(GetAccess(file))} static partial class {Escape(name)}").WriteLine("{").Indent();
         }
         /// <summary>
-        /// Ends an extgensions block
+        /// Ends an extensions block
         /// </summary>
         protected override void WriteExtensionsFooter(GeneratorContext ctx, FileDescriptorProto file, ref object state)
         {
@@ -665,8 +774,8 @@ namespace ProtoBuf.Reflection
         /// </summary>
         protected override void WriteExtension(GeneratorContext ctx, FieldDescriptorProto field)
         {
-            var type = GetTypeName(ctx, field, out string dataFormat, out bool isMap, false);
-            var nonNullableType = GetTypeName(ctx, field, out _, out _, true);
+            var type = GetTypeName(ctx, field, out string dataFormat, out _, out _, out bool isMap, false);
+            var nonNullableType = GetTypeName(ctx, field, out _, out _, out _, out _, true);
             var msg = ctx.TryFind<DescriptorProto>(field.Extendee);
             var extendee = MakeRelativeName(field, msg, ctx.NameNormalizer);
 
@@ -809,45 +918,77 @@ namespace ProtoBuf.Reflection
                     return name;
                 }
             }
+
             return Escape(typeName);
         }
 
         private string GetTypeName(GeneratorContext ctx, string typeName)
         {
-            var dataFormat = "";
-            var commonName = GetCommonTypeName(typeName, ref dataFormat);
-            if (commonName != default) return commonName;
-            var target = ctx.TryFind<DescriptorProto>(typeName);
-            var name = FindNameFromCommonAncestor(ctx.File, target, ctx.NameNormalizer);
-            return !string.IsNullOrWhiteSpace(name) ? name : Escape(typeName);
+            string dataFormat = "";
+            NullabilityType? nullabilityType = null;
+            CompatibilityLevel? compatibilityLevel = null;
+            bool isMap = false;
+            return GetTypeName(ctx, null, typeName, ref dataFormat, ref nullabilityType, ref compatibilityLevel, ref isMap, false);
         }
 
-        private string GetTypeName(GeneratorContext ctx, FieldDescriptorProto field, string typeName, ref string dataFormat, ref bool isMap,
+        private string GetTypeName(
+            GeneratorContext ctx, 
+            FieldDescriptorProto field, 
+            string typeName, 
+            ref string dataFormat,
+            ref NullabilityType? nullabilityType,
+            ref CompatibilityLevel? compatibilityLevel,
+            ref bool isMap,
             bool nonNullable = false)
         {
-            var commonName = GetCommonTypeName(typeName, ref dataFormat, nonNullable);
-            if (commonName != default) return commonName;
-            var msgType = ctx.TryFind<DescriptorProto>(typeName);
-            if (field != null && field.type == FieldDescriptorProto.Type.TypeGroup)
+            if (ctx.EmitNullWrappers)
             {
-                dataFormat = nameof(DataFormat.Group);
+                switch (typeName)
+                {
+                    case WellKnownTypeDouble:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "double?";
+                    case WellKnownTypeFloat:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "float?";
+                    case WellKnownTypeInt64:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "long?";
+                    case WellKnownTypeUInt64:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "ulong?";
+                    case WellKnownTypeInt32:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "int?";
+                    case WellKnownTypeUInt32:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "uint?";
+                    case WellKnownTypeBool:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "bool?";
+                    case WellKnownTypeString:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "string";
+                    case WellKnownTypeBytes:
+                        nullabilityType = NullabilityType.NullWrappedValue;
+                        return "byte[]";
+                }
             }
-            isMap = msgType?.Options?.MapEntry ?? false;
-            return field == null ? MakeRelativeName(ctx, typeName) : MakeRelativeName(field, msgType, ctx.NameNormalizer);
-        }
-
-        private static string GetCommonTypeName(string typeName, ref string dataFormat, bool nonNullable = false)
-        {
+            
             switch (typeName)
             {
                 case WellKnownTypeTimestamp:
-                    dataFormat = "WellKnown";
+                    if (ctx.EmitCompatibilityLevelAttribute) compatibilityLevel = CompatibilityLevel.Level300;
+                    else dataFormat = "WellKnown";
                     return nonNullable ? "global::System.DateTime" : "global::System.DateTime?";
                 case WellKnownTypeDuration:
-                    dataFormat = "WellKnown";
+                    if (ctx.EmitCompatibilityLevelAttribute) compatibilityLevel = CompatibilityLevel.Level300;
+                    else dataFormat = "WellKnown";
                     return nonNullable ? "global::System.TimeSpan" : "global::System.TimeSpan?";
+                
                 case WellKnownTypeEmpty:
                     return "global::ProtoBuf.Empty";
+
                 case ".bcl.NetObjectProxy":
                     return "object";
                 case ".bcl.DateTime":
@@ -858,15 +999,31 @@ namespace ProtoBuf.Reflection
                     return nonNullable ? "decimal" : "decimal?";
                 case ".bcl.Guid":
                     return nonNullable ? "global::System.Guid" : "global::System.Guid?";
-                default:
-                    return default;
             }
+            
+            var msgType = ctx.TryFind<DescriptorProto>(typeName);
+            if (field != null
+                && field.type is FieldDescriptorProto.Type.TypeGroup or FieldDescriptorProto.Type.TypeMessage
+                && field.ResolvedFeatures.MessageEncoding == FeatureSet.MessageEncoding.Delimited)
+            {
+                // proto2 groups and editions message_encoding=DELIMITED are the same wire shape
+                dataFormat = nameof(DataFormat.Group);
+            }
+            isMap = msgType?.Options?.MapEntry ?? false;
+            return field == null ? MakeRelativeName(ctx, typeName) : MakeRelativeName(field, msgType, ctx.NameNormalizer);
         }
-
-        private string GetTypeName(GeneratorContext ctx, FieldDescriptorProto field, out string dataFormat, out bool isMap,
+        private string GetTypeName(
+            GeneratorContext ctx,
+            FieldDescriptorProto field,
+            out string dataFormat,
+            out NullabilityType? nullabilityType,
+            out CompatibilityLevel? compatibilityLevel,
+            out bool isMap,
             bool nonNullable = false)
         {
             dataFormat = "";
+            nullabilityType = null;
+            compatibilityLevel = null;
             isMap = false;
             switch (field.type)
             {
@@ -905,7 +1062,7 @@ namespace ProtoBuf.Reflection
                 case FieldDescriptorProto.Type.TypeUint64:
                     return "ulong";
                 case FieldDescriptorProto.Type.TypeBytes:
-                    return "byte[]";
+                    return UseMemory(ctx) ? "global::System.Memory<byte>" : "byte[]";
                 case FieldDescriptorProto.Type.TypeEnum:
                     switch (field.TypeName)
                     {
@@ -916,12 +1073,36 @@ namespace ProtoBuf.Reflection
                     return MakeRelativeName(field, enumType, ctx.NameNormalizer);
                 case FieldDescriptorProto.Type.TypeGroup:
                 case FieldDescriptorProto.Type.TypeMessage:
-                    return GetTypeName(ctx, field, field.TypeName, ref dataFormat, ref isMap, nonNullable);
+                    return GetTypeName(ctx, field, field.TypeName, ref dataFormat, ref nullabilityType, ref compatibilityLevel, ref isMap, nonNullable);
                 default:
                     return field.TypeName;
             }
         }
+        private bool IsNullableType(GeneratorContext ctx, FieldDescriptorProto field, string defaultValue, bool isOptional)
+        {
+            if (!(ctx.IsEnabled("nullablevaluetype") && string.IsNullOrWhiteSpace(defaultValue) && isOptional))
+                return false;
 
+            switch (field.type)
+            {
+                case FieldDescriptorProto.Type.TypeDouble:
+                case FieldDescriptorProto.Type.TypeFloat:
+                case FieldDescriptorProto.Type.TypeBool:
+                case FieldDescriptorProto.Type.TypeSint32:
+                case FieldDescriptorProto.Type.TypeInt32:
+                case FieldDescriptorProto.Type.TypeSfixed32:
+                case FieldDescriptorProto.Type.TypeSint64:
+                case FieldDescriptorProto.Type.TypeInt64:
+                case FieldDescriptorProto.Type.TypeSfixed64:
+                case FieldDescriptorProto.Type.TypeFixed32:
+                case FieldDescriptorProto.Type.TypeUint32:
+                case FieldDescriptorProto.Type.TypeFixed64:
+                case FieldDescriptorProto.Type.TypeUint64:
+                    return true;
+                default:
+                    return false;
+            }
+        }
 
         private string MakeRelativeName(FieldDescriptorProto field, IType target, NameNormalizer normalizer)
         {
@@ -1044,6 +1225,15 @@ namespace ProtoBuf.Reflection
         }
 
         private const string
+            WellKnownTypeDouble = ".google.protobuf.DoubleValue",
+            WellKnownTypeFloat = ".google.protobuf.FloatValue",
+            WellKnownTypeInt64 = ".google.protobuf.Int64Value",
+            WellKnownTypeUInt64 = ".google.protobuf.UInt64Value",
+            WellKnownTypeInt32 = ".google.protobuf.Int32Value",
+            WellKnownTypeUInt32 = ".google.protobuf.UInt32Value",
+            WellKnownTypeBool = ".google.protobuf.BoolValue",
+            WellKnownTypeString = ".google.protobuf.StringValue",
+            WellKnownTypeBytes = ".google.protobuf.BytesValue",
             WellKnownTypeTimestamp = ".google.protobuf.Timestamp",
             WellKnownTypeDuration = ".google.protobuf.Duration",
             WellKnownTypeEmpty = ".google.protobuf.Empty";
@@ -1068,7 +1258,7 @@ namespace ProtoBuf.Reflection
                 tw.WriteLine("\")]");
             }
             WriteOptions(ctx, service.Options);
-            ctx.WriteLine($"{GetAccess(GetAccess(service))} interface {Escape(name)}").WriteLine("{").Indent();
+            ctx.WriteLine($"{GetAccess(GetAccess(service))} partial interface {Escape(name)}").WriteLine("{").Indent();
         }
 
         /// <summary>
