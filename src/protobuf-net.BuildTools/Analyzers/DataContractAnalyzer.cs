@@ -591,8 +591,10 @@ internal static readonly DiagnosticDescriptor DeclaredAndIgnored = new(
                     // (MetaType.GetContractFamily), and the families mix - so ProtoBuf annotations on
                     // one of these are honoured, not ignored, and must not be reported as an error
                     case "DataContractAttribute" when ac.InNamespace("System", "Runtime", "Serialization"):
+                        Context().SetOtherContractFamily(DataContractContextFlags.IsDataContract);
+                        break;
                     case "XmlTypeAttribute" when ac.InNamespace("System", "Xml", "Serialization"):
-                        Context().SetOtherContractFamily(isDataContract: ac.Name == "DataContractAttribute");
+                        Context().SetOtherContractFamily(DataContractContextFlags.IsXmlType);
                         break;
                     case nameof(ProtoIncludeAttribute) when ac.InProtoBufNamespace():
                         Context().AddInclude(type, attrib);

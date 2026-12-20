@@ -62,8 +62,9 @@ namespace ProtoBuf.CodeFixes
                 var name = token.ValueText;
 
                 // the type is shared by every declarator in `List<int> a = new(), b;`, and only one
-                // of them was reported
-                if (declaration is not VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Variables.Count: > 1 } })
+                // of them was reported; an override's has to match that of the property it overrides
+                if (declaration is not VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Variables.Count: > 1 } }
+                    && !(declaration is PropertyDeclarationSyntax property && property.Modifiers.Any(SyntaxKind.OverrideKeyword)))
                 {
                     context.RegisterCodeFix(CodeAction.Create(
                         title: $"Declare '{name}' nullable",

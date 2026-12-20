@@ -51,5 +51,17 @@ using System.ComponentModel;
             => RunCodeFixTestAsync<DataContractAnalyzer>(Wrap(source), Wrap(expected),
                 codeActionEquivalenceKey: NullableMemberInitializedCodeFixProvider.RemoveInitializerKey,
                 standardExpectedDiagnostics: _standardExpectedDiagnostics);
+
+        // a declared default that is out of reach, on the property this one overrides: with the initializer
+        // alone gone, its value would come back as null
+        [Fact]
+        public Task OffersNothingWithTheDeclaredDefaultElsewhere()
+        {
+            var source = Wrap(@"[ProtoContract, ProtoInclude(10, typeof(D))] public abstract class B { [ProtoMember(1), DefaultValue(30)] public virtual int? Timeout { get; set; } }
+[ProtoContract] public class D : B { public override int? {|PBN0029:Timeout|} { get; set; } = 30; }");
+            return RunCodeFixTestAsync<DataContractAnalyzer>(source, source,
+                codeActionEquivalenceKey: NullableMemberInitializedCodeFixProvider.RemoveInitializerKey,
+                standardExpectedDiagnostics: _standardExpectedDiagnostics);
+        }
     }
 }

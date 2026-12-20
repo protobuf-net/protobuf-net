@@ -127,15 +127,80 @@ public {kind} Foo{bases} {{
             Assert.Equal(reported ? 1 : 0, diags.Count);
         }
 
-        // a type whose constructors cannot be answered for - here a `: this(...)` chain - stands the
+        // where a sub-type is what is constructed, it can put the null back: in its override of the root's
+        // before-callback, or by overriding the property, which then has storage of its own (probed)
+        [Theory]
+        [InlineData("abstract class", "public override void Before() => V = null;", false)]
+        [InlineData("abstract class", "public override int? V { get; set; }", false)]
+        [InlineData("abstract class", "", true)]
+        // too late to tell a null that was sent
+        [InlineData("abstract class", "public override void After() => V = null;", true)]
+        // a base that can be read as itself answers for itself, unless it is not what is constructed
+        [InlineData("class", "public override void Before() => V = null;", true)]
+        [InlineData("class", "public override void Before() => V = null;", false, "[ProtoContract(SkipConstructor = true)]")]
+        // every one of them
+        [InlineData("abstract class", "public override void Before() => V = null;", true, "[ProtoContract, ProtoInclude(11, typeof(Other))]")]
+        public async Task ReportsNullableMemberUnlessEverySubTypeResetsIt(string kind, string body, bool reported, string contract = "[ProtoContract]")
+        {
+            var diags = await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
+                NullMemberSource(contract + "\n[ProtoInclude(10, typeof(Derived))]", @"[ProtoMember(1)] public virtual int? V { get; set; } = 5;
+                      [ProtoBeforeDeserialization] public virtual void Before() { }
+                      [ProtoAfterDeserialization] public virtual void After() { }", kind: kind)
+                    + $"[ProtoContract] public class Derived : Foo {{ {body} }}\n[ProtoContract] public class Other : Foo {{ }}");
+            Assert.Equal(reported ? 1 : 0, diags.Count);
+        }
+
+        // an override's initializer is the one that runs last, and the property it overrides decides how it
+        // is written - so that is where the attributes are looked for (probed)
+        [Theory]
+        [InlineData("[ProtoMember(1)] public virtual int? V { get; set; } = 5;", true)]
+        [InlineData("[ProtoMember(1)] public virtual int? V { get; set; }", true)]
+        [InlineData("[ProtoMember(1)] public abstract int? V { get; set; }", true)]
+        [InlineData("public virtual int? V { get; set; }", false)]
+        // tracked, and put back, from above
+        [InlineData("[ProtoMember(1)] public virtual int? V { get; set; } public bool VSpecified { get; set; }", false)]
+        [InlineData("[ProtoMember(1)] public virtual int? V { get; set; } [ProtoBeforeDeserialization] public void Before() => V = null;", false)]
+        // not linked, so the base's members are not written for it - which is PBN0013's
+        [InlineData("[ProtoMember(1)] public virtual int? V { get; set; }", false, "ProtoReserved(5)")]
+        // a collection only when it is wrapped
+        [InlineData("[ProtoMember(1)] public virtual List<int>? V { get; set; }", false, "ProtoInclude(10, typeof(D))", "List<int>?", "new()")]
+        [InlineData("[ProtoMember(1), NullWrappedCollection] public virtual List<int>? V { get; set; }", true, "ProtoInclude(10, typeof(D))", "List<int>?", "new()")]
+        public async Task ReportsNullableOverrideWhereItIsDeclared(string baseBody, bool reported, string include = "ProtoInclude(10, typeof(D))", string type = "int?", string value = "7")
+        {
+            var diags = await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized, $@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract, {include}] public abstract class B {{ {baseBody} }}
+[ProtoContract] public class D : B {{
+    public override {type} V {{ get; set; }} = {value};
+}}");
+            if (reported) Assert.Equal(6, Assert.Single(diags).Location.GetLineSpan().StartLinePosition.Line);
+            else Assert.Empty(diags);
+        }
+
+        // ...including the ones that change what there is to say
+        [Fact]
+        public async Task DescribesNullableOverrideByTheAttributesOfTheOverridden()
+        {
+            var message = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized, @"
+using ProtoBuf;
+using System.ComponentModel;
+[ProtoContract, ProtoInclude(10, typeof(D))]
+public abstract class B { [ProtoMember(1), NullWrappedValue, DefaultValue(7)] public virtual int? V { get; set; } }
+[ProtoContract] public class D : B { public override int? V { get; set; } = 7; }")).GetMessage(CultureInfo.InvariantCulture);
+            Assert.Contains("as does a zero or false", message);
+            Assert.Contains("remove the initializer and the [DefaultValue]", message);
+        }
+
+        // a type that cannot be answered for - here for want of a constructor to call - stands the
         // collection check down, but must not stand down the members after it
         [Fact]
         public async Task ReportsNullableMemberAfterAnUnanswerableCollection()
         {
             var diagnostics = await AnalyzeAsync(NullMemberSource("[ProtoContract]", @"[ProtoMember(1)] public List<int> Items { get; set; }
                       [ProtoMember(2)] public int? V { get; set; } = 5;
-                      public Foo() : this(0) { }
-                      public Foo(int x) { Items = new(); }"));
+                      public Foo(int x) { }"));
             Assert.DoesNotContain(diagnostics, x => x.Descriptor == DataContractAnalyzer.NonNullableCollectionLeftNull);
             Assert.Contains("'V'", Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.NullableMemberInitialized)
                 .GetMessage(CultureInfo.InvariantCulture));
@@ -304,6 +369,21 @@ public partial class Foo
             var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NonNullableMemberLeftNull,
                 NullMemberSource("[ProtoContract(SkipConstructor = true, ImplicitFields = ImplicitFields.AllPublic)]", body)));
             Assert.Contains("; " + expected + ". To fix: ", diag.GetMessage(CultureInfo.InvariantCulture));
+        }
+
+        // so does an [XmlElement] on an [XmlType], and a base whose member this one overrides - in
+        // whatever way the base says, since not all of them are looked at
+        [Theory]
+        [InlineData("[ProtoContract(SkipConstructor = true), System.Xml.Serialization.XmlType]", "[System.Xml.Serialization.XmlElement(Order = 1)] public string Value { get; set; } = \"\";", "")]
+        [InlineData("[ProtoContract(SkipConstructor = true)]", "public override string Value { get; set; } = \"\";", " : Base")]
+        [InlineData("[ProtoContract(SkipConstructor = true)]", "public override string Value { get; set; } = \"\";", " : Base", "[ProtoContract(ImplicitFields = ImplicitFields.AllPublic)", "")]
+        public async Task SaysThatAMemberWrittenSomeOtherWayIsSerialized(string contract, string body, string bases, string baseContract = "[ProtoContract", string attribute = "[ProtoMember(1)]")
+        {
+            var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NonNullableMemberLeftNull,
+                NullMemberSource(contract, body, bases: bases)
+                    + (bases.Length == 0 ? "" : baseContract + ", ProtoInclude(10, typeof(Foo))] public abstract class Base { " + attribute + " public virtual string Value { get; set; } = \"\"; }")));
+            Assert.StartsWith("'Value' is non-nullable, but SkipConstructor means no constructor or initializer runs on deserialize; it is null whenever the payload does not carry it.",
+                diag.GetMessage(CultureInfo.InvariantCulture));
         }
 
         [Fact]

@@ -50,9 +50,13 @@ namespace ProtoBuf.CodeFixes
                 var declaration = token.Parent;
                 if (declaration is not (PropertyDeclarationSyntax { Initializer: not null } or VariableDeclaratorSyntax { Initializer: not null })) continue;
 
-                var declaredDefault = diagnostic.Properties.TryGetValue(DataContractContext.NullableMemberDeclaredDefaultKey, out var flag) && flag == "true"
-                    ? FindDefaultValue(declaration, model, context.CancellationToken)
-                    : null;
+                AttributeSyntax? declaredDefault = null;
+                if (diagnostic.Properties.TryGetValue(DataContractContext.NullableMemberDeclaredDefaultKey, out var flag) && flag == "true")
+                {
+                    // on the property this one overrides; removing the initializer alone would lose the default
+                    declaredDefault = FindDefaultValue(declaration, model, context.CancellationToken);
+                    if (declaredDefault is null) continue;
+                }
 
                 context.RegisterCodeFix(CodeAction.Create(
                     title: declaredDefault is null

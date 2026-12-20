@@ -884,10 +884,7 @@ namespace ProtoBuf.BuildTools.Internal
                 .Any(prop => prop.Type.SpecialType == SpecialType.System_Boolean);
 
         private static bool HasShouldSerializeMethod(Member member)
-            => HasShouldSerializeMethod(member.Symbol.ContainingType, member.MemberName);
-
-        private static bool HasShouldSerializeMethod(INamedTypeSymbol type, string memberName)
-            => type.GetMembers("ShouldSerialize" + memberName)
+            => member.Symbol.ContainingType.GetMembers("ShouldSerialize" + member.MemberName)
                 .OfType<IMethodSymbol>()
                 .Any(method => method.ReturnType.SpecialType == SpecialType.System_Boolean);
 
@@ -985,11 +982,8 @@ namespace ProtoBuf.BuildTools.Internal
                 && attrib.AttributeClass.Name == nameof(DefaultValueAttribute)
                 && attrib.AttributeClass.InNamespace(nameof(System), nameof(System.ComponentModel))) as AttributeData;
 
-        internal void SetOtherContractFamily(bool isDataContract)
-        {
-            _flags |= DataContractContextFlags.HasOtherContractFamily;
-            if (isDataContract) _flags |= DataContractContextFlags.IsDataContract;
-        }
+        internal void SetOtherContractFamily(DataContractContextFlags family)
+            => _flags |= DataContractContextFlags.HasOtherContractFamily | family;
 
         internal void SetContract(ISymbol blame, AttributeData attrib)
         {
@@ -1005,8 +999,6 @@ namespace ProtoBuf.BuildTools.Internal
             }
             if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.IgnoreUnknownSubTypes), out val) && val)
                 _flags |= DataContractContextFlags.IgnoreUnknownSubTypes;
-            if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.IgnoreListHandling), out val) && val)
-                _flags |= DataContractContextFlags.IgnoreListHandling;
             if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.UseProtoMembersOnly), out val) && val)
                 _flags |= DataContractContextFlags.UseProtoMembersOnly;
             if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.InferTagFromName), out val) && val)

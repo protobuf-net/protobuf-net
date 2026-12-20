@@ -42,7 +42,7 @@ namespace ProtoBuf.BuildTools.Internal
             // SkipConstructor belongs to the concrete type being read, never to its bases: it is inert on
             // an abstract type, and a sub-type that sets it strips the members it inherits from here
             bool skipsItself = HasFlag(DataContractContextFlags.SkipConstructor) && !type.IsAbstract;
-            var (skippingSubTypes, constructedSubTypes) = WalkSubTypes(type);
+            var (skippingSubTypes, constructedSubTypes) = WalkSubTypes(type, context.CancellationToken);
 
             // whether an initializer runs on some path: this type constructed as usual, a sub-type
             // that is, or an abstract type whose sub-types cannot all be seen
@@ -50,8 +50,8 @@ namespace ProtoBuf.BuildTools.Internal
                 && (constructedSubTypes.Count != 0 || (type.IsAbstract ? skippingSubTypes.Count == 0 : !skipsItself));
 
             // worked out at most once, and only for a type with a member that needs them
-            HashSet<string>? restored = null, resetBeforeRead = null;
-            List<(INamedTypeSymbol Type, HashSet<string> Assigned)>? skippingAs = null, constructedAs = null;
+            (HashSet<string>? Own, HashSet<string>? Inherited) restored = default, constructed = default, reset = default;
+            List<(INamedTypeSymbol Type, HashSet<string> Assigned)>? restoredBelow = null, constructedBelow = null, resetBelow = null;
 
             foreach (var candidate in type.GetMembers())
             {
@@ -110,21 +110,33 @@ namespace ProtoBuf.BuildTools.Internal
                 else ReportIfLeftNull(member, storage, location);
             }
 
-            bool IsRestored(ISymbol member)
-                => (restored ??= AssignedInDeserializationCallbacks(type, IsProtoSubType(type), beforeReadOnly: false, context.CancellationToken)).Contains(member.Name);
+            // whether the type itself assigns the member - or, for an override, a level above, which does
+            // so through the virtual property. A member of the same name up there is otherwise another one
+            bool IsAssignedHere(ISymbol member, ref (HashSet<string>? Own, HashSet<string>? Inherited) assigned, bool construct, bool beforeReadOnly = false)
+                => (member.IsOverride
+                    ? assigned.Inherited ??= AssignedBetween(type, null, construct, beforeReadOnly, context.CancellationToken)
+                    : assigned.Own ??= AssignedBetween(type, type.BaseType, construct, beforeReadOnly, context.CancellationToken)).Contains(member.Name);
 
-            // why the member is read into an instance that was never constructed, or null where it never
-            // is - or only as a sub-type that makes up for it, by overriding the root's callback
+            // what each of the sub-types, and the levels between it and the type, assigns on top of that
+            List<(INamedTypeSymbol Type, HashSet<string> Assigned)> AssignedBelow(List<INamedTypeSymbol> subTypes, bool construct, bool beforeReadOnly = false)
+                => subTypes.ConvertAll(subType => (subType, AssignedBetween(subType, type, construct, beforeReadOnly, context.CancellationToken)));
+
+            static INamedTypeSymbol? FirstWithout(ISymbol member, List<(INamedTypeSymbol Type, HashSet<string> Assigned)> below)
+                => below.FirstOrDefault(subType => !subType.Assigned.Contains(member.Name)).Type;
+
+            // why the member is left null in an instance that was never constructed, or null where it is not
             string? WhyNotConstructed(ISymbol member)
             {
-                if (type.IsValueType) return "a struct contract is never constructed on deserialize, so no constructor or initializer runs";
-                if (skipsItself) return "SkipConstructor means no constructor or initializer runs on deserialize";
-                skippingAs ??= GetReadAs(type, skippingSubTypes, constructed: false, context.SemanticModel, context.CancellationToken);
-                foreach (var (subType, assigned) in skippingAs)
+                string reason;
+                if (type.IsValueType) reason = "a struct contract is never constructed on deserialize, so no constructor or initializer runs";
+                else if (skipsItself) reason = "SkipConstructor means no constructor or initializer runs on deserialize";
+                else if (FirstWithout(member, restoredBelow ??= AssignedBelow(skippingSubTypes, construct: false)) is { } subType)
                 {
-                    if (!assigned.Contains(member.Name)) return $"SkipConstructor on the sub-type '{subType.Name}' means no constructor or initializer runs when one is deserialized";
+                    reason = $"SkipConstructor on the sub-type '{subType.Name}' means no constructor or initializer runs when one is deserialized";
                 }
-                return null;
+                else return null;
+
+                return IsAssignedHere(member, ref restored, construct: false) ? null : reason;
             }
 
             // why construction leaves the member null, or null where it does not. A member that is never
@@ -132,15 +144,19 @@ namespace ProtoBuf.BuildTools.Internal
             string? WhyConstructedNull(ISymbol member, IFieldSymbol storage)
             {
                 if (!IsWritten(member, storage) || HasNonNullInitializer(member, context.SemanticModel, context.CancellationToken)) return null;
-                constructedAs ??= GetReadAs(type, constructedSubTypes, constructed: true, context.SemanticModel, context.CancellationToken);
-                foreach (var (concrete, assigned) in constructedAs)
-                {
-                    if (!assigned.Contains(member.Name))
-                    {
-                        return "nothing assigns it when protobuf-net constructs the " + (type.IsAbstract ? $"sub-type '{concrete.Name}'" : "instance");
-                    }
-                }
-                return null;
+
+                // a type that is not abstract can be read as itself, and answers for itself whatever its
+                // sub-types do; an abstract one is only ever read as those. With no constructor to call
+                // there is no answer, which is PBN0015's error rather than ours
+                if (!(type.IsAbstract ? constructedSubTypes.All(HasParameterlessConstructor) : HasParameterlessConstructor(type))
+                    || IsAssignedHere(member, ref constructed, construct: true)) return null;
+
+                if (!type.IsAbstract) return "nothing assigns it when protobuf-net constructs the instance";
+
+                // none in sight is no answer either: what the type is read as is not known here
+                return FirstWithout(member, constructedBelow ??= AssignedBelow(constructedSubTypes, construct: true)) is { } subType
+                    ? $"nothing assigns it when protobuf-net constructs the sub-type '{subType.Name}'"
+                    : null;
             }
 
             // PBN0029
@@ -149,17 +165,22 @@ namespace ProtoBuf.BuildTools.Internal
                 // only where the initializer runs, on a member that is written, and where nothing else
                 // tracks presence: {Name}Specified does, being assigned on read, but ShouldSerialize{Name}
                 // only decides the write. A collection that is not null-wrapped writes null and empty
-                // alike - as nothing - so one comes back as the other with or without the initializer
-                if (!initializerRuns || !HasProtoBufAttribute(member, nameof(ProtoMemberAttribute))
-                    || (IsRepeated(memberType) && !HasProtoBufAttribute(member, nameof(NullWrappedCollectionAttribute)))
+                // alike - as nothing - so one comes back as the other with or without the initializer.
+                // For an override, all of that is up to the property it overrides, but for the initializer
+                var written = WrittenAs(member);
+                if (!initializerRuns || !HasProtoBufAttribute(written, nameof(ProtoMemberAttribute))
+                    || (!ReferenceEquals(written, member) && !IsProtoSubType(type))
+                    || (IsRepeated(memberType) && !HasProtoBufAttribute(written, nameof(NullWrappedCollectionAttribute)))
                     || !HasNonNullInitializer(member, context.SemanticModel, context.CancellationToken)
-                    || HasSpecifiedProperty(type, member.Name)) return;
+                    || HasSpecifiedProperty(written.ContainingType, member.Name)) return;
 
-                // only a callback that runs before the fields are read can put the null back
-                resetBeforeRead ??= AssignedInDeserializationCallbacks(type, IsProtoSubType(type), beforeReadOnly: true, context.CancellationToken);
-                if (resetBeforeRead.Contains(member.Name)) return;
+                // only a callback that runs before the fields are read can put the null back - or, where
+                // the initializer only runs as part of a sub-type, each of those sub-types can
+                if (IsAssignedHere(member, ref reset, construct: false, beforeReadOnly: true)
+                    || ((type.IsAbstract || skipsItself) && constructedSubTypes.Count != 0
+                        && FirstWithout(member, resetBelow ??= AssignedBelow(constructedSubTypes, construct: false, beforeReadOnly: true)) is null)) return;
 
-                bool declaredDefault = HasDeclaredDefault(member);
+                bool declaredDefault = HasDeclaredDefault(written);
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: DataContractAnalyzer.NullableMemberInitialized,
                     location: location,
@@ -167,7 +188,7 @@ namespace ProtoBuf.BuildTools.Internal
                     {
                         member.Name,
                         memberType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableValue
-                            && HasProtoBufAttribute(member, nameof(NullWrappedValueAttribute)) && WrapsZeroAsEmpty(nullableValue.TypeArguments[0])
+                            && HasProtoBufAttribute(written, nameof(NullWrappedValueAttribute)) && WrapsZeroAsEmpty(nullableValue.TypeArguments[0])
                             ? ", as does a zero or false, which [NullWrappedValue] writes as an empty wrapper"
                             : "",
                         DescribeNullableFixes(declaredDefault, IsAssignableAfterConstruction(member)),
@@ -182,17 +203,18 @@ namespace ProtoBuf.BuildTools.Internal
             // PBN0030
             void ReportIfLeftNull(ISymbol member, IFieldSymbol storage, Location location)
             {
-                if (WhyNotConstructed(member) is not { } notConstructed || IsRestored(member)) return;
+                if (WhyNotConstructed(member) is not { } reason) return;
 
+                // IsWritten does not see every way that an override can be written, so it is not told otherwise
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: DataContractAnalyzer.NonNullableMemberLeftNull,
                     location: location,
                     messageArgs: new object[]
                     {
                         member.Name,
-                        notConstructed,
-                        IsWritten(member, storage) ? "it is null whenever the payload does not carry it" : "it is not serialized, so it is null after every deserialize",
-                        DescribeFixes(constructed: false, hasProtoMember: false, IsAssignableAfterConstruction(member)),
+                        reason,
+                        member.IsOverride || IsWritten(member, storage) ? "it is null whenever the payload does not carry it" : "it is not serialized, so it is null after every deserialize",
+                        DescribeFixes(member, constructed: false, hasProtoMember: false),
                     },
                     additionalLocations: null,
                     // the same code fix serves it, and "not constructed" rules out initializing it
@@ -205,15 +227,15 @@ namespace ProtoBuf.BuildTools.Internal
             // PBN0028
             void ReportIfCollectionLeftNull(ISymbol member, IFieldSymbol storage, Location location)
             {
-                if (HasProtoBufAttribute(member, nameof(NullWrappedCollectionAttribute))) return;
+                if (HasProtoBufAttribute(WrittenAs(member), nameof(NullWrappedCollectionAttribute))) return;
 
                 var notConstructed = WhyNotConstructed(member);
-                if ((notConstructed ?? WhyConstructedNull(member, storage)) is not { } reason || IsRestored(member)) return;
+                if ((notConstructed ?? WhyConstructedNull(member, storage)) is not { } reason) return;
 
                 // [NullWrappedCollection] is only offered where [ProtoMember] says the member is written:
                 // conservative, since ImplicitFields and [DataMember] write it too
                 bool hasProtoMember = HasProtoBufAttribute(member, nameof(ProtoMemberAttribute));
-                bool constructed = notConstructed is null;
+                bool isConstructed = notConstructed is null;
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: DataContractAnalyzer.NonNullableCollectionLeftNull,
                     location: location,
@@ -221,11 +243,11 @@ namespace ProtoBuf.BuildTools.Internal
                     {
                         member.Name,
                         reason,
-                        DescribeFixes(constructed, hasProtoMember, IsAssignableAfterConstruction(member)),
+                        DescribeFixes(member, isConstructed, hasProtoMember),
                     },
                     additionalLocations: null,
                     properties: DiagnosticPropertiesBuilder.Create()
-                        .Add(CollectionLeftNullConstructedKey, constructed ? "true" : "false")
+                        .Add(CollectionLeftNullConstructedKey, isConstructed ? "true" : "false")
                         .Add(CollectionLeftNullHasProtoMemberKey, hasProtoMember ? "true" : "false")
                         .Build()
                 ));
@@ -233,13 +255,18 @@ namespace ProtoBuf.BuildTools.Internal
         }
 
         // whether protobuf-net writes the member, as MetaType decides it: named by [ProtoMember] or
-        // [ProtoPartialMember]; by ImplicitFields, under which no other family counts; or, on a
-        // [DataContract], by a [DataMember] that declares its Order, or need not with InferTagFromName.
-        // AllFields goes by the field, so for an auto-property by its storage, which the attributes on
-        // the property say nothing about
+        // [ProtoPartialMember]; by ImplicitFields, under which no other family counts; or by the
+        // attributes of whichever other family the type belongs to. AllFields goes by the field, so for
+        // an auto-property by its storage, which the attributes on the property say nothing about
         private bool IsWritten(ISymbol member, IFieldSymbol storage)
         {
             if (_members is not null && _members.Any(written => written.MemberName == member.Name || written.MemberName == storage.Name))
+            {
+                return true;
+            }
+
+            // an override is written by the level that declares the property, through the override
+            if (!ReferenceEquals(WrittenAs(member), member) && IsProtoSubType(member.ContainingType))
             {
                 return true;
             }
@@ -253,15 +280,39 @@ namespace ProtoBuf.BuildTools.Internal
 
             return _implicitFields switch
             {
-                ImplicitFields.None => HasFlag(DataContractContextFlags.IsDataContract) && !HasFlag(DataContractContextFlags.UseProtoMembersOnly)
-                    && serialized.GetAttributes().Any(attrib => attrib.AttributeClass is { Name: "DataMemberAttribute" } ac
-                        && ac.InNamespace("System", "Runtime", "Serialization")
-                        && (HasFlag(DataContractContextFlags.InferTagFromName) || (attrib.TryGetInt32ByName("Order", out var order) && order > 0))),
+                ImplicitFields.None => !HasFlag(DataContractContextFlags.UseProtoMembersOnly) && IsWrittenByOtherFamily(),
                 // a property goes by its getter, whatever the setter is
                 ImplicitFields.AllPublic => !IsNonSerialized(serialized)
                     && (member is IPropertySymbol property ? property.GetMethod : member) is { DeclaredAccessibility: Accessibility.Public },
                 _ => !IsNonSerialized(serialized),
             };
+
+            // on a [DataContract], [DataMember]; on an [XmlType], [XmlElement] or [XmlArray], unless
+            // [XmlIgnore] - each with an Order to be the field number, or InferTagFromName to supply one
+            bool IsWrittenByOtherFamily()
+            {
+                bool dataMember = false, xmlMember = false, xmlIgnored = false;
+                foreach (var attrib in serialized.GetAttributes())
+                {
+                    if (attrib.AttributeClass is not { } ac) continue;
+                    switch (ac.Name)
+                    {
+                        case "DataMemberAttribute" when ac.InNamespace("System", "Runtime", "Serialization"):
+                            dataMember = HasFlag(DataContractContextFlags.IsDataContract) && HasFieldNumber(attrib);
+                            break;
+                        case "XmlElementAttribute" or "XmlArrayAttribute" when ac.InNamespace("System", "Xml", "Serialization"):
+                            xmlMember |= HasFlag(DataContractContextFlags.IsXmlType) && HasFieldNumber(attrib);
+                            break;
+                        case "XmlIgnoreAttribute" when ac.InNamespace("System", "Xml", "Serialization"):
+                            xmlIgnored = true;
+                            break;
+                    }
+                }
+                return dataMember || (xmlMember && !xmlIgnored);
+            }
+
+            bool HasFieldNumber(AttributeData attrib) => HasFlag(DataContractContextFlags.InferTagFromName)
+                || (attrib.TryGetInt32ByName("Order", out var order) && order > 0);
 
             static bool IsNonSerialized(ISymbol symbol) =>
                 symbol
@@ -271,18 +322,30 @@ namespace ProtoBuf.BuildTools.Internal
                         && ac.InNamespace(nameof(System)));
         }
 
+        // the property whose attributes say how the member is written: for an override, the one further
+        // up that carries the [ProtoMember]
+        private static ISymbol WrittenAs(ISymbol member)
+        {
+            for (var property = member as IPropertySymbol; property is not null; property = property.OverriddenProperty)
+            {
+                if (HasProtoBufAttribute(property, nameof(ProtoMemberAttribute))) return property;
+            }
+            return member;
+        }
+
         // which remedies apply, for the message and for the code fix: an initializer only helps when
         // a constructor runs, null-wrapping only when the member is written, and a callback is the
-        // one thing that works when nothing is constructed - provided the callback may assign it
+        // one thing that works when nothing is constructed - provided the callback may assign it. An
+        // override cannot be made nullable on its own (CS8764)
         internal const string CollectionLeftNullConstructedKey = "Constructed";
         internal const string CollectionLeftNullHasProtoMemberKey = "HasProtoMember";
 
-        private static string DescribeFixes(bool constructed, bool hasProtoMember, bool assignable)
+        private static string DescribeFixes(ISymbol member, bool constructed, bool hasProtoMember)
         {
-            var fixes = new List<string> { "declare it nullable" };
+            var fixes = new List<string> { member.IsOverride ? "declare it nullable, as well as the property it overrides" : "declare it nullable" };
             if (constructed) fixes.Add("initialize it");
             if (hasProtoMember) fixes.Add("mark it [NullWrappedCollection] so that an empty one is written (this changes the wire format)");
-            if (!constructed && assignable) fixes.Add("restore it in a deserialization callback");
+            if (!constructed && IsAssignableAfterConstruction(member)) fixes.Add("restore it in a deserialization callback");
             return fixes.Count == 1 ? fixes[0]
                 : string.Join(", ", fixes.Take(fixes.Count - 1)) + ", or " + fixes[fixes.Count - 1];
         }
@@ -333,13 +396,14 @@ namespace ProtoBuf.BuildTools.Internal
         // SkipConstructor means they are read without being constructed, and those constructed as usual.
         // Only [ProtoInclude] is visible here: a sub-type linked by [ProtoSubType], or added at run time
         // with AddSubType, is missed.
-        private static (List<INamedTypeSymbol> Skipping, List<INamedTypeSymbol> Constructed) WalkSubTypes(INamedTypeSymbol type)
+        private static (List<INamedTypeSymbol> Skipping, List<INamedTypeSymbol> Constructed) WalkSubTypes(INamedTypeSymbol type, CancellationToken cancellationToken)
         {
             List<INamedTypeSymbol> skipping = [], constructed = [];
             var seen = new HashSet<ISymbol>([type], SymbolEqualityComparer.Default);
             var pending = new Stack<INamedTypeSymbol>([type]);
             while (pending.Count != 0)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 foreach (var attrib in pending.Pop().GetAttributes())
                 {
                     if (attrib.AttributeClass is not { Name: nameof(ProtoIncludeAttribute) } ac
@@ -365,87 +429,84 @@ namespace ProtoBuf.BuildTools.Internal
             return (skipping, constructed);
         }
 
-        // The concrete types the type is read as, each with the names that are assigned when it is: the
-        // given sub-types, or just the type itself where it is concrete and constructed - as a base that
-        // can be read as itself, it answers for itself whatever its sub-types do. Empty when one of them
-        // cannot be answered for, which stands the whole check down, and so for an abstract type with no
-        // concrete sub-type in sight: what that is read as is not known here.
-        private static List<(INamedTypeSymbol Type, HashSet<string> Assigned)> GetReadAs(INamedTypeSymbol type, List<INamedTypeSymbol> subTypes, bool constructed, SemanticModel model, CancellationToken cancellationToken)
+        // What the levels from one type up to another - or all the way up - assign by name, whatever the
+        // payload carries: in the root's deserialization callback, or an override of it, and, where the
+        // instance is constructed, in a constructor. A callback is the one thing that restores a member
+        // however the instance was made, since it runs on the new instance before or after the fields are
+        // read - or, with beforeReadOnly, only before, which is the one point where resetting a member to
+        // null still lets the payload decide. `Items ??= new();` in an after-callback is the idiomatic
+        // form. Matched by name, as IsAssignedInInstanceConstructor is, since this only ever suppresses a
+        // warning.
+        private static HashSet<string> AssignedBetween(INamedTypeSymbol from, INamedTypeSymbol? to, bool construct, bool beforeReadOnly, CancellationToken cancellationToken)
         {
-            var readAs = new List<(INamedTypeSymbol Type, HashSet<string> Assigned)>();
-            var assigned = new HashSet<string>(StringComparer.Ordinal);
-            if (constructed)
-            {
-                if (!TryCollectAssignedByConstructor(type, anyConstructor: type.IsAbstract, assigned, cancellationToken)) return readAs;
-                if (!type.IsAbstract)
-                {
-                    readAs.Add((type, assigned));
-                    return readAs;
-                }
-            }
-
-            foreach (var subType in subTypes)
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            // what is above a type from another assembly has no source to look at either
+            for (INamedTypeSymbol? level = from;
+                level is { DeclaringSyntaxReferences.IsEmpty: false } && !SymbolEqualityComparer.Default.Equals(level.OriginalDefinition, to?.OriginalDefinition);
+                level = level.BaseType)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var names = new HashSet<string>(assigned, StringComparer.Ordinal);
-                // the sub-type itself, then whatever lies between it and the type
-                for (INamedTypeSymbol? level = subType;
-                    level is not null && !SymbolEqualityComparer.Default.Equals(level.OriginalDefinition, type.OriginalDefinition);
-                    level = level.BaseType)
+                foreach (var member in level.GetMembers())
                 {
-                    names.UnionWith(AssignedInDeserializationCallbacks(level, isSubType: true, beforeReadOnly: false, cancellationToken));
-
-                    // an override is what the member then reads: its own storage, or whatever its getter makes of it
-                    foreach (var property in level.GetMembers().OfType<IPropertySymbol>())
+                    switch (member)
                     {
-                        if (property.IsOverride
-                            && (HasGetterBody(property, cancellationToken) || (constructed && HasNonNullInitializer(property, model, cancellationToken))))
-                        {
+                        case IMethodSymbol { MethodKind: MethodKind.Ordinary } method when RunsOnDeserialize(method, beforeReadOnly):
+                            foreach (var reference in Implementation(method).DeclaringSyntaxReferences)
+                            {
+                                CollectAssigned(reference.GetSyntax(cancellationToken), level, names);
+                            }
+                            break;
+                        // an override has storage of its own, which is what is then read, and which is
+                        // reported where it is declared; what is being asked about is the overridden one
+                        case IPropertySymbol { IsOverride: true } property when to is not null:
                             names.Add(property.Name);
-                        }
-                    }
-
-                    if (constructed && !TryCollectAssignedByConstructor(level, anyConstructor: !ReferenceEquals(level, subType), names, cancellationToken))
-                    {
-                        readAs.Clear();
-                        return readAs;
+                            break;
                     }
                 }
-                readAs.Add((subType, names));
+
+                // protobuf-net calls the parameterless constructor of the type it creates; which one that
+                // reaches, further up or by way of `: this(...)`, is not followed, so any of them counts
+                if (!construct) continue;
+                var called = ReferenceEquals(level, from) && !from.IsAbstract
+                    ? level.InstanceConstructors.FirstOrDefault(ctor => ctor.Parameters.IsEmpty) : null;
+                if (called is null || !CollectAssignedByConstructor(called, level, names, cancellationToken))
+                {
+                    foreach (var ctor in level.InstanceConstructors) CollectAssignedByConstructor(ctor, level, names, cancellationToken);
+                }
             }
-            return readAs;
+            return names;
         }
 
-        // The names assigned by whichever of one type's constructors can run: the parameterless one,
-        // or - where a sub-type picks, with anyConstructor - any of them. False when that cannot be
-        // answered: no constructor to call is PBN0015's error rather than ours, and a `: this(...)`
-        // chain could assign anything (a positional record's parameterless constructor must have one).
-        private static bool TryCollectAssignedByConstructor(INamedTypeSymbol type, bool anyConstructor, HashSet<string> assigned, CancellationToken cancellationToken)
+        // a partial method is found by its defining part, and the body is in the other one
+        private static IMethodSymbol Implementation(IMethodSymbol method) => method.PartialImplementationPart ?? method;
+
+        private static bool HasParameterlessConstructor(INamedTypeSymbol type)
+            => type.InstanceConstructors.Any(ctor => ctor.Parameters.IsEmpty);
+
+        // false where the constructor chains to another of the same type, which may assign more
+        private static bool CollectAssignedByConstructor(IMethodSymbol ctor, INamedTypeSymbol type, HashSet<string> names, CancellationToken cancellationToken)
         {
-            bool any = false;
-            foreach (var ctor in type.InstanceConstructors)
+            bool complete = true;
+            foreach (var reference in Implementation(ctor).DeclaringSyntaxReferences)
             {
-                if (ctor.Parameters.Length != 0 && !anyConstructor) continue;
-                any = true;
-                foreach (var reference in ctor.DeclaringSyntaxReferences)
+                if (reference.GetSyntax(cancellationToken) is ConstructorDeclarationSyntax declaration)
                 {
-                    if (reference.GetSyntax(cancellationToken) is not ConstructorDeclarationSyntax declaration)
-                    {
-                        // a primary constructor, declared by the type itself: a positional record's
-                        // assigns its members from its parameters, which only a sub-type reaches
-                        if (ctor.Parameters.Length != 0) return false;
-                        continue;
-                    }
-                    if (declaration.Initializer?.IsKind(SyntaxKind.ThisConstructorInitializer) == true) return false;
-                    CollectAssigned(declaration, type, assigned);
+                    CollectAssigned(declaration, type, names);
+                    complete &= declaration.Initializer?.IsKind(SyntaxKind.ThisConstructorInitializer) != true;
+                }
+                else
+                {
+                    // a primary constructor, declared by the type itself: a positional record's assigns
+                    // the members named after its parameters
+                    foreach (var parameter in ctor.Parameters) names.Add(parameter.Name);
                 }
             }
-            return any;
+            return complete;
         }
 
         // whether a property's getter is the author's own code rather than the compiler's
         private static bool HasGetterBody(ISymbol member, CancellationToken cancellationToken)
-            => member is IPropertySymbol { GetMethod: { } getter } && getter.DeclaringSyntaxReferences.Any(reference
+            => member is IPropertySymbol { GetMethod: { } getter } && Implementation(getter).DeclaringSyntaxReferences.Any(reference
                 => reference.GetSyntax(cancellationToken) is ArrowExpressionClauseSyntax
                     or AccessorDeclarationSyntax { Body: not null } or AccessorDeclarationSyntax { ExpressionBody: not null });
 
@@ -486,14 +547,9 @@ namespace ProtoBuf.BuildTools.Internal
                 break;
             }
 
-            // in another file, which this model cannot answer for. Only the initializer of an override is
-            // asked about from there, and that is of a reference type, so the spelling settles it
-            if (value.SyntaxTree != model.SyntaxTree)
-            {
-                return value.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression or SyntaxKind.DefaultExpression;
-            }
-
-            return model.GetOperation(value, cancellationToken) is { } operation && IsNull(operation);
+            return value.SyntaxTree == model.SyntaxTree
+                && model.GetOperation(value, cancellationToken) is { } operation
+                && IsNull(operation);
 
             // a conversion to a non-nullable value type yields a value whatever it converts, and a
             // default is null exactly when its type can be
@@ -546,28 +602,6 @@ namespace ProtoBuf.BuildTools.Internal
             _ => false,
         };
 
-        // The names a deserialization callback assigns: the one thing that restores a member however
-        // the instance was made, since it runs on the new instance before or after the fields are
-        // read - or, with beforeReadOnly, only before, which is the one point where resetting a
-        // member to null still lets the payload decide. Only the hierarchy root's callbacks run -
-        // TypeSerializer checks IsRootType - so on a sub-type a method counts only by overriding one
-        // the root declares, and its own attribute does nothing (probed). Matched by name, as
-        // IsAssignedInInstanceConstructor is, since this only ever suppresses a warning; `Items ??=
-        // new();` in an after-hook is the idiomatic form.
-        private static HashSet<string> AssignedInDeserializationCallbacks(INamedTypeSymbol type, bool isSubType, bool beforeReadOnly, CancellationToken cancellationToken)
-        {
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
-            {
-                if (!(isSubType ? OverridesDeserializationCallback(method, beforeReadOnly) : IsDeserializationCallback(method, beforeReadOnly))) continue;
-                foreach (var reference in method.DeclaringSyntaxReferences)
-                {
-                    CollectAssigned(reference.GetSyntax(cancellationToken), type, names);
-                }
-            }
-            return names;
-        }
-
         // below another contract in a hierarchy: a base class or interface whose [ProtoInclude] names
         // this type. A contract base that does *not* include it leaves this type a root of its own,
         // whose callbacks do run (probed) - PBN0013 is what reports that shape
@@ -595,15 +629,12 @@ namespace ProtoBuf.BuildTools.Internal
             }
         }
 
-        // the root's, that is: one first declared further down is never called, overridden or not (probed)
-        private static bool OverridesDeserializationCallback(IMethodSymbol method, bool beforeReadOnly)
-        {
-            for (var overridden = method.OverriddenMethod; overridden is not null; overridden = overridden.OverriddenMethod)
-            {
-                if (IsDeserializationCallback(overridden, beforeReadOnly) && !IsProtoSubType(overridden.ContainingType)) return true;
-            }
-            return false;
-        }
+        // Only the hierarchy root's callbacks run - TypeSerializer checks IsRootType - so on a sub-type a
+        // method counts only by overriding one the root declares: one first declared further down is never
+        // called, overridden or not (probed). The overridden one first, as that is normally the root's
+        private static bool RunsOnDeserialize(IMethodSymbol method, bool beforeReadOnly)
+            => (method.OverriddenMethod is { } overridden && RunsOnDeserialize(overridden, beforeReadOnly))
+                || (IsDeserializationCallback(method, beforeReadOnly) && !IsProtoSubType(method.ContainingType));
 
         // both callback families MetaType honours, at the two points that run on the receiving end
         private static bool IsDeserializationCallback(IMethodSymbol method, bool beforeReadOnly)
@@ -626,17 +657,17 @@ namespace ProtoBuf.BuildTools.Internal
         }
 
         // What a constructor or callback body assigns, by name: `x = ...`, `this.x = ...` and
-        // `base.x = ...` (so `??=` too), each element of a tuple deconstruction, an `out` or `ref`
-        // argument, and whatever [MemberNotNull] promises for a helper it calls or a property setter it
-        // assigns through - which is how nullable-aware code initializes from a helper, and the compiler
-        // accepts it as initialized.
+        // `base.x = ...` (so `??=` too, but not `new Other { x = ... }`), each element of a tuple
+        // deconstruction, an `out` or `ref` argument, and whatever [MemberNotNull] promises for a helper
+        // it calls or a property setter it assigns through - which is how nullable-aware code initializes
+        // from a helper, and the compiler accepts it as initialized.
         private static void CollectAssigned(SyntaxNode body, INamedTypeSymbol type, HashSet<string> names)
         {
             foreach (var node in body.DescendantNodes())
             {
                 switch (node)
                 {
-                    case AssignmentExpressionSyntax assignment:
+                    case AssignmentExpressionSyntax { Parent: not InitializerExpressionSyntax } assignment:
                         AddTarget(assignment.Left);
                         break;
                     case ArgumentSyntax argument when argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) || argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword):
@@ -678,6 +709,7 @@ namespace ProtoBuf.BuildTools.Internal
                         || !ac.InNamespace("System", "Diagnostics", "CodeAnalysis")
                         || attrib.ConstructorArguments.Length != 1) continue;
                     var arg = attrib.ConstructorArguments[0];
+                    if (arg.IsNull) continue; // whose Values are not even empty
                     if (arg.Kind == TypedConstantKind.Array)
                     {
                         foreach (var value in arg.Values)

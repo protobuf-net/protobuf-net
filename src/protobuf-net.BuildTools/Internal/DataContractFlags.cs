@@ -38,26 +38,26 @@ namespace ProtoBuf.BuildTools.Internal
         HasSerializer = 1 << 5,
 
         /// <summary>
-        /// <c>[ProtoContract(IgnoreListHandling = true)]</c>: an enumerable type is serialized as a
-        /// message rather than as a collection.
-        /// </summary>
-        IgnoreListHandling = 1 << 6,
-
-        /// <summary>
         /// The type carries <c>[DataContract]</c>, without which a <c>[DataMember]</c> means nothing.
         /// </summary>
-        IsDataContract = 1 << 7,
+        IsDataContract = 1 << 6,
 
         /// <summary>
         /// <c>[ProtoContract(UseProtoMembersOnly = true)]</c>: the other families' attributes are not
         /// considered, whatever markers the type carries.
         /// </summary>
-        UseProtoMembersOnly = 1 << 8,
+        UseProtoMembersOnly = 1 << 7,
 
         /// <summary>
-        /// <c>[ProtoContract(InferTagFromName = true)]</c>: a <c>[DataMember]</c> needs no <c>Order</c>,
-        /// since the field numbers are worked out from the names.
+        /// <c>[ProtoContract(InferTagFromName = true)]</c>: a <c>[DataMember]</c> or <c>[XmlElement]</c> needs
+        /// no <c>Order</c>, since the field numbers are worked out from the names.
         /// </summary>
-        InferTagFromName = 1 << 9,
+        InferTagFromName = 1 << 8,
+
+        /// <summary>
+        /// The type carries <c>[XmlType]</c>, without which an <c>[XmlElement]</c> or <c>[XmlArray]</c>
+        /// means nothing.
+        /// </summary>
+        IsXmlType = 1 << 9,
     }
 }
