@@ -6,6 +6,11 @@ protobuf-net
 protobuf-net is a .NET library that implements the Protocol Buffers wire format, providing high performance binary reliable cross-platform serialization. It primarily targets a "code first" approach, which contrasts to the schema-first approach more common to Protocol Buffers,
 but which makes it really easy to work with idiomatic .NET types, including pre-existing types. protobuf-net now also integrates with protobuf-net.Grpc, to offer a code-first gRPC experience similar to WCF.
 
+## Getting started
+
+[Getting started](https://docs.protobuf-net.dev/getting_started) - install, declare a contract, serialize and
+deserialize, and work with collections (including streaming large numbers of items).
+
 ## Release Notes
 
 [Change history and pending changes are here](https://docs.protobuf-net.dev/releasenotes)
