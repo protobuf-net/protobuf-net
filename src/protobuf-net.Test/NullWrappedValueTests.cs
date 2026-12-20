@@ -6,7 +6,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 using Xunit;
-using Xunit.Abstractions;
+
 
 namespace ProtoBuf.Test
 {
@@ -34,7 +34,7 @@ namespace ProtoBuf.Test
                     // configure all Nullable<T> properties as wrapped
                     foreach (var field in e.MetaType.GetFields())
                     {
-                        if (Nullable.GetUnderlyingType(field.MemberType) is object)
+                        if (Nullable.GetUnderlyingType(field.MemberType) is not null)
                         {
                             field.NullWrappedValue = true;
                         }

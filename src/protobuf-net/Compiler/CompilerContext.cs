@@ -32,6 +32,26 @@ namespace ProtoBuf.Compiler
     {
         public TypeModel Model { get; }
 
+        // A repeated member is collected across the whole message and completed once after the field
+        // loop (see RepeatedCollector<T>). The completion runs the member's ordinary read chain - so
+        // the old-value load, the assign, Specified and sub-type state are all reused - and the
+        // repeated node at the bottom of that chain finds its collector here rather than having one
+        // threaded through every decorator's signature. Registered only for the duration of one
+        // completion, so a node never sees a collector from another scope.
+        private Dictionary<object, Local> _collectors;
+
+        internal void SetCollector(object node, Local collector)
+            => (_collectors ??= new Dictionary<object, Local>())[node] = collector;
+
+        internal void ClearCollector(object node) => _collectors?.Remove(node);
+
+        internal bool TryGetCollector(object node, out Local collector)
+        {
+            if (_collectors is not null && _collectors.TryGetValue(node, out collector)) return true;
+            collector = null;
+            return false;
+        }
+
         private readonly DynamicMethod method;
         private static int next;
 
@@ -580,7 +600,7 @@ namespace ProtoBuf.Compiler
         internal void EmitStateBasedWrite(string methodName, Local fromValue, Type type = null, Type argType = null)
         {
             if (string.IsNullOrEmpty(methodName)) throw new ArgumentNullException(nameof(methodName));
-            if (type is null) type = typeof(ProtoWriter.State);
+            type ??= typeof(ProtoWriter.State);
 
             Type foundType;
             MethodInfo foundMethod;
@@ -751,8 +771,7 @@ namespace ProtoBuf.Compiler
             }
             else
             {
-                ConstructorInfo ctor = Helpers.GetConstructor(type, parameterTypes, true);
-                if (ctor is null) throw new InvalidOperationException("No suitable constructor found for " + type.FullName);
+                ConstructorInfo ctor = Helpers.GetConstructor(type, parameterTypes, true) ?? throw new InvalidOperationException("No suitable constructor found for " + type.FullName);
                 EmitCtor(ctor);
             }
         }

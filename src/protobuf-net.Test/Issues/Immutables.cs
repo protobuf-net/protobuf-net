@@ -46,6 +46,28 @@ namespace ProtoBuf.Issues
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
+        public void CanSerializeUninitializedImmutableArray(bool autoCompile)
+        {
+            var testClass = new UninitializedImmutableArrayTestClass();
+            var model = RuntimeTypeModel.Create();
+            model.AutoCompile = autoCompile;
+
+            UninitializedImmutableArrayTestClass testClassClone;
+            using (var ms = new MemoryStream())
+            {
+                model.Serialize(ms, testClass);
+                ms.Position = 0;
+                testClassClone = model.Deserialize<UninitializedImmutableArrayTestClass>(ms);
+            }
+
+            Assert.Equal(MakeSafe(testClass.Array), MakeSafe(testClassClone.Array));
+            static ImmutableArray<T> MakeSafe<T>(ImmutableArray<T> array) // blame xunit
+                => array.IsDefault ? ImmutableArray<T>.Empty : array;
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
         public void CanDeserialiseImmutableList(bool autoCompile)
         {
             var testClass = new ImmutableListTestClass(ImmutableList.Create("a", "b", "c"));
@@ -172,6 +194,13 @@ namespace ProtoBuf.Issues
 
             [ProtoMember(1)]
             public ImmutableArray<string> Array {get;}
+        }
+
+        [ProtoContract]
+        public class UninitializedImmutableArrayTestClass
+        {
+            [ProtoMember(1)]
+            public ImmutableArray<int> Array { get; }
         }
 
         [ProtoContract(SkipConstructor = true)]

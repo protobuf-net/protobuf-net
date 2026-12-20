@@ -1,14 +1,14 @@
 ﻿using Microsoft.CodeAnalysis;
 using ProtoBuf.BuildTools.Analyzers;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace BuildToolsUnitTests
 {
-    public class ProtobufFieldAnalyzerTests : AnalyzerTestBase<DataContractAnalyzer>
+    public partial class ProtobufFieldAnalyzerTests : AnalyzerTestBase<DataContractAnalyzer>
     {
         public ProtobufFieldAnalyzerTests(ITestOutputHelper testOutputHelper) : base(testOutputHelper) { }
 
@@ -64,6 +64,39 @@ public class Foo
 }}");
             Assert.Empty(diagnostics);
         }
+
+        [Fact]
+        public async Task DoesntReportOnPartialClassDefinition()
+        {
+            var diagnostics = await AnalyzeMultiFileAsync(
+                new List<string> {
+@"
+using ProtoBuf;
+[ProtoContract(SkipConstructor = true)]
+public partial class Foo
+{
+    [ProtoMember(2)]
+    [System.ComponentModel.DefaultValue(3)]
+    public int Bar {get;set;} =3;
+} ",
+//next file
+@"
+public partial class Foo
+{
+    public Foo(int bar){
+        Bar = bar;
+    }
+    public Foo (){}
+} "});
+            // this fixture pairs SkipConstructor with [DefaultValue(3)], which PBN0026 reports and
+            // is right to: the instance is built without running a constructor, so Bar arrives as 0
+            // while a sender holding 3 writes nothing. Asserted as the *only* diagnostic, so the
+            // test still fails if a partial declaration provokes anything else - which is its point
+            var diag = Assert.Single(diagnostics);
+            Assert.Equal(DataContractAnalyzer.DeclaredDefaultUnderSkipConstructor, diag.Descriptor);
+        }
+
+
 
         [Theory]
         [InlineData(0)]
@@ -267,7 +300,11 @@ public class Foo
 }
 ");
             var diag = Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.DeclaredAndIgnored);
-            Assert.Equal(DiagnosticSeverity.Error, diag.Severity);
+            // Warning rather than Error, deliberately: [ProtoPartialIgnore] wins over everything,
+            // including a [ProtoMember] the member declares itself, so this shape has *defined*
+            // behaviour and builds working code. Worth flagging as a contradiction; not worth
+            // breaking a build over. Partial.input.cs relies on that same precedence.
+            Assert.Equal(DiagnosticSeverity.Warning, diag.Severity);
             Assert.Equal($"The member 'A' is marked to be ignored; additional annotations will be ignored.", diag.GetMessage(CultureInfo.InvariantCulture));
         }
 
@@ -420,7 +457,9 @@ public class SuperFoo : Foo {}
 ");
             var diag = Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.IncludeNotDeclared);
             Assert.Equal(DiagnosticSeverity.Warning, diag.Severity);
-            Assert.Equal($"The base-type 'Foo' is a proto-contract, but no include is declared for 'SuperFoo' and the IgnoreUnknownSubTypes flag is not set.", diag.GetMessage(CultureInfo.InvariantCulture));
+            Assert.Equal("The base-type 'Foo' is a proto-contract, but does not declare 'SuperFoo' as a sub-type; "
+                + "use [ProtoIncludeAttribute], or [ProtoSubType] where 'Foo' cannot name 'SuperFoo', or set IgnoreUnknownSubTypes.",
+                diag.GetMessage(CultureInfo.InvariantCulture));
         }
 
         [Fact]
@@ -700,105 +739,308 @@ public record Test(
         }
 
         [Fact]
-        public async Task ReportsShouldDeclareDefault()
+        public async Task ReportsProtoContractOnInterface()
         {
             var diagnostics = await AnalyzeAsync(@"
 using ProtoBuf;
-using System;
 [ProtoContract]
-public class Foo {
-    [ProtoMember(1)] public bool FieldDefaultTrue = true;
-    [ProtoMember(2)] public bool PropertyDefaultTrue {get;set;} = true;
-    [ProtoMember(3)] public DayOfWeek FieldDefaultMonday = DayOfWeek.Monday;
-    [ProtoMember(4)] public DayOfWeek PropertyDefaultMonday {get;set;} = DayOfWeek.Monday;
-    [ProtoMember(5)] public char TestChar {get;set;} = 'X';
-    [ProtoMember(6)] public sbyte TestSByte {get;set;} = 1;
-    [ProtoMember(7)] public byte TestByte {get;set;} = 0x2;
-    [ProtoMember(8)] public short TestInt16 {get;set;} = 0b0000_0011;
-    [ProtoMember(9)] public ushort TestUInt16 {get;set;} = 4;
-    [ProtoMember(10)] public int TestInt32 {get;set;} = -5;
-    [ProtoMember(11)] public uint TestUInt32 {get;set;} = 6u;
-    [ProtoMember(12)] public long TestInt64 {get;set;} = 1234567890123456789L;
-    [ProtoMember(13)] public ulong TestUInt64 {get;set;} = 6758493021UL;
-    [ProtoMember(14)] public decimal TestDecimal {get;set;} = 1.618033m;
-    [ProtoMember(15)] public float TestSingle {get;set;} = 2.71828f;
-    [ProtoMember(16)] public double TestDouble {get;set;} = 3.14159265;
-    [ProtoMember(17)] public nint TestIntPtr {get;set;} = 1;
-    [ProtoMember(18)] public nuint TestUIntPtr {get;set;} = 2;
+[ProtoInclude(10, typeof(Bar))]
+public interface IFoo
+{
+    [ProtoMember(1)] string Name {get;set;}
 }
-");
-            var diags = diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.ShouldDeclareDefault).ToList();
-            Assert.All(diags, diag => Assert.Equal(DiagnosticSeverity.Warning, diag.Severity));
-            Assert.Collection(diags.Select(diag => diag.GetMessage(CultureInfo.InvariantCulture)),
-                msg => Assert.Equal("Field 'FieldDefaultTrue' should use [DefaultValue(true)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'PropertyDefaultTrue' should use [DefaultValue(true)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'FieldDefaultMonday' should use [DefaultValue(DayOfWeek.Monday)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'PropertyDefaultMonday' should use [DefaultValue(DayOfWeek.Monday)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestChar' should use [DefaultValue('X')] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestSByte' should use [DefaultValue(1)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestByte' should use [DefaultValue(0x2)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestInt16' should use [DefaultValue(0b0000_0011)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestUInt16' should use [DefaultValue(4)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestInt32' should use [DefaultValue(-5)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestUInt32' should use [DefaultValue(6u)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestInt64' should use [DefaultValue(1234567890123456789L)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestUInt64' should use [DefaultValue(6758493021UL)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestDecimal' should use [DefaultValue(1.618033m)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestSingle' should use [DefaultValue(2.71828f)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestDouble' should use [DefaultValue(3.14159265)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestIntPtr' should use [DefaultValue(1)] to ensure its value is sent since it's initialized to a non-default value.", msg),
-                msg => Assert.Equal("Field 'TestUIntPtr' should use [DefaultValue(2)] to ensure its value is sent since it's initialized to a non-default value.", msg));
+[ProtoContract]
+public class Bar : IFoo
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}");
+            var diag = Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.ProtoContractOnInterface);
+            Assert.Equal(DiagnosticSeverity.Warning, diag.Severity);
         }
 
         [Fact]
-        public async Task DoesNotReportShouldDeclareDefault()
+        public async Task DoesntReportIncludeNonDerivedForAnInterfaceRoot()
+        {
+            // an interface include is a legal hierarchy - protobuf-net treats implementing one exactly
+            // as deriving - so PBN0012 (an *error*) must not fire on it
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(10, typeof(Bar))]
+public interface IFoo { }
+[ProtoContract]
+public class Bar : IFoo
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.IncludeNonDerived));
+        }
+
+        [Fact]
+        public async Task DoesntReportIncludeNotDeclaredWhenLinkedOutOfBand()
+        {
+            // [ProtoSubType] is the answer *for* the shape PBN0013 complains about - a base that
+            // cannot name its sub-type - so nagging for a [ProtoInclude] the consumer is unable to
+            // write would be noise. Only the assembly and module sites are seen; see DeclaredOutOfBand
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+#pragma warning disable PBN9001
+[assembly: ProtoSubType(typeof(Foo), typeof(Bar), 10)]
+#pragma warning restore PBN9001
+[ProtoContract]
+public class Foo
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}
+[ProtoContract]
+public class Bar : Foo
+{
+    [ProtoMember(2)] public string Extra {get;set;}
+}");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.IncludeNotDeclared));
+        }
+
+        [Fact]
+        public async Task DoesntReportIncludeNotDeclaredWhenLinkedOnAModel()
+        {
+            // the third declaration site: on the [ProtoModel] itself, which is where someone writing
+            // a model by hand is most likely to put it. This is why the analyzer looks at the types
+            // the compilation declares and not only at its assembly and module attributes
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+using ProtoBuf.Meta;
+[ProtoContract]
+public class Foo
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}
+[ProtoContract]
+public class Bar : Foo
+{
+    [ProtoMember(2)] public string Extra {get;set;}
+}
+#pragma warning disable PBN9001
+[ProtoModel]
+[ProtoSerializable(typeof(Foo))]
+[ProtoSubType(typeof(Foo), typeof(Bar), 10)]
+public partial class MyModel : TypeModel { }
+#pragma warning restore PBN9001");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.IncludeNotDeclared));
+        }
+
+        [Fact]
+        public async Task DoesntReportIncludeNotDeclaredForAGenericConstruction()
+        {
+            // the motivating shape for [ProtoSubType]: the declaration names a *closed* construction,
+            // while this diagnostic is reported against the open declaration it came from - so the
+            // two are matched on their original definitions
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+#pragma warning disable PBN9001
+[assembly: ProtoSubType(typeof(Foo), typeof(Tagged<int>), 10)]
+#pragma warning restore PBN9001
+[ProtoContract]
+public class Foo
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}
+[ProtoContract]
+public class Tagged<T> : Foo
+{
+    [ProtoMember(2)] public T Value {get;set;}
+}");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.IncludeNotDeclared));
+        }
+
+        [Fact]
+        public async Task DoesReportIncludeNotDeclaredWhenTheDeclarationNamesSomethingElse()
+        {
+            // ...and the suppression has to be specific: a declaration about another pair says
+            // nothing about this one
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+#pragma warning disable PBN9001
+[assembly: ProtoSubType(typeof(Foo), typeof(Other), 10)]
+#pragma warning restore PBN9001
+[ProtoContract]
+public class Foo
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}
+[ProtoContract]
+public class Other : Foo
+{
+    [ProtoMember(2)] public string Extra {get;set;}
+}
+[ProtoContract]
+public class Bar : Foo
+{
+    [ProtoMember(3)] public string More {get;set;}
+}");
+            Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.IncludeNotDeclared);
+        }
+
+        [Fact]
+        public async Task DoesReportIncludeOfAnUnrelatedType()
+        {
+            // ...but the check still has to catch a genuinely unrelated include
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(10, typeof(Bar))]
+public interface IFoo { }
+[ProtoContract]
+public class Bar
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}");
+            Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.IncludeNonDerived);
+        }
+
+        [Fact]
+        public async Task DoesntReportIncludeNonDerivedForAGenericInterfaceRoot()
+        {
+            // the attribute lives on the *open* IFoo<T> while Bar implements the *closed* IFoo<int>,
+            // so a symbol comparison finds no link - but ref-emit resolves it on both its paths, so
+            // PBN0012 (an error) firing here would fail the build for a working pattern
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(10, typeof(Bar))]
+public interface IFoo<T> { }
+[ProtoContract]
+public class Bar : IFoo<int>
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.IncludeNonDerived));
+        }
+
+        [Fact]
+        public async Task DoesntReportIncludeNonDerivedForAGenericBaseClass()
+        {
+            // the same shape one level down: a generic base class rather than a generic interface
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(10, typeof(Bar))]
+public class Foo<T> { }
+[ProtoContract]
+public class Bar : Foo<int>
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.IncludeNonDerived));
+        }
+
+        [Fact]
+        public async Task DoesntReportDuplicateFieldNumberAcrossGenericConstructions()
+        {
+            // a generic base declares its include list once and shares it with every construction,
+            // but each one matches only the includes that derive from it - so Holder<int> sees Bar
+            // at 1 and Holder<string> sees Baz at 1, never two at once. PBN0003 is an *error*, so
+            // reporting it here fails the build for a pattern ref-emit serializes happily
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(1, typeof(Bar))]
+[ProtoInclude(1, typeof(Baz))]
+public class Holder<T> { }
+[ProtoContract]
+public class Bar : Holder<int> { }
+[ProtoContract]
+public class Baz : Holder<string> { }");
+            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.DuplicateFieldNumber));
+        }
+
+        [Fact]
+        public async Task DoesReportDuplicateFieldNumberWithinOneGenericConstruction()
+        {
+            // ...but two includes on the *same* construction still collide, so the relaxation is
+            // per-construction rather than a blanket exemption for generics
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(1, typeof(Bar))]
+[ProtoInclude(1, typeof(Baz))]
+public class Holder<T> { }
+[ProtoContract]
+public class Bar : Holder<int> { }
+[ProtoContract]
+public class Baz : Holder<int> { }");
+            Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.DuplicateFieldNumber);
+        }
+
+        [Fact]
+        public async Task DoesReportIncludeClashingWithAMemberOnAGenericType()
+        {
+            // and a member still cannot share a number with an include, whatever the construction:
+            // the member belongs to every one of them
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(1, typeof(Bar))]
+public class Holder<T>
+{
+    [ProtoMember(1)] public int Value {get;set;}
+}
+[ProtoContract]
+public class Bar : Holder<int> { }");
+            Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.DuplicateFieldNumber);
+        }
+
+        [Fact]
+        public async Task DoesReportIncludeOfAnUnrelatedGenericType()
+        {
+            // ...and an unrelated generic is still caught, so the relaxation is not blanket
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+[ProtoContract]
+[ProtoInclude(10, typeof(Bar))]
+public interface IFoo<T> { }
+[ProtoContract]
+public class Bar : System.Collections.Generic.List<int>
+{
+    [ProtoMember(1)] public string Name {get;set;}
+}");
+            Assert.Single(diagnostics, x => x.Descriptor == DataContractAnalyzer.IncludeNonDerived);
+        }
+
+        /// <summary>
+        /// `[DataContract]` and `[XmlType]` are contract markers in their own right, and the families
+        /// *mix*: a `[DataContract]` type may pin one member with `[ProtoMember]` and let
+        /// `[DataMember(Order)]` supply the rest. protobuf-net honours both — verified by serializing
+        /// this shape, which gives field 1 from the DataMember and field 3 from the ProtoMember — so
+        /// PBN0009's "additional annotations will be ignored" was both false and, as an error, a
+        /// build break for working code.
+        /// </summary>
+        [Fact]
+        public async Task MixedContractFamiliesAreNotReported()
         {
             var diagnostics = await AnalyzeAsync(@"
 using ProtoBuf;
-using System;
-using System.ComponentModel;
-[ProtoContract]
-public class Foo {
-    [ProtoMember(1)] public bool FieldDefaultFalse;
-    [ProtoMember(2), System.ComponentModel.DefaultValue(true)] public bool FieldDefaultTrue = true;
-    [ProtoMember(3)] public bool PropertyDefaultFalse {get;set;}
-    [ProtoMember(4, IsRequired = true)] public bool PropertyDefaultTrue {get;set;} = true;
-    [ProtoMember(5)] public DayOfWeek FieldDefaultSunday;
-    [ProtoMember(6), DefaultValue(DayOfWeek.Monday)] public DayOfWeek FieldDefaultMonday = DayOfWeek.Monday;
-    [ProtoMember(7)] public DayOfWeek PropertyDefaultSunday {get;set;}
-    [ProtoMember(8)] public DayOfWeek PropertyDefaultMonday {get;set;} = DayOfWeek.Monday;
-    public bool ShouldSerializePropertyDefaultMonday() => true;
-    [ProtoMember(9), DefaultValue('X')] public char TestChar {get;set;} = 'X';
-    [ProtoMember(10), DefaultValue(1)] public sbyte TestSByte {get;set;} = 1;
-    [ProtoMember(11), DefaultValue(0x2)] public byte TestByte {get;set;} = 0x2;
-    [ProtoMember(12), DefaultValue(0b0000_0011)] public short TestInt16 {get;set;} = 0b0000_0011;
-    [ProtoMember(13), DefaultValue(4)] public ushort TestUInt16 {get;set;} = 4;
-    [ProtoMember(14), DefaultValue(-5)] public int TestInt32 {get;set;} = -5;
-    [ProtoMember(15), DefaultValue(6u)] public uint TestUInt32 {get;set;} = 6u;
-    [ProtoMember(16), DefaultValue(1234567890123456789L)] public long TestInt64 {get;set;} = 1234567890123456789L;
-    [ProtoMember(17), DefaultValue(6758493021UL)] public ulong TestUInt64 {get;set;} = 6758493021UL;
-    [ProtoMember(18), DefaultValue(1.618033m)] public decimal TestDecimal {get;set;} = 1.618033m;
-    [ProtoMember(19), DefaultValue(2.71828f)] public float TestSingle {get;set;} = 2.71828f;
-    [ProtoMember(20), DefaultValue(3.14159265)] public double TestDouble {get;set;} = 3.14159265;
-    [ProtoMember(21), DefaultValue(1)] public nint TestIntPtr {get;set;} = 1;
-    [ProtoMember(22), DefaultValue(2)] public nuint TestUIntPtr {get;set;} = 2;
-    [ProtoMember(23)] public char Test0Char {get;set;}
-    [ProtoMember(24)] public sbyte Test0SByte {get;set;}
-    [ProtoMember(25)] public byte Test0Byte {get;set;}
-    [ProtoMember(26)] public short Test0Int16 {get;set;}
-    [ProtoMember(27)] public ushort Test0UInt16 {get;set;}
-    [ProtoMember(28)] public int Test0Int32 {get;set;}
-    [ProtoMember(29)] public uint Test0UInt32 {get;set;}
-    [ProtoMember(30)] public long Test0Int64 {get;set;}
-    [ProtoMember(31)] public ulong Test0UInt64 {get;set;}
-    [ProtoMember(32)] public decimal Test0Decimal {get;set;}
-    [ProtoMember(33)] public float Test0Single {get;set;}
-    [ProtoMember(34)] public double Test0Double {get;set;}
-    [ProtoMember(35)] public nint Test0IntPtr {get;set;}
-    [ProtoMember(36)] public nuint Test0UIntPtr {get;set;}
-}
-");
-            Assert.Empty(diagnostics.Where(x => x.Descriptor == DataContractAnalyzer.ShouldDeclareDefault));
+using System.Runtime.Serialization;
+[DataContract]
+public class Mixed
+{
+    [ProtoMember(3)] public int Pinned { get; set; }
+    [DataMember(Order = 1)] public int Ordered { get; set; }
+}");
+            Assert.Empty(diagnostics.Where(x => x.Id == "PBN0009"));
+        }
+
+        /// <summary>...but a type with no contract marker at all really does ignore them.</summary>
+        [Fact]
+        public async Task AnnotationsWithNoContractMarkerAtAllAreStillAnError()
+        {
+            var diagnostics = await AnalyzeAsync(@"
+using ProtoBuf;
+public class NoContract
+{
+    [ProtoMember(1)] public int Nope { get; set; }
+}");
+            var hit = Assert.Single(diagnostics.Where(x => x.Id == "PBN0009"));
+            Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Error, hit.Severity);
         }
     }
 }

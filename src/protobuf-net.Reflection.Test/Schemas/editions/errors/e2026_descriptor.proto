@@ -1,0 +1,4 @@
+edition = "2026";
+message Thing {
+  string descriptor = 1;
+}

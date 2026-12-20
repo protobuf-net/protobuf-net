@@ -1,0 +1,6 @@
+edition = "2024";
+import option "google/protobuf/java_features.proto";
+message Thing {
+  option features.(pb.java).nest_in_file_class = LEGACY;
+  int32 a = 1;
+}

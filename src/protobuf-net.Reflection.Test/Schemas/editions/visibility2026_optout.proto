@@ -1,0 +1,17 @@
+edition = "2026";
+
+package editions.visibility;
+
+// EXPORT_TOP_LEVEL is the 2024 default: it lifts STRICT's ban on exporting a nested type
+option features.default_symbol_visibility = EXPORT_TOP_LEVEL;
+
+message Outer {
+  export message Inner {
+    int32 id = 1;
+  }
+  export enum Kind {
+    KIND_UNSPECIFIED = 0;
+  }
+  Inner inner = 1;
+  Kind kind = 2;
+}

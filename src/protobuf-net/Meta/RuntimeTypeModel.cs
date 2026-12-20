@@ -6,6 +6,7 @@ using ProtoBuf.WellKnownTypes;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -212,7 +213,7 @@ namespace ProtoBuf.Meta
             var imports = new HashSet<string>(StringComparer.Ordinal);
             MetaType AddType(Type type, bool forceOutput, bool inferPackageAndOrigin)
             {
-                if (forceOutput && type is not null) (forceGenerationTypes ??= new HashSet<Type>()).Add(type);
+                if (forceOutput && type is not null) (forceGenerationTypes ??= []).Add(type);
                 // generate just relative to the supplied type
                 int index = FindOrAddAuto(type, false, false, false, DefaultCompatibilityLevel);
                 if (index < 0) throw new ArgumentException($"The type specified is not a contract-type: '{type.NormalizeName()}'", nameof(type));
@@ -269,13 +270,13 @@ namespace ProtoBuf.Meta
                         var isInbuiltType = (ValueMember.TryGetCoreSerializer(this, DataFormat.Default, DefaultCompatibilityLevel, effectiveType, out var _, false, false, false, false) is object);
                         if (isInbuiltType)
                         {
-                            (inbuiltTypes ??= new List<Type>()).Add(effectiveType);
+                            (inbuiltTypes ??= []).Add(effectiveType);
                         }
                         else
                         {
                             bool isSingleInput = options.Types.Count == 1;
                             var mt = AddType(effectiveType, isSingleInput, isSingleInput);
-                            
+
                         }
                     }
                 }
@@ -314,7 +315,7 @@ namespace ProtoBuf.Meta
                         { // that's fine; a repeat of the one we already saw
                         }
                         else
-                        { // something else; have confliucting suggestions; abort
+                        { // something else; have conflicting suggestions; abort
                             package = null;
                             break;
                         }
@@ -330,6 +331,12 @@ namespace ProtoBuf.Meta
                 case ProtoSyntax.Proto3:
                     headerBuilder.AppendLine(@"syntax = ""proto3"";");
                     break;
+                case ProtoSyntax.Edition2023:
+                    headerBuilder.AppendLine(@"edition = ""2023"";");
+                    break;
+                case ProtoSyntax.Edition2024:
+                    headerBuilder.AppendLine(@"edition = ""2024"";");
+                    break;
                 default:
 #pragma warning disable CA2208 // param name - for clarity
                     throw new ArgumentOutOfRangeException(nameof(syntax));
@@ -339,6 +346,13 @@ namespace ProtoBuf.Meta
             if (!string.IsNullOrEmpty(package))
             {
                 headerBuilder.Append("package ").Append(package).Append(';').AppendLine();
+            }
+
+            if (syntax == ProtoSyntax.Edition2024)
+            {
+                // edition 2024 enforces the style guide's naming conventions by default; the
+                // names here come from .NET members, which follow different conventions
+                headerBuilder.AppendLine("option features.enforce_naming_style = STYLE_LEGACY;");
             }
 
             // check for validity
@@ -359,6 +373,12 @@ namespace ProtoBuf.Meta
             {
                 foreach (var type in inbuiltTypes)
                 {
+                    var descriptionAttribute = type.GetCustomAttribute<DescriptionAttribute>();
+                    if (descriptionAttribute != null)
+                    {
+                        bodyBuilder.AppendLine().Append("// ").Append(descriptionAttribute.Description);
+                    }
+
                     bodyBuilder.AppendLine().Append("message ").Append(type.Name).Append(" {");
                     MetaType.NewLine(bodyBuilder, 1).Append(syntax == ProtoSyntax.Proto2 ? "optional " : "").Append(GetSchemaTypeName(callstack, type, DataFormat.Default, DefaultCompatibilityLevel, false, false, imports))
                         .Append(" value = 1;").AppendLine().Append('}');
@@ -380,16 +400,30 @@ namespace ProtoBuf.Meta
             {
                 foreach (var service in options.Services)
                 {
+                    if (!string.IsNullOrEmpty(service.Description))
+                    {
+                        MetaType.NewLine(bodyBuilder, 0).Append("// ").Append(service.Description);
+                    }
+
                     MetaType.NewLine(bodyBuilder, 0).Append("service ").Append(service.Name).Append(" {");
                     foreach (var method in service.Methods)
                     {
+                        //var description = method.met
                         var inputName = GetSchemaTypeName(callstack, method.InputType, DataFormat.Default, DefaultCompatibilityLevel, false, false, imports);
                         var replyName = GetSchemaTypeName(callstack, method.OutputType, DataFormat.Default, DefaultCompatibilityLevel, false, false, imports);
-                        MetaType.NewLine(bodyBuilder, 1).Append("rpc ").Append(method.Name).Append(" (")
-                            .Append(method.ClientStreaming ? "stream " : "")
-                            .Append(inputName).Append(") returns (")
-                            .Append(method.ServerStreaming ? "stream " : "")
-                            .Append(replyName).Append(");");
+                        var builder = MetaType.NewLine(bodyBuilder, 1);
+
+                        if (!string.IsNullOrEmpty(method.Description))
+                        {
+                            builder.Append("// ").Append(method.Description);
+                            MetaType.NewLine(bodyBuilder, 1);
+                        }
+
+                        builder.Append("rpc ").Append(method.Name).Append(" (")
+                       .Append(method.ClientStreaming ? "stream " : "")
+                       .Append(inputName).Append(") returns (")
+                       .Append(method.ServerStreaming ? "stream " : "")
+                       .Append(replyName).Append(");");
                     }
                     MetaType.NewLine(bodyBuilder, 0).Append('}');
                 }
@@ -573,7 +607,7 @@ namespace ProtoBuf.Meta
         {
             try
             {
-                var dm = new DynamicMethod("CheckCompilerAvailable", typeof(bool), new Type[] { typeof(int) });
+                var dm = new DynamicMethod("CheckCompilerAvailable", typeof(bool), [typeof(int)]);
                 var il = dm.GetILGenerator();
                 il.Emit(OpCodes.Ldarg_0);
                 il.Emit(OpCodes.Ldc_I4, 42);
@@ -600,7 +634,7 @@ namespace ProtoBuf.Meta
             var found = (MetaType)types[FindOrAddAuto(type, true, false, false, ambient)];
             if (found is not null && found.IsAutoTuple && found.CompatibilityLevel != ambient)
             {
-                throw new InvalidOperationException($"The tuple-like type {type.NormalizeName()} must use a single compatiblity level, but '{ambient}' and '{found.CompatibilityLevel}' are both observed; this usually means it is being used in different contexts in the same model.");
+                throw new InvalidOperationException($"The tuple-like type {type.NormalizeName()} must use a single compatibility level, but '{ambient}' and '{found.CompatibilityLevel}' are both observed; this usually means it is being used in different contexts in the same model.");
             }
             return found;
         }
@@ -639,7 +673,7 @@ namespace ProtoBuf.Meta
             }
         }
 
-        private readonly BasicList types = new BasicList(), basicTypes = new BasicList();
+        private readonly BasicList types = [], basicTypes = [];
 
         private sealed class BasicType
         {
@@ -866,7 +900,7 @@ namespace ProtoBuf.Meta
                     // we should assume that type is fully configured, though; no need to re-run:
                     applyDefaultBehaviour = false;
                 }
-                if (newType is null) newType = Create(type);
+                newType ??= Create(type);
                 newType.CompatibilityLevel = compatibilityLevel; // usually this will be setting it to "unspecified", which is fine
                 newType.Pending = true;
                 TakeLock(ref opaqueToken);
@@ -908,7 +942,7 @@ namespace ProtoBuf.Meta
         {
             if (handler is not null)
             {
-                if (args is null) args = new TypeAddedEventArgs(metaType);
+                args ??= new TypeAddedEventArgs(metaType);
                 handler(metaType.Model, args);
             }
         }
@@ -975,7 +1009,7 @@ namespace ProtoBuf.Meta
             => (_serviceCache[typeof(T)] ?? GetServicesSlow(typeof(T), ambient));
 
 
-        private readonly Hashtable _serviceCache = new Hashtable();
+        private readonly Hashtable _serviceCache = [];
         internal void ResetServiceCache(Type type)
         {
             if (type is not null)
@@ -990,6 +1024,24 @@ namespace ProtoBuf.Meta
         private object GetServicesSlow(Type type, CompatibilityLevel ambient)
         {
             if (type is null) return null; // GIGO
+
+            // `object` never has a service, and this is the ONE type for which that is guaranteed
+            // rather than merely true today: Add(typeof(object)) is refused outright ("You cannot
+            // reconfigure System.Object"), so it can never acquire one.
+            //
+            // It earns a shortcut because the cache below stores POSITIVE results only - a
+            // Hashtable miss and a cached null are indistinguishable - so a type with no service
+            // re-runs this whole method on every call: a lock, TryGetRepeatedProvider, and
+            // FindOrAddAuto. Every non-generic Serialize/Deserialize asks for `object` (the typed
+            // lookup misses, then the dynamic path resolves the concrete type), so that repeated
+            // for nothing was measured at ~2.3 KB allocated and ~2.9us per call, against ~72ns and
+            // zero for the typed form.
+            //
+            // Deliberately NOT generalised to "cache every negative": a type that is unknown now
+            // may be added later, and ResetServiceCache is only invoked from a couple of MetaType
+            // paths, so memoising misses in general would need invalidation this does not.
+            if (type == typeof(object)) return null;
+
             object service;
             lock (_serviceCache)
             {   // once more, with feeling
@@ -1277,7 +1329,7 @@ namespace ProtoBuf.Meta
             public Version AssemblyProductVersion { get; set; }
 
             /// <summary>
-            /// The acecssibility of the generated serializer
+            /// The accessibility of the generated serializer
             /// </summary>
             public Accessibility Accessibility { get; set; }
 
@@ -1380,13 +1432,13 @@ namespace ProtoBuf.Meta
             WriteAssemblyAttributes(options, assemblyName, asm);
 
 
-            var serviceType = WriteBasicTypeModel("<Services>" + typeName, module, typeof(object), true);
+            var serviceType = WriteBasicTypeModel("___PBN_Services___" + typeName, module, typeof(object), true);
             // note: the service could benefit from [DynamicallyAccessedMembers(DynamicAccess.Serializer)], but: that only exists
             // (on the public API) in net5+, and those platforms don't allow full dll emit (which is when the linker matters)
             WriteSerializers(scope, serviceType);
             WriteEnumsAndProxies(serviceType);
 
-#if PLAT_NO_EMITDLL
+#if NETSTANDARD2_0
             var finalServiceType = serviceType.CreateTypeInfo().AsType();
 #else
             var finalServiceType = serviceType.CreateType();
@@ -1397,7 +1449,7 @@ namespace ProtoBuf.Meta
 
             WriteConstructorsAndOverrides(modelType, finalServiceType);
 
-#if PLAT_NO_EMITDLL
+#if NETSTANDARD2_0
             Type finalType = modelType.CreateTypeInfo().AsType();
 #else
             Type finalType = modelType.CreateType();
@@ -1655,7 +1707,9 @@ namespace ProtoBuf.Meta
         private static TypeBuilder WriteBasicTypeModel(string typeName, ModuleBuilder module,
             Type baseType, bool @internal)
         {
+#pragma warning disable SYSLIB0050 // binary formatter - legacy only
             TypeAttributes typeAttributes = (baseType.Attributes & ~(TypeAttributes.Abstract | TypeAttributes.Serializable)) | TypeAttributes.Sealed;
+#pragma warning restore SYSLIB0050 // binary formatter - legacy only
             if (@internal) typeAttributes &= ~TypeAttributes.Public;
 
             return module.DefineType(typeName, typeAttributes, baseType);
@@ -1678,17 +1732,17 @@ namespace ProtoBuf.Meta
                     object[] propValues;
                     if (string.IsNullOrEmpty(options.TargetFrameworkDisplayName))
                     {
-                        props = Array.Empty<PropertyInfo>();
-                        propValues = Array.Empty<object>();
+                        props = [];
+                        propValues = [];
                     }
                     else
                     {
-                        props = new PropertyInfo[1] { versionAttribType.GetProperty("FrameworkDisplayName") };
-                        propValues = new object[1] { options.TargetFrameworkDisplayName };
+                        props = [versionAttribType.GetProperty("FrameworkDisplayName")];
+                        propValues = [options.TargetFrameworkDisplayName];
                     }
                     CustomAttributeBuilder builder = new CustomAttributeBuilder(
-                        versionAttribType.GetConstructor(new Type[] { typeof(string) }),
-                        new object[] { options.TargetFrameworkName },
+                        versionAttribType.GetConstructor([typeof(string)]),
+                        [options.TargetFrameworkName],
                         props,
                         propValues);
                     asm.SetCustomAttribute(builder);
@@ -1702,12 +1756,12 @@ namespace ProtoBuf.Meta
             {
                 internalsVisibleToAttribType = typeof(System.Runtime.CompilerServices.InternalsVisibleToAttribute);
             }
-            catch { /* best endeavors only */ }
+            catch { /* best efforts only */ }
 
             if (internalsVisibleToAttribType is not null)
             {
-                List<string> internalAssemblies = new List<string>();
-                List<Assembly> consideredAssemblies = new List<Assembly>();
+                List<string> internalAssemblies = [];
+                List<Assembly> consideredAssemblies = [];
                 foreach (MetaType metaType in types)
                 {
                     Assembly assembly = metaType.Type.Assembly;
@@ -1719,16 +1773,16 @@ namespace ProtoBuf.Meta
                     {
                         if (assemblyAttribsMap[i].AttributeType != internalsVisibleToAttribType) continue;
 
-                        assemblyAttribsMap[i].TryGet("AssemblyName", out var privelegedAssemblyObj);
-                        string privelegedAssemblyName = privelegedAssemblyObj as string;
-                        if (privelegedAssemblyName == assemblyName || string.IsNullOrEmpty(privelegedAssemblyName)) continue; // ignore
+                        assemblyAttribsMap[i].TryGet("AssemblyName", out var privilegedAssemblyObj);
+                        string privilegedAssemblyName = privilegedAssemblyObj as string;
+                        if (privilegedAssemblyName == assemblyName || string.IsNullOrEmpty(privilegedAssemblyName)) continue; // ignore
 
-                        if (internalAssemblies.IndexOf(privelegedAssemblyName) >= 0) continue; // seen it before
-                        internalAssemblies.Add(privelegedAssemblyName);
+                        if (internalAssemblies.IndexOf(privilegedAssemblyName) >= 0) continue; // seen it before
+                        internalAssemblies.Add(privilegedAssemblyName);
 
                         CustomAttributeBuilder builder = new CustomAttributeBuilder(
-                            internalsVisibleToAttribType.GetConstructor(new Type[] { typeof(string) }),
-                            new object[] { privelegedAssemblyName });
+                            internalsVisibleToAttribType.GetConstructor([typeof(string)]),
+                            [privilegedAssemblyName]);
                         asm.SetCustomAttribute(builder);
                     }
                 }
@@ -1757,9 +1811,9 @@ namespace ProtoBuf.Meta
                         return;
 
                     var attributeType = typeof(TAttribute);
-                    Type[] ctorParameters = { typeof(string) };
+                    Type[] ctorParameters = [typeof(string)];
                     var ctor = attributeType.GetConstructor(ctorParameters);
-                    var attribute = new CustomAttributeBuilder(ctor, new object[] { value });
+                    var attribute = new CustomAttributeBuilder(ctor, [value]);
                     asm.SetCustomAttribute(attribute);
                 }
             }
@@ -1876,11 +1930,11 @@ namespace ProtoBuf.Meta
             if (type == typeof(byte[])) name = ".google.protobuf.BytesValue";
 
             if (name is null) return false;
-            
+
             imports.Add(CommonImports.WrappersProto);
             return true;
         }
-        
+
         static bool IsWellKnownType(Type type, out string name, HashSet<string> imports)
         {
             if (TypeHelper.IsBytesLike(type))
@@ -1916,7 +1970,7 @@ namespace ProtoBuf.Meta
             {
                 return wrappersProtoTypeParsed;
             }
-            
+
             compatibilityLevel = ValueMember.GetEffectiveCompatibilityLevel(compatibilityLevel, dataFormat);
             effectiveType = DynamicStub.GetEffectiveType(effectiveType);
 
@@ -1935,7 +1989,7 @@ namespace ProtoBuf.Meta
                 }
 
                 var mt = this[effectiveType];
-                if (mt.HasSurrogate && ValueMember.TryGetCoreSerializer(this, mt.surrogateDataFormat, mt.CompatibilityLevel, mt.surrogateType, out _, false, false, false ,false) is object)
+                if (mt.HasSurrogate && ValueMember.TryGetCoreSerializer(this, mt.surrogateDataFormat, mt.CompatibilityLevel, mt.surrogateType, out _, false, false, false, false) is object)
                 {   // inbuilt basic surrogate
                     return GetSchemaTypeName(callstack, mt.surrogateType, mt.surrogateDataFormat, mt.CompatibilityLevel, false, false, imports);
                 }
@@ -2034,6 +2088,12 @@ namespace ProtoBuf.Meta
                                     return ".bcl.TimeSpan";
                                 }
                         }
+#if NET6_0_OR_GREATER
+                    case ProtoTypeCode.DateOnly:
+                        return "int32";
+                    case ProtoTypeCode.TimeOnly:
+                        return "int64";
+#endif
                     case ProtoTypeCode.Decimal:
                         if (compatibilityLevel < CompatibilityLevel.Level300)
                         {
@@ -2049,6 +2109,7 @@ namespace ProtoBuf.Meta
                         }
                         return dataFormat == DataFormat.FixedSize ? "bytes" : "string";
                     case ProtoTypeCode.Type: return "string";
+                    case ProtoTypeCode.Uri: return "string";
                     default: throw new NotSupportedException("No .proto map found for: " + effectiveType.FullName);
                 }
             }
@@ -2156,7 +2217,7 @@ namespace ProtoBuf.Meta
 
                 try
                 {
-                    // pre-emptively set the IsDefaultModel flag on the current model
+                    // eagerly set the IsDefaultModel flag on the current model
                     SetOption(RuntimeTypeModelOptions.IsDefaultModel, true);
 
                     // check invariants (no race condition here, because of ^^^)
@@ -2250,12 +2311,12 @@ namespace ProtoBuf.Meta
         }
         private Hashtable _externalProviders = null;
         /// <summary>
-        /// Add an externally defined serialiser
+        /// Add an externally defined serializer
         /// </summary>
-        /// <param name="collectionType">type of the collectionn e.g. F# Map</param>
+        /// <param name="collectionType">type of the collection e.g. F# Map</param>
         /// <param name="serializerType">type of the External Serializer</param>
         /// <returns></returns>
-        public RuntimeTypeModel AddSerializer (Type collectionType, Type serializerType)
+        public RuntimeTypeModel AddSerializer(Type collectionType, Type serializerType)
         {
             var collection = collectionType;
             if (collection.IsGenericType)
@@ -2263,11 +2324,10 @@ namespace ProtoBuf.Meta
 
             lock (_serviceCache)
             {
-                if (_externalProviders == null)
-                    _externalProviders = new Hashtable();
+                _externalProviders ??= [];
             }
             if (!_externalProviders.ContainsKey(collection))
-                RepeatedSerializers.Add(collection, (root, current, targs) => RepeatedSerializers.Resolve(serializerType, "Create", targs),true,_externalProviders);
+                RepeatedSerializers.Add(collection, (root, current, targs) => RepeatedSerializers.Resolve(serializerType, "Create", targs), true, _externalProviders);
 
             return this;
         }

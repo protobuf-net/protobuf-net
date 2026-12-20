@@ -34,6 +34,10 @@ namespace ProtoBuf.BuildTools.Generators
         {
             try
             {
+                // the opt-out, first and before anything else: one property lookup is the whole cost
+                // of having protobuf-net's build-time tooling installed but switched off
+                if (context.AnalyzerConfigOptions.BuildToolsDisabled()) return;
+
                 var log = Log;
                 log?.Invoke($"Execute with debug log enabled");
 
@@ -117,9 +121,9 @@ namespace ProtoBuf.BuildTools.Generators
                     if (userOptions is not null && userOptions.TryGetValue(Literals.AdditionalFileMetadataPrefix + "ImportPaths", out var extraPaths) && !string.IsNullOrWhiteSpace(extraPaths))
                     {
                         var baseUri = new Uri("file://" + schema.Value.Path, UriKind.Absolute);
-                        if (extraPaths.IndexOf(';') >= 0)
+                        if (extraPaths.IndexOf(',') >= 0)
                         {
-                            foreach (var part in extraPaths.Split(';'))
+                            foreach (var part in extraPaths.Split(','))
                             {
                                 AddExtraPath(part);
                             }
@@ -152,10 +156,9 @@ namespace ProtoBuf.BuildTools.Generators
                     }
 
                     bool includeInOutput = true;
-                    if (userOptions is not null && userOptions.TryGetValue(Literals.AdditionalFileMetadataPrefix + "IncludeInOutput", out var optionValue) && bool.TryParse(optionValue, out includeInOutput))
+                    if (userOptions is not null && userOptions.TryGetValue(Literals.AdditionalFileMetadataPrefix + "IncludeInOutput", out var optionValue) && bool.TryParse(optionValue, out var tmpIncludeInOutput))
                     {
-                        // Do nothing here as includeInOutput will be overwritten by .TryParse,
-                        // if a value was successfully read and parsed.
+                        includeInOutput = tmpIncludeInOutput;
                     }
                     
                     if (!set.Add(name, includeInOutput))
@@ -216,6 +219,7 @@ namespace ProtoBuf.BuildTools.Generators
                             AddOption(Literals.AdditionalFileMetadataPrefix + "CompatLevel", "compatlevel");
                             AddOption(Literals.AdditionalFileMetadataPrefix + "NullableValueType", "nullablevaluetype");
                             AddOption(Literals.AdditionalFileMetadataPrefix + "RepeatedAsList", "repeatedaslist");
+                            AddOption(Literals.AdditionalFileMetadataPrefix + "PreserveUnknownFields", "preserveunknownfields");
 
                             void AddOption(string readKey, string writeKey)
                             {

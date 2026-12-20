@@ -14,8 +14,9 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace ProtoBuf.Schemas
 {
@@ -117,10 +118,10 @@ namespace ProtoBuf.Schemas
         [Fact]
         public void FullyQualifiedNames()
         {
-            var schemaPath = Path.Combine(Directory.GetCurrentDirectory(), SchemaPath);
-            const string path = "field_types.proto";
+            var path = Path.Combine(SchemaPath, "field_types.proto");
 
             var set = new FileDescriptorSet();
+            set.AddImportPath(".");
             set.Add(path, includeInOutput: true);
             set.Process();
             foreach (var file in set.Files)
@@ -129,14 +130,14 @@ namespace ProtoBuf.Schemas
                 {
                     if (messageType.Name.Equals("TestObject"))
                     {
-                        Assert.Equal("example.TestObject", messageType.GetFullyQualifiedName());
+                        Assert.Equal(".example.TestObject", messageType.GetFullyQualifiedName());
                     }
 
                     foreach (var nestedType in messageType.NestedTypes)
                     {
                         if (nestedType.Name.Equals("NestedObject"))
                         {
-                            Assert.Equal("example.TestObject.NestedObject", nestedType.GetFullyQualifiedName());
+                            Assert.Equal(".example.TestObject.NestedObject", nestedType.GetFullyQualifiedName());
                         }
                     }
 
@@ -144,17 +145,64 @@ namespace ProtoBuf.Schemas
                     {
                         if (nestedEnum.Name.Equals("NestedEnum"))
                         {
-                            Assert.Equal("example.TestObject.NestedEnum", nestedEnum.GetFullyQualifiedName());
+                            Assert.Equal(".example.TestObject.NestedEnum", nestedEnum.GetFullyQualifiedName());
                         }
                     }
                 }
             }
         }
 
-        [SkippableFact]
+        [Fact]
+        public void ParentForMessages()
+        {
+            var path = Path.Combine(SchemaPath, "field_types.proto");
+
+            var set = new FileDescriptorSet();
+            set.AddImportPath(".");
+            set.Add(path, includeInOutput: true);
+            set.Process();
+            var fileDescriptorProto = set.Files.Single();
+            Assert.Equal(set, fileDescriptorProto.GetParentFileSet());
+
+            var enumType = fileDescriptorProto.EnumTypes.Single();
+            Assert.Equal(fileDescriptorProto, enumType.GetParentFile());
+
+            var messageType = fileDescriptorProto.MessageTypes.Single();
+            Assert.Equal(fileDescriptorProto, messageType.GetParentFile());
+
+            var nestedType = messageType.NestedTypes.Single();
+            Assert.Equal(messageType, nestedType.GetParentMessageType());
+
+            var field = nestedType.Fields.Single();
+            Assert.Equal(nestedType, field.GetParentMessageType());
+
+            var nestedEnum = messageType.EnumTypes.Single();
+            Assert.Equal(messageType, nestedEnum.GetParentMessageType());
+        }
+
+        [Fact]
+        public void ParentForServices()
+        {
+            const string path = "basic_service.proto";
+
+            var set = new FileDescriptorSet();
+            set.AddImportPath(".");
+            set.Add(path, includeInOutput: true);
+            set.Process();
+            var fileDescriptorProto = set.Files.Single();
+            Assert.Equal(set, fileDescriptorProto.GetParentFileSet());
+
+            var service = fileDescriptorProto.Services.Single();
+            Assert.Equal(fileDescriptorProto, service.GetParentFile());
+
+            var method = service.Methods.Single();
+            Assert.Equal(service, method.GetParentService());
+        }
+
+        [Fact]
         public void EverythingProtoLangver3()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "windows only");
             var schemaPath = Path.Combine(Directory.GetCurrentDirectory(), SchemaPath);
             const string path = "everything.proto";
 
@@ -170,7 +218,7 @@ namespace ProtoBuf.Schemas
             _output.WriteLine(sourceFiles[0]);
             using var csharp = new CSharpCodeProvider(new Dictionary<string, string>
             {
-                { "CompilerVersion", "v3.5"}
+                // { "CompilerVersion", "v3.5"}
             });
             var p = new CompilerParameters
             {
@@ -196,10 +244,10 @@ namespace ProtoBuf.Schemas
             catch (PlatformNotSupportedException) { }
         }
 
-        [SkippableFact()]
+        [Fact]
         public void DescriptorProtoVB()
         {
-            Skip.IfNot(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+            Assert.SkipUnless(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "windows only");
             var schemaPath = Path.Combine(Directory.GetCurrentDirectory(), SchemaPath);
             const string path = "descriptor.proto";
 
@@ -220,7 +268,7 @@ namespace ProtoBuf.Schemas
             _output.WriteLine(sourceFiles[0]);
             using var vb = new VBCodeProvider(new Dictionary<string, string>
             {
-                { "CompilerVersion", "v3.5"}
+                // { "CompilerVersion", "v3.5"}
             });
             var p = new CompilerParameters
             {
@@ -257,7 +305,7 @@ namespace ProtoBuf.Schemas
 
             using var csharp = new CSharpCodeProvider(new Dictionary<string, string>
             {
-                { "CompilerVersion", "v3.5"}
+                // { "CompilerVersion", "v3.5"}
             });
             var p = new CompilerParameters
             {
@@ -296,7 +344,7 @@ namespace ProtoBuf.Schemas
 
         [Theory]
         [MemberData(nameof(GetSchemas))]
-        public void CompareProtoToParser(string path, bool includeImports)
+        public async Task CompareProtoToParser(string path, bool includeImports)
         {
             if (path == "google/protobuf/map_unittest_proto3.proto") return; // TODO known oddity
 
@@ -309,7 +357,8 @@ namespace ProtoBuf.Schemas
             var protocBinPath = Path.Combine(schemaPath, Path.ChangeExtension(path, "protoc.bin"));
             int exitCode;
             string protocExe = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"windows\protoc" :
-                RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? @"macosx/protoc" : "";
+                RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? @"macosx/protoc" :
+                RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? @"linux/protoc" : "";
             if (string.IsNullOrWhiteSpace(protocExe))
                 throw new PlatformNotSupportedException(RuntimeInformation.OSDescription);
             using (var proc = new Process())
@@ -325,16 +374,16 @@ namespace ProtoBuf.Schemas
                 psi.UseShellExecute = false;
                 psi.WorkingDirectory = schemaPath;
                 proc.Start();
-                var stdout = proc.StandardOutput.ReadToEndAsync();
-                var stderr = proc.StandardError.ReadToEndAsync();
+                var stdout = proc.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+                var stderr = proc.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
                 if (!proc.WaitForExit(5000))
                 {
                     try { proc.Kill(); } catch { }
                 }
                 exitCode = proc.ExitCode;
                 string err = "", @out = "";
-                if (stdout.Wait(1000)) @out = stdout.Result;
-                if (stderr.Wait(1000)) err = stderr.Result;
+                if (await stdout.WaitForAsync(1000)) @out = await stdout;
+                if (await stdout.WaitForAsync(1000)) err = await stderr;
 
                 if (!string.IsNullOrWhiteSpace(@out))
                 {
@@ -373,16 +422,16 @@ namespace ProtoBuf.Schemas
                 psi.UseShellExecute = false;
                 psi.WorkingDirectory = schemaPath;
                 proc.Start();
-                var stdout = proc.StandardOutput.ReadToEndAsync();
-                var stderr = proc.StandardError.ReadToEndAsync();
+                var stdout = proc.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+                var stderr = proc.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
                 if (!proc.WaitForExit(5000))
                 {
                     try { proc.Kill(); } catch { }
                 }
                 exitCode = proc.ExitCode;
                 string err = "", @out = "";
-                if (stdout.Wait(1000)) @out = stdout.Result;
-                if (stderr.Wait(1000)) err = stderr.Result;
+                if (await stdout.WaitForAsync(1000)) @out = await stdout;
+                if (await stderr.WaitForAsync(1000)) err = await stderr;
 
                 if (!string.IsNullOrWhiteSpace(@out))
                 {
@@ -465,33 +514,12 @@ namespace ProtoBuf.Schemas
 
             if (exitCode == 0)
             {
+                Assert.SkipUnless(File.Exists(protocBinPath), "no output");
                 var protocHex = GetPrettyHex(File.ReadAllBytes(protocBinPath));
                 File.WriteAllText(Path.ChangeExtension(protocBinPath, "protoc.hex"), protocHex);
 
-                switch(path)
-                {
-                    case "google/protobuf/unittest_custom_options.proto":
-                    case "advancedOptions.proto":
-                        // these are special cases; the two encoders choose slightly different
-                        // layouts for the same data; both are valid; I'm happy that this is OK
-                        // - this was why the "decode" tool (on the website) was written!
-                        break;
-                    case "google/protobuf/unittest.proto":
-                        // ^^^ different layout of an integer; "2e+8" vs "200000000" - I'm fine with it
-                        //
-                        // the following end up importing unittest.proto, so have the same symptom
-                    case "google/protobuf/map_unittest.proto" when (includeImports):
-                    case "google/protobuf/unittest_optimize_for.proto" when (includeImports):
-                    case "google/protobuf/unittest_embed_optimize_for.proto" when (includeImports):
-                    case "google/protobuf/unittest_lite_imports_nonlite.proto" when (includeImports):
-                    case "google/protobuf/unittest_no_field_presence.proto" when (includeImports):
-                        break;
-                    default:
-                        // compare results
-                        Assert.Equal(protocJson, parserJson);
-                        Assert.Equal(protocHex, parserHex);
-                        break;
-                }
+                Assert.Equal(protocJson, parserJson);
+                Assert.Equal(protocHex, parserHex);
             }
             Assert.Null(genError);
         }
@@ -523,4 +551,35 @@ namespace ProtoBuf.Schemas
             return sb.ToString();
         }
     }
+
+    static class TaskExtensions
+    {
+#if NETFRAMEWORK
+        public static Task<bool> WaitForAsync(this Task task, int timeout)
+            => task.Wait(timeout) ? SharedTrue : SharedFalse;
+
+        private static readonly Task<bool> SharedTrue = Task.FromResult(true), SharedFalse = Task.FromResult(false);
+#else
+        public async static Task<bool> WaitForAsync(this Task task, int timeout)
+        {
+            try
+            {
+                await task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
+                return true;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
+        }
+#endif
+    }
 }
+
+#if !NET
+internal static class StreamReaderExtensions
+{
+    public static Task<string> ReadToEndAsync(this StreamReader reader, CancellationToken _)
+        => reader.ReadToEndAsync(); // cancellation not available, meh
+}
+#endif

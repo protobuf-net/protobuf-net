@@ -256,11 +256,11 @@ namespace ProtoBuf
         /// <summary>
         /// Writes a sub-item to the input writer
         /// </summary>
-        protected internal virtual void WriteMessage<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
+        protected internal virtual void WriteMessage<T>(ref State state, T value, ISerializer<T> serializer, PrefixStyle style, bool recursionCheck)
         {
 #pragma warning disable CS0618 // StartSubItem/EndSubItem
             var tok = state.StartSubItem(TypeHelper<T>.IsReferenceType & recursionCheck ? (object)value : null, style);
-            (serializer ?? TypeModel.GetSerializer<T>(model)).Write(ref state, value);
+            (serializer ?? TypeModel.ResolveSerializer<T>(model)).Write(ref state, value);
             state.EndSubItem(tok, style);
 #pragma warning restore CS0618
         }
@@ -664,6 +664,18 @@ namespace ProtoBuf
                     return length;
             }
 
+            if (serializer is IMeasuringSerializer<T> measuringSerializer
+                && serializer.Features.HasFlag(SerializerFeatures.OptionTrySkipWritingWhenMeasuring)
+                && (length = measuringSerializer.Measure(writer, writer.WireType, value)) > 0)
+            {
+                // cache it if we can
+                if (obj is not null)
+                {
+                    writer.netCache.SetKnownLength(obj, null, length);
+                }
+                return length;
+            }
+
             // do the actual work
             var oldState = writer.ResetWriteState();
             var nulState = new State(writer);
@@ -695,6 +707,7 @@ namespace ProtoBuf
             writer.SetWriteState(oldState); // make sure we leave it how we found it
             writer.netCache.SetKnownLength(obj, typeof(T), length);
             return length;
+
         }
     }
 }

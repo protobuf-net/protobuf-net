@@ -4,6 +4,7 @@ using ProtoBuf.Meta;
 using ProtoBuf.Reflection;
 using ProtoBuf.Reflection.Internal;
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -268,8 +269,21 @@ namespace Google.Protobuf.Reflection
             }
             foreach (var file in Files)
             {
+                // note this runs *before* type resolution and the options pass: resolving a
+                // cross-file type reference needs the target file's resolved visibility, and
+                // applying a custom option needs the extension field's resolved features (its
+                // packedness, in particular); feature resolution itself needs neither
+                file.ResolveFeatures();
+            }
+            foreach (var file in Files)
+            {
                 using var ctx = new ParserContext(file, null, Errors);
                 file.ResolveTypes(ctx, false);
+            }
+            foreach (var file in Files)
+            {
+                using var ctx = new ParserContext(file, null, Errors);
+                file.ValidateFeatures(ctx);
             }
             foreach (var file in Files)
             {
@@ -328,6 +342,84 @@ namespace Google.Protobuf.Reflection
                     }
                 }
             }
+            foreach (var file in Files)
+            {
+                foreach (var message in file.MessageTypes)
+                {
+                    StripSourceRetentionOptions(message);
+                }
+                StripSourceRetentionFeatures(file);
+
+                // protoc strips source-retention option fields from descriptor output entirely;
+                // for extension ranges that is 'declaration' and 'verification', and an options
+                // message left empty by the strip is omitted rather than serialized empty
+                // (note: FeatureSet's own source-retention fields get the same treatment when
+                // editions files introduce them)
+                static void StripSourceRetentionOptions(DescriptorProto message)
+                {
+                    foreach (var range in message.ExtensionRanges)
+                    {
+                        var options = range.Options;
+                        if (options is not null)
+                        {
+                            options.Declarations.Clear();
+                            options.ResetVerification();
+                            if (options.Features is null
+                                && options.UninterpretedOptions.Count == 0
+                                && DescriptorProto.GetRawExtensionData(options) is null)
+                            {
+                                range.Options = null;
+                            }
+                        }
+                    }
+                    foreach (var nested in message.NestedTypes)
+                    {
+                        StripSourceRetentionOptions(nested);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// protoc strips FeatureSet's source-retention fields (enforce_naming_style,
+        /// default_symbol_visibility, enforce_proto_limits) from descriptor output, leaving the
+        /// features message itself in place, empty if nothing else was stated. They have already
+        /// done their work by now: validation and feature resolution run first.
+        /// </summary>
+        private static void StripSourceRetentionFeatures(FileDescriptorProto file)
+        {
+            Strip(file.Options?.Features);
+            foreach (var message in file.MessageTypes) Message(message);
+            foreach (var @enum in file.EnumTypes) Enum(@enum);
+            foreach (var extension in file.Extensions) Strip(extension.Options?.Features);
+            foreach (var service in file.Services)
+            {
+                Strip(service.Options?.Features);
+                foreach (var method in service.Methods) Strip(method.Options?.Features);
+            }
+
+            static void Message(DescriptorProto message)
+            {
+                Strip(message.Options?.Features);
+                foreach (var field in message.Fields) Strip(field.Options?.Features);
+                foreach (var extension in message.Extensions) Strip(extension.Options?.Features);
+                foreach (var oneof in message.OneofDecls) Strip(oneof.Options?.Features);
+                foreach (var range in message.ExtensionRanges) Strip(range.Options?.Features);
+                foreach (var nested in message.NestedTypes) Message(nested);
+                foreach (var @enum in message.EnumTypes) Enum(@enum);
+            }
+            static void Enum(EnumDescriptorProto @enum)
+            {
+                Strip(@enum.Options?.Features);
+                foreach (var value in @enum.Values) Strip(value.Options?.Features);
+            }
+            static void Strip(FeatureSet features)
+            {
+                if (features is null) return;
+                features.Resetenforce_naming_style();
+                features.ResetDefaultSymbolVisibility();
+                features.ResetEnforceProtoLimits();
+            }
         }
 
         /// <summary>
@@ -346,6 +438,12 @@ namespace Google.Protobuf.Reflection
                 {
                     Observe(TryFindFileByName(dep));
                 }
+                foreach (var dep in file.OptionDependencies)
+                {
+                    // option imports are excluded from the dependency list, but still
+                    // precede their importer in --include_imports output
+                    Observe(TryFindFileByName(dep));
+                }
                 if (!fileOrder.TryGetValue(file, out _))
                     fileOrder.Add(file, fileOrder.Count);
             }
@@ -355,10 +453,33 @@ namespace Google.Protobuf.Reflection
 
             foreach (var file in Files)
             {
+                // protoc (GetDescriptorSetFiles) walks a top-level file's option imports
+                // *before* its ordinary imports, whatever order the source lists them in
+                if (file.IncludeInOutput)
+                {
+                    foreach (var dep in file.OptionDependencies)
+                    {
+                        Observe(TryFindFileByName(dep));
+                    }
+                }
                 Observe(file);
             }
             Files.Sort((x, y) => GetOrder(x).CompareTo(GetOrder(y)));
         }
+
+        /// <summary>
+        /// The <see cref="TypeModel"/> this library uses for descriptors; pass it to
+        /// <see cref="Serialize(TypeModel, Stream, bool)"/>, or use it directly to read a
+        /// serialized descriptor set back via <see cref="TypeModel.Deserialize{T}(Stream, T, object)"/>
+        /// and friends.
+        /// </summary>
+        /// <remarks>
+        /// This package references protobuf-net.Core, which has no concrete <see cref="TypeModel"/>,
+        /// so without this there is no way to serialize a descriptor set without also taking a
+        /// dependency on protobuf-net itself. A <c>TypeModel</c> is a cache and is intended to be
+        /// shared, so this is a single instance rather than something to construct per use.
+        /// </remarks>
+        public static TypeModel Serializer => CustomProtogenSerializer.Instance;
 
         /// <summary>
         /// Serializes this instance using the provided serializer (which does not need to be protobuf)
@@ -497,6 +618,7 @@ namespace Google.Protobuf.Reflection
 
         internal int MaxField => (Options?.MessageSetWireFormat == true) ? int.MaxValue : FieldDescriptorProto.DefaultMaxField;
         int IMessage.MaxField => MaxField;
+        internal ParsedFeatures ResolvedFeatures { get; set; }
         internal static bool TryParse(ParserContext ctx, IHazNames parent, out DescriptorProto obj)
         {
             var name = ctx.Tokens.Consume(TokenType.AlphaNumeric, out var token);
@@ -565,12 +687,50 @@ namespace Google.Protobuf.Reflection
             {
                 ParseMap(ctx);
             }
+            else if (ctx.Edition >= Edition.Edition2024 && tokens.ConsumeIf(TokenType.AlphaNumeric, "export"))
+            {
+                // contextual keywords: only editions 2024+ treats these as visibility
+                // modifiers; before that they are ordinary identifiers (e.g. type names)
+                ReadVisibilityScoped(ctx, SymbolVisibility.VisibilityExport);
+            }
+            else if (ctx.Edition >= Edition.Edition2024 && tokens.ConsumeIf(TokenType.AlphaNumeric, "local"))
+            {
+                ReadVisibilityScoped(ctx, SymbolVisibility.VisibilityLocal);
+            }
             else
             {
                 if (FieldDescriptorProto.TryParse(ctx, this, false, out var obj))
                     Fields.Add(obj);
             }
         }
+        /// <summary>
+        /// Handles the editions-2024 symbol visibility modifiers on nested types.
+        /// </summary>
+        private void ReadVisibilityScoped(ParserContext ctx, SymbolVisibility visibility)
+        {
+            var tokens = ctx.Tokens;
+            if (tokens.ConsumeIf(TokenType.AlphaNumeric, "message"))
+            {
+                if (TryParse(ctx, this, out var obj))
+                {
+                    obj.Visibility = visibility;
+                    NestedTypes.Add(obj);
+                }
+            }
+            else if (tokens.ConsumeIf(TokenType.AlphaNumeric, "enum"))
+            {
+                if (EnumDescriptorProto.TryParse(ctx, this, out var obj))
+                {
+                    obj.Visibility = visibility;
+                    EnumTypes.Add(obj);
+                }
+            }
+            else
+            {
+                tokens.Read().Throw(ErrorCode.SyntaxErrorUnknownEntity, "expected 'message' or 'enum' after a visibility modifier");
+            }
+        }
+
         private void ParseMap(ParserContext ctx)
         {
             ctx.AbortState = AbortState.Statement;
@@ -657,7 +817,7 @@ namespace Google.Protobuf.Reflection
                     }
                 }
             };
-            if (msgType.Options == null) msgType.Options = new MessageOptions();
+            msgType.Options ??= new MessageOptions();
             msgType.Options.MapEntry = true;
             NestedTypes.Add(msgType);
 
@@ -668,8 +828,9 @@ namespace Google.Protobuf.Reflection
         {
             ctx.AbortState = AbortState.Statement;
             var tokens = ctx.Tokens;
-            tokens.Previous.RequireProto2(ctx);
+            tokens.Previous.RequireProto2OrEditions(ctx);
 
+            var statementRanges = new List<ExtensionRange>();
             while (true)
             {
                 int from = tokens.ConsumeInt32(MaxField), to = from;
@@ -680,11 +841,25 @@ namespace Google.Protobuf.Reflection
                 }
                 // the end is off by one
                 if (to != int.MaxValue) to++;
-                ExtensionRanges.Add(new ExtensionRange { Start = from, End = to });
+                var range = new ExtensionRange { Start = from, End = to };
+                statementRanges.Add(range);
+                ExtensionRanges.Add(range);
 
                 if (tokens.ConsumeIf(TokenType.Symbol, ","))
                 {
-                    tokens.Consume();
+                    // the next range follows directly
+                }
+                else if (tokens.ConsumeIf(TokenType.Symbol, "["))
+                {
+                    // extension declarations etc: `extensions 4 to 1000 [declaration = {...}, verification = ...];`
+                    // the options apply to every range in the statement
+                    var options = ctx.ParseOptionBlock<ExtensionRangeOptions>(null);
+                    foreach (var r in statementRanges)
+                    {
+                        r.Options = options;
+                    }
+                    tokens.Consume(TokenType.Symbol, ";");
+                    break;
                 }
                 else if (tokens.ConsumeIf(TokenType.Symbol, ";"))
                 {
@@ -705,67 +880,81 @@ namespace Google.Protobuf.Reflection
             ctx.AbortState = AbortState.Statement;
             var tokens = ctx.Tokens;
             var token = tokens.Read(); // test the first one to determine what we're doing
-            switch (token.Type)
+            bool isEditions = ctx.Syntax == FileDescriptorProto.SyntaxEditions;
+            // editions spells reserved names as bare identifiers; proto2/proto3 as string literals
+            bool isIdentifier = token.Type == TokenType.AlphaNumeric && !char.IsDigit(token.Value[0]);
+            bool isNames = isIdentifier || token.Type == TokenType.StringLiteral;
+            if (isNames)
             {
-                case TokenType.StringLiteral:
-                    while (true)
+                if (isEditions && !isIdentifier)
+                {
+                    ctx.Errors.Error(token, "reserved names must be identifiers in editions, not string literals", ErrorCode.ParseFailReservedRange);
+                }
+                else if (!isEditions && isIdentifier)
+                {
+                    ctx.Errors.Error(token, "reserved names must be string literals outside of editions", ErrorCode.ParseFailReservedRange);
+                }
+                var nameTokenType = token.Type; // whichever form was found; the error above still stands
+                while (true)
+                {
+                    var name = tokens.Consume(nameTokenType);
+                    var conflict = reserved.Fields.Find(x => x.Name == name);
+                    if (conflict != null)
                     {
-                        var name = tokens.Consume(TokenType.StringLiteral);
-                        var conflict = reserved.Fields.Find(x => x.Name == name);
-                        if (conflict != null)
-                        {
-                            ctx.Errors.Error(tokens.Previous, $"'{conflict.Name}' is already in use by {label} {conflict.Number}", ErrorCode.FieldDuplicatedNumber);
-                        }
-                        reserved.ReservedNames.Add(name);
-
-                        if (tokens.ConsumeIf(TokenType.Symbol, ","))
-                        {
-                        }
-                        else if (tokens.ConsumeIf(TokenType.Symbol, ";"))
-                        {
-                            break;
-                        }
-                        else
-                        {
-                            tokens.Read().Throw(ErrorCode.ParseFailReservedRange, "unable to parse reserved range");
-                        }
+                        ctx.Errors.Error(tokens.Previous, $"'{conflict.Name}' is already in use by {label} {conflict.Number}", ErrorCode.FieldDuplicatedNumber);
                     }
-                    break;
-                case TokenType.AlphaNumeric:
-                    while (true)
+                    reserved.ReservedNames.Add(name);
+
+                    if (tokens.ConsumeIf(TokenType.Symbol, ","))
                     {
-                        int from = tokens.ConsumeInt32(), to = from;
-                        if (tokens.Read().Is(TokenType.AlphaNumeric, "to"))
-                        {
-                            tokens.Consume();
-                            to = tokens.ConsumeInt32(max);
-                        }
-                        var conflict = reserved.Fields.Find(x => x.Number >= from && x.Number <= to);
-                        if (conflict != null)
-                        {
-                            ctx.Errors.Error(tokens.Previous, $"{label} {conflict.Number} is already in use by '{conflict.Name}'", ErrorCode.FieldDuplicatedNumber);
-                        }
-                        if (extendRange) to++; // message are extended (i.e. range is whatever+1); enums are not; because reasons
-                        reserved.ReservedRanges.Add(new TRange { Start = from, End = to });
-
-                        token = tokens.Read();
-                        if (token.Is(TokenType.Symbol, ","))
-                        {
-                            tokens.Consume();
-                        }
-                        else if (token.Is(TokenType.Symbol, ";"))
-                        {
-                            tokens.Consume();
-                            break;
-                        }
-                        else
-                        {
-                            token.Throw(ErrorCode.ParseFailReservedRange);
-                        }
                     }
-                    break;
-                default:
-                    throw token.Throw(ErrorCode.ParseFailReservedRange);
+                    else if (tokens.ConsumeIf(TokenType.Symbol, ";"))
+                    {
+                        break;
+                    }
+                    else
+                    {
+                        tokens.Read().Throw(ErrorCode.ParseFailReservedRange, "unable to parse reserved range");
+                    }
+                }
+            }
+            else if (token.Type == TokenType.AlphaNumeric)
+            {
+                while (true)
+                {
+                    int from = tokens.ConsumeInt32(), to = from;
+                    if (tokens.Read().Is(TokenType.AlphaNumeric, "to"))
+                    {
+                        tokens.Consume();
+                        to = tokens.ConsumeInt32(max);
+                    }
+                    var conflict = reserved.Fields.Find(x => x.Number >= from && x.Number <= to);
+                    if (conflict != null)
+                    {
+                        ctx.Errors.Error(tokens.Previous, $"{label} {conflict.Number} is already in use by '{conflict.Name}'", ErrorCode.FieldDuplicatedNumber);
+                    }
+                    if (extendRange) to++; // message are extended (i.e. range is whatever+1); enums are not; because reasons
+                    reserved.ReservedRanges.Add(new TRange { Start = from, End = to });
+
+                    token = tokens.Read();
+                    if (token.Is(TokenType.Symbol, ","))
+                    {
+                        tokens.Consume();
+                    }
+                    else if (token.Is(TokenType.Symbol, ";"))
+                    {
+                        tokens.Consume();
+                        break;
+                    }
+                    else
+                    {
+                        token.Throw(ErrorCode.ParseFailReservedRange);
+                    }
+                }
+            }
+            else
+            {
+                throw token.Throw(ErrorCode.ParseFailReservedRange);
             }
             ctx.AbortState = AbortState.None;
         }
@@ -843,6 +1032,89 @@ namespace Google.Protobuf.Reflection
     /// </summary>
     public partial class FileDescriptorProto : ISchemaObject, IMessage, IType
     {
+        internal ParsedFeatures ResolvedFeatures { get; set; }
+
+        /// <summary>
+        /// Resolves editions features for everything in this file: per-edition defaults, merged
+        /// with explicit features, inherited lexically; the legacy syntaxes join in as the
+        /// placeholder editions with their spellings (required/group/[packed]/proto3-optional)
+        /// inferred onto the same axes. This runs during <see cref="FileDescriptorSet.Process"/>,
+        /// but is also safe to invoke on a file loaded from a compiled descriptor - the inputs
+        /// are all ordinary descriptor data - which is what the code generators rely on.
+        /// </summary>
+        /// <remarks>
+        /// Note that protoc 35.1's descriptor output does NOT map the editions forms back onto
+        /// the legacy spellings: a delimited message field stays TYPE_MESSAGE and
+        /// legacy-required stays LABEL_OPTIONAL, with the features carrying the truth (the
+        /// editions implementation guide describes an older TYPE_GROUP/LABEL_REQUIRED
+        /// representation; measured against protoc 35.1, that is not what descriptor_set_out
+        /// produces). Consumers must therefore ask ResolvedFeatures, not the type/label fields.
+        /// </remarks>
+        internal void ResolveFeatures()
+        {
+            var edition = ShouldSerializeEdition() ? Edition
+                : Syntax == SyntaxProto3 ? Edition.EditionProto3
+                : Edition.EditionProto2;
+            var fileFeatures = ParsedFeatures.Defaults(edition).Apply(Options?.Features);
+            ResolvedFeatures = fileFeatures;
+            foreach (var message in MessageTypes) ApplyFeatures(message, fileFeatures);
+            foreach (var @enum in EnumTypes) ApplyEnumFeatures(@enum, fileFeatures);
+            foreach (var extension in Extensions) ApplyFieldFeatures(extension, fileFeatures);
+
+            static void ApplyFeatures(DescriptorProto message, ParsedFeatures parent)
+            {
+                var msgFeatures = parent.Apply(message.Options?.Features);
+                message.ResolvedFeatures = msgFeatures;
+                // a field in a oneof inherits from the oneof, not directly from the message
+                ParsedFeatures[] oneofFeatures = null;
+                if (message.OneofDecls.Exists(static o => o.Options?.Features is not null))
+                {
+                    oneofFeatures = new ParsedFeatures[message.OneofDecls.Count];
+                    for (int i = 0; i < oneofFeatures.Length; i++)
+                    {
+                        oneofFeatures[i] = msgFeatures.Apply(message.OneofDecls[i].Options?.Features);
+                    }
+                }
+                foreach (var field in message.Fields)
+                {
+                    ApplyFieldFeatures(field, oneofFeatures is not null && field.ShouldSerializeOneofIndex()
+                        && field.OneofIndex >= 0 && field.OneofIndex < oneofFeatures.Length
+                        ? oneofFeatures[field.OneofIndex] : msgFeatures);
+                }
+                foreach (var extension in message.Extensions) ApplyFieldFeatures(extension, msgFeatures);
+                foreach (var nested in message.NestedTypes) ApplyFeatures(nested, msgFeatures);
+                foreach (var @enum in message.EnumTypes) ApplyEnumFeatures(@enum, msgFeatures);
+            }
+            static void ApplyFieldFeatures(FieldDescriptorProto field, ParsedFeatures parent)
+            {
+                var features = parent.Apply(field.Options?.Features);
+                // legacy inference: the proto2/proto3 spellings land on the same axes
+                if (field.label == FieldDescriptorProto.Label.LabelRequired)
+                {
+                    features = features.With(FeatureSet.FieldPresence.LegacyRequired);
+                }
+                if (field.Proto3Optional)
+                {
+                    features = features.With(FeatureSet.FieldPresence.Explicit);
+                }
+                if (field.type == FieldDescriptorProto.Type.TypeGroup)
+                {
+                    features = features.With(FeatureSet.MessageEncoding.Delimited);
+                }
+                if (field.Options is not null && field.Options.ShouldSerializePacked())
+                {
+                    features = features.With(field.Options.Packed
+                        ? FeatureSet.RepeatedFieldEncoding.Packed
+                        : FeatureSet.RepeatedFieldEncoding.Expanded);
+                }
+                field.ResolvedFeatures = features;
+            }
+            static void ApplyEnumFeatures(EnumDescriptorProto @enum, ParsedFeatures parent)
+            {
+                @enum.ResolvedFeatures = parent.Apply(@enum.Options?.Features);
+            }
+        }
+
         internal static FileDescriptorProto GetFile(IType type)
         {
             while (type != null)
@@ -898,21 +1170,50 @@ namespace Google.Protobuf.Reflection
             return _imports;
         }
         private readonly List<Import> _imports = new List<Import>();
-        internal bool AddImport(string path, bool isPublic, Token token)
+        internal bool AddImport(string path, bool isPublic, Token token, bool isOption = false)
         {
             var existing = _imports.Find(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
             if (existing != null)
             {
                 // we'll allow this to upgrade
                 if (isPublic) existing.IsPublic = true;
+                if (!isOption) existing.IsOption = false; // a full import subsumes an option import
                 return false;
             }
             HasPendingImports = true;
-            _imports.Add(new Import { Path = path, IsPublic = isPublic, Token = token });
+            _imports.Add(new Import { Path = path, IsPublic = isPublic, IsOption = isOption, Token = token });
             return true;
         }
 
-        internal const string SyntaxProto2 = "proto2", SyntaxProto3 = "proto3";
+        /// <summary>
+        /// Handles the editions-2024 symbol visibility modifiers: 'export message Foo' etc.
+        /// </summary>
+        internal void ReadVisibilityScoped(ParserContext ctx, SymbolVisibility visibility)
+        {
+            var tokens = ctx.Tokens;
+            if (tokens.ConsumeIf(TokenType.AlphaNumeric, "message"))
+            {
+                if (DescriptorProto.TryParse(ctx, this, out var obj))
+                {
+                    obj.Visibility = visibility;
+                    MessageTypes.Add(obj);
+                }
+            }
+            else if (tokens.ConsumeIf(TokenType.AlphaNumeric, "enum"))
+            {
+                if (EnumDescriptorProto.TryParse(ctx, this, out var obj))
+                {
+                    obj.Visibility = visibility;
+                    EnumTypes.Add(obj);
+                }
+            }
+            else
+            {
+                tokens.Read().Throw(ErrorCode.SyntaxErrorUnknownEntity, "expected 'message' or 'enum' after a visibility modifier");
+            }
+        }
+
+        internal const string SyntaxProto2 = "proto2", SyntaxProto3 = "proto3", SyntaxEditions = "editions";
 
         void ISchemaObject.ReadOne(ParserContext ctx)
         {
@@ -940,14 +1241,29 @@ namespace Google.Protobuf.Reflection
             {
                 ctx.AbortState = AbortState.Statement;
                 bool isPublic = tokens.ConsumeIf(TokenType.AlphaNumeric, "public");
+                bool isOption = !isPublic && tokens.ConsumeIf(TokenType.AlphaNumeric, "option");
+                if (isOption && ctx.Edition < Edition.Edition2024)
+                {
+                    ctx.Errors.Error(tokens.Previous, "'import option' requires edition 2024 or later", ErrorCode.ProtoSyntaxRequireProto2);
+                }
                 string path = tokens.Consume(TokenType.StringLiteral);
 
-                if (!AddImport(path, isPublic, tokens.Previous))
+                if (!AddImport(path, isPublic, tokens.Previous, isOption))
                 {
                     ctx.Errors.Warn(tokens.Previous, $"duplicate import: '{path}'", ErrorCode.ImportDuplicated);
                 }
                 tokens.Consume(TokenType.Symbol, ";");
                 ctx.AbortState = AbortState.None;
+            }
+            else if (ctx.Edition >= Edition.Edition2024 && tokens.ConsumeIf(TokenType.AlphaNumeric, "export"))
+            {
+                // contextual keywords: only editions 2024+ treats these as visibility
+                // modifiers; before that they are ordinary identifiers (e.g. type names)
+                ReadVisibilityScoped(ctx, SymbolVisibility.VisibilityExport);
+            }
+            else if (ctx.Edition >= Edition.Edition2024 && tokens.ConsumeIf(TokenType.AlphaNumeric, "local"))
+            {
+                ReadVisibilityScoped(ctx, SymbolVisibility.VisibilityLocal);
             }
             else if (tokens.ConsumeIf(TokenType.AlphaNumeric, "syntax"))
             {
@@ -967,6 +1283,28 @@ namespace Google.Protobuf.Reflection
                         ctx.Errors.Error(tokens.Previous, $"unknown syntax '{Syntax}'", ErrorCode.ProtoSyntaxInvalid);
                         break;
                 }
+                tokens.Consume(TokenType.Symbol, ";");
+                ctx.AbortState = AbortState.None;
+            }
+            else if (tokens.ConsumeIf(TokenType.AlphaNumeric, "edition"))
+            {
+                ctx.AbortState = AbortState.Statement;
+                if (MessageTypes.Count > 0 || EnumTypes.Count > 0 || Extensions.Count > 0)
+                {
+                    ctx.Errors.Error(tokens.Previous, "edition must be set before types are defined", ErrorCode.ProtoSyntaxPreceedTypes);
+                }
+                tokens.Consume(TokenType.Symbol, "=");
+                var editionName = tokens.Consume(TokenType.StringLiteral);
+                switch (editionName)
+                {
+                    case "2023": Edition = Edition.Edition2023; break;
+                    case "2024": Edition = Edition.Edition2024; break;
+                    case "2026": Edition = Edition.Edition2026; break;
+                    default:
+                        ctx.Errors.Error(tokens.Previous, $"unknown edition '{editionName}'", ErrorCode.ProtoSyntaxInvalid);
+                        break;
+                }
+                Syntax = SyntaxEditions; // protoc records syntax "editions" alongside the edition value
                 tokens.Consume(TokenType.Symbol, ";");
                 ctx.AbortState = AbortState.None;
             }
@@ -994,20 +1332,24 @@ namespace Google.Protobuf.Reflection
         public void Parse(TextReader schema, List<Error> errors, string file)
             => ParseSchema(schema, errors, file);
 
+        internal Token FirstToken { get; private set; }
         internal void ParseSchema(TextReader schema, List<Error> errors, string file)
         {
             Syntax = "";
             using var ctx = new ParserContext(this, new Peekable<Token>(schema.Tokenize(file).RemoveCommentsAndWhitespace(), errors), errors);
             var tokens = ctx.Tokens;
             tokens.Peek(out Token startOfFile); // want this for "stuff you didn't do" warnings
+            FirstToken = startOfFile;
 
             // read the file into the object
             ctx.Fill(this);
 
-            // finish up
+            // finish up; note this matches protoc, which still treats a file with no
+            // syntax/edition statement as proto2 (silently, in modern versions; the
+            // warning here is our own advice)
             if (string.IsNullOrWhiteSpace(Syntax))
             {
-                ctx.Errors.Warn(startOfFile, "no syntax specified; it is strongly recommended to specify 'syntax=\"proto2\";' or 'syntax=\"proto3\";'", ErrorCode.ProtoSyntaxNotSpecified);
+                ctx.Errors.Warn(startOfFile, "no syntax specified; it is strongly recommended to specify 'edition = \"2023\";' (or 'syntax = \"proto2\";' / 'syntax = \"proto3\";')", ErrorCode.ProtoSyntaxNotSpecified);
             }
 
             if (Syntax == "" || Syntax == SyntaxProto2)
@@ -1059,9 +1401,12 @@ namespace Google.Protobuf.Reflection
             right = input.Substring(split + 1).Trim();
             return true;
         }
-        private bool TryResolveExtension(string extendee, string extension, out FieldDescriptorProto field, bool allowImports = true, bool checkOwnPackage = true)
+        private bool TryResolveExtension(string extendee, string extension, out FieldDescriptorProto field, bool allowImports = true, bool checkOwnPackage = true, bool publicImportsOnly = false)
         {
-            static bool TryResolveFromFile(FileDescriptorProto file, string ee, string ion, out FieldDescriptorProto fld, bool withPackageName, bool ai)
+            // Through an imported file, what is visible is its own declarations plus whatever it
+            // re-exports with 'import public' (transitively) - however this file imported it,
+            // including 'import option'. So the nested lookup follows public imports only.
+            static bool TryResolveFromFile(FileDescriptorProto file, string ee, string ion, out FieldDescriptorProto fld, bool withPackageName)
             {
                 fld = null;
                 if (file == null) return false;
@@ -1076,7 +1421,21 @@ namespace Google.Protobuf.Reflection
                     ion = ion.Substring(pkg.Length + 1); // and fully qualified (non-qualified is a second pass)
                 }
 
-                return file.TryResolveExtension(ee, ion, out fld, ai, false);
+                return file.TryResolveExtension(ee, ion, out fld, allowImports: true, checkOwnPackage: false, publicImportsOnly: true);
+            }
+
+            // this file's own package, without looking at imports (they are searched below)
+            bool TryResolveOwnPackage(bool withPackageName, out FieldDescriptorProto fld)
+            {
+                fld = null;
+                var ion = extension;
+                if (withPackageName)
+                {
+                    var pkg = Package;
+                    if (string.IsNullOrWhiteSpace(pkg) || !ion.StartsWith(pkg + ".")) return false;
+                    ion = ion.Substring(pkg.Length + 1);
+                }
+                return TryResolveExtension(extendee, ion, out fld, allowImports: false, checkOwnPackage: false);
             }
 
             bool isRooted = extension.StartsWith(".");
@@ -1102,39 +1461,56 @@ namespace Google.Protobuf.Reflection
 
             if (checkOwnPackage)
             {
-                if (TryResolveFromFile(this, extendee, extension, out field, true, false)) return true;
-                if (TryResolveFromFile(this, extendee, extension, out field, false, false)) return true;
+                if (TryResolveOwnPackage(true, out field)) return true;
+                if (TryResolveOwnPackage(false, out field)) return true;
             }
-            if (allowImports)
+            // a file already being searched further up this lookup is part of an import cycle
+            // (public imports that lead back here, or a file that imports itself); searching
+            // it again would recurse until the stack is gone, and cannot find anything new
+            if (allowImports && !_searchingImportsForExtension)
             {
-                foreach (var import in _imports)
+                _searchingImportsForExtension = true;
+                try
                 {
-                    var file = Parent?.GetFile(this, import.Path);
-                    if (file != null)
+                    foreach (var import in _imports)
                     {
-                        if (TryResolveFromFile(file, extendee, extension, out field, true, import.IsPublic))
+                        if (publicImportsOnly && !import.IsPublic) continue;
+                        var file = Parent?.GetFile(this, import.Path);
+                        if (file != null)
                         {
-                            import.Used = true;
-                            return true;
+                            if (TryResolveFromFile(file, extendee, extension, out field, true))
+                            {
+                                import.Used = true;
+                                return true;
+                            }
+                        }
+                    }
+                    foreach (var import in _imports)
+                    {
+                        if (publicImportsOnly && !import.IsPublic) continue;
+                        var file = Parent?.GetFile(this, import.Path);
+                        if (file != null)
+                        {
+                            if (TryResolveFromFile(file, extendee, extension, out field, false))
+                            {
+                                import.Used = true;
+                                return true;
+                            }
                         }
                     }
                 }
-                foreach (var import in _imports)
+                finally
                 {
-                    var file = Parent?.GetFile(this, import.Path);
-                    if (file != null)
-                    {
-                        if (TryResolveFromFile(file, extendee, extension, out field, false, import.IsPublic))
-                        {
-                            import.Used = true;
-                            return true;
-                        }
-                    }
+                    _searchingImportsForExtension = false;
                 }
             }
             field = null;
             return false;
         }
+
+        // set while this file's imports are being searched for a type or an extension; see the
+        // import loops in TryResolveType and TryResolveExtension
+        private bool _searchingImportsForType, _searchingImportsForExtension;
 
         bool TryResolveFromFile(FileDescriptorProto file, string tn, out IType tp, bool taap)
         {
@@ -1225,17 +1601,31 @@ namespace Google.Protobuf.Reflection
 
             if (checkOwnPackage && TryResolveFromFile(this, originalTypeName, out type, treatAllAsPublic)) return true;
 
-            // look at imports
-            foreach (var import in _imports)
+            // look at imports; a file whose imports are already being searched further up this
+            // lookup is part of an import cycle (public imports that lead back here, or a file
+            // that imports itself): searching it again would recurse until the stack is gone,
+            // and cannot find anything new
+            if (!_searchingImportsForType)
             {
-                if (allowImports || import.IsPublic || treatAllAsPublic)
+                _searchingImportsForType = true;
+                try
                 {
-                    var file = Parent?.GetFile(this, import.Path);
-                    if (TryResolveFromFile(file, originalTypeName, out type, treatAllAsPublic))
+                    foreach (var import in _imports)
                     {
-                        import.Used = true;
-                        return true;
+                        if (allowImports || import.IsPublic || treatAllAsPublic)
+                        {
+                            var file = Parent?.GetFile(this, import.Path);
+                            if (TryResolveFromFile(file, originalTypeName, out type, treatAllAsPublic))
+                            {
+                                import.Used = true;
+                                return true;
+                            }
+                        }
                     }
+                }
+                finally
+                {
+                    _searchingImportsForType = false;
                 }
             }
 
@@ -1458,6 +1848,14 @@ namespace Google.Protobuf.Reflection
                 HashSet<string> publicDependencies = null;
                 foreach (var import in _imports)
                 {
+                    if (import.IsOption)
+                    {
+                        // an option import provides custom options only; it is recorded in
+                        // option_dependency and excluded from the dependency list
+                        if (!OptionDependencies.Contains(import.Path))
+                            OptionDependencies.Add(import.Path);
+                        continue;
+                    }
                     if (!Dependencies.Contains(import.Path))
                         Dependencies.Add(import.Path);
                     if (import.IsPublic)
@@ -1494,41 +1892,101 @@ namespace Google.Protobuf.Reflection
         private void ResolveOptions(ParserContext ctx, ISchemaOptions options)
         {
             if (options == null || options.UninterpretedOptions.Count == 0) return;
-
-            var extension = ((IExtensible)options).GetExtensionObject(true);
-            var target = extension.BeginAppend();
+            var priorTarget = ctx.OptionTarget;
+            ctx.OptionTarget = options switch
+            {
+                FileOptions => FieldOptions.OptionTargetType.TargetTypeFile,
+                ExtensionRangeOptions => FieldOptions.OptionTargetType.TargetTypeExtensionRange,
+                MessageOptions => FieldOptions.OptionTargetType.TargetTypeMessage,
+                FieldOptions => FieldOptions.OptionTargetType.TargetTypeField,
+                OneofOptions => FieldOptions.OptionTargetType.TargetTypeOneof,
+                EnumOptions => FieldOptions.OptionTargetType.TargetTypeEnum,
+                EnumValueOptions => FieldOptions.OptionTargetType.TargetTypeEnumEntry,
+                ServiceOptions => FieldOptions.OptionTargetType.TargetTypeService,
+                MethodOptions => FieldOptions.OptionTargetType.TargetTypeMethod,
+                _ => null,
+            };
             try
             {
-                var state = ProtoWriter.State.Create(target, null, null);
+                ResolveOptionsCore(ctx, options);
+            }
+            finally
+            {
+                ctx.OptionTarget = priorTarget;
+            }
+        }
+
+        private void ResolveOptionsCore(ParserContext ctx, ISchemaOptions options)
+        {
+
+            // language-scoped features - features.(pb.cpp).string_type etc - are extensions of
+            // FeatureSet itself, so they are peeled off and applied to the features message's
+            // own extension data rather than to the options message
+            List<UninterpretedOption> featureExtensions = null;
+            foreach (var pending in options.UninterpretedOptions)
+            {
+                var head = pending.Names.Count > 1 ? pending.Names[0] : null;
+                if (head is { IsExtension: false } && (head.name_part == "features" || head.name_part == "features."))
+                {
+                    pending.Names.RemoveAt(0);
+                    (featureExtensions ??= new List<UninterpretedOption>()).Add(pending);
+                }
+            }
+            if (featureExtensions is not null)
+            {
+                options.UninterpretedOptions.RemoveAll(featureExtensions.Contains);
+                var features = options.Features ??= new FeatureSet();
+                ResolveOptionsImpl(ctx, featureExtensions, features, FileDescriptorSet.Namespace + nameof(FeatureSet));
+                if (featureExtensions.Count != 0)
+                {
+                    // anything unapplied goes back for the regular error handling
+                    options.UninterpretedOptions.AddRange(featureExtensions);
+                }
+            }
+
+            ResolveOptionsImpl(ctx, options.UninterpretedOptions, (IExtensible)options, options.Extendee);
+        }
+
+        private void ResolveOptionsImpl(ParserContext ctx, List<UninterpretedOption> uninterpreted, IExtensible target, string extendee)
+        {
+            if (uninterpreted.Count == 0) return;
+
+            var extension = target.GetExtensionObject(true);
+            var buffer = extension.BeginAppend();
+            try
+            {
+                var state = ProtoWriter.State.Create(buffer, null, null);
                 try
                 {
-                    var hive = OptionHive.Build(options.UninterpretedOptions);
+                    var hive = OptionHive.Build(uninterpreted);
 
                     // first pass is used to sort the fields so we write them in the right order
-                    AppendOptions(this, ref state, ctx, options.Extendee, hive.Children, true, 0, false);
+                    AppendOptions(this, ref state, ctx, extendee, hive.Children, true, 0, false);
                     // second pass applies the data
-                    AppendOptions(this, ref state, ctx, options.Extendee, hive.Children, false, 0, false);
+                    AppendOptions(this, ref state, ctx, extendee, hive.Children, false, 0, false);
                     state.Close();
                 }
                 finally
                 {
                     state.Dispose();
                 }
-                options.UninterpretedOptions.RemoveAll(x => x.Applied);
+                uninterpreted.RemoveAll(x => x.Applied);
             }
             finally
             {
-                extension.EndAppend(target, true);
+                extension.EndAppend(buffer, true);
             }
         }
 
         private class OptionHive
         {
-            public OptionHive(string name, bool isExtension, Token token)
+            public OptionHive(string name, bool isExtension, Token token, int ordinal, int? repeatIndex = null)
             {
                 Name = name;
                 IsExtension = isExtension;
                 Token = token;
+                Ordinal = ordinal;
+                RepeatIndex = repeatIndex;
             }
             public override string ToString()
             {
@@ -1555,6 +2013,39 @@ namespace Google.Protobuf.Reflection
             }
             public bool IsExtension { get; }
             public string Name { get; }
+            /// <summary>
+            /// Position of this node among its siblings, in the order they were encountered.
+            /// Used to break ties when sorting sub-fields by field number: the elements of a
+            /// list value are same-named siblings of the same field, and <see cref="List{T}.Sort"/>
+            /// is not stable.
+            /// </summary>
+            public int Ordinal { get; private set; }
+
+            /// <summary>The name part this node was built from; identifies its statement.</summary>
+            public UninterpretedOption.NamePart Part { get; private set; }
+
+            /// <summary>
+            /// The node this one was created under. <see cref="Absorb"/> moves children between
+            /// nodes, so this is what still says which block a field was written in.
+            /// </summary>
+            public OptionHive Origin { get; private set; }
+
+            /// <summary>
+            /// Folds <paramref name="other"/> - the same field reached by a different spelling,
+            /// such as <c>(pkg.opt)</c> and <c>(opt)</c> - into this node, as protoc merges by
+            /// field rather than by name. Its children keep their relative order, after ours.
+            /// </summary>
+            public void Absorb(OptionHive other)
+            {
+                int offset = Children.Count == 0 ? 0 : Children.Max(static x => x.Ordinal) + 1;
+                foreach (var child in other.Children)
+                {
+                    child.Ordinal += offset;
+                    Children.Add(child);
+                }
+                Options.AddRange(other.Options);
+            }
+            public int? RepeatIndex { get; }
             public Token Token { get; }
             public List<UninterpretedOption> Options { get; } = new List<UninterpretedOption>();
             public List<OptionHive> Children { get; } = new List<OptionHive>();
@@ -1564,17 +2055,23 @@ namespace Google.Protobuf.Reflection
             {
                 if (options == null || options.Count == 0) return null;
 
-                var root = new OptionHive(null, false, default);
+                var root = new OptionHive(null, false, default, 0);
                 foreach (var option in options)
                 {
                     var level = root;
                     OptionHive nextLevel = null;
                     foreach (var name in option.Names)
                     {
-                        nextLevel = level.Children.Find(x => x.Name == name.name_part && x.IsExtension == name.IsExtension);
+                        // one node per *statement*, not per spelling: the parts of one statement
+                        // (and of one list element) are shared instances, and each statement
+                        // has its own. A repeated message field takes one element per statement,
+                        // which merging by name lost; MergeSameFieldSiblings then merges what
+                        // protoc merges - a non-repeated field, however it was spelled.
+                        nextLevel = level.Children.Find(x => ReferenceEquals(x.Part, name));
                         if (nextLevel == null)
                         {
-                            nextLevel = new OptionHive(name.name_part, name.IsExtension, name.Token);
+                            nextLevel = new OptionHive(name.name_part, name.IsExtension, name.Token,
+                                level.Children.Count, name.RepeatIndex) { Part = name, Origin = level };
                             level.Children.Add(nextLevel);
                         }
                         level = nextLevel;
@@ -1586,19 +2083,212 @@ namespace Google.Protobuf.Reflection
         }
         private static void AppendOptions(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, List<OptionHive> options, bool resolveOnly, int depth, bool messageSet)
         {
+            if (resolveOnly && options.Count > 1) MergeSameFieldSiblings(ctx, file, extendee, options);
             foreach (var option in options)
                 AppendOption(file, ref state, ctx, extendee, option, resolveOnly, depth, messageSet);
 
-            if (resolveOnly && depth != 0) // fun fact: proto writes root fields in *file* order, but sub-fields in *field* order
+            // fun historical fact: protoc *used to* write root fields in *file* order, but sub-fields in
+            // *field* order (hence we used to only sort when depth != 0); modern protoc sorts both
+            if (resolveOnly && options.Count > 1)
             {
-                // ascending field order
-                options.Sort((x, y) => (x.Field?.Number ?? 0).CompareTo(y.Field?.Number ?? 0));
+                // ascending field order, falling back to encounter order so that same-number
+                // siblings - the elements of a list value - keep the order they were written
+                // in; List<T>.Sort is not stable.
+                options.Sort((x, y) =>
+                {
+                    int byNumber = (x.Field?.Number ?? 0).CompareTo(y.Field?.Number ?? 0);
+                    return byNumber != 0 ? byNumber : x.Ordinal.CompareTo(y.Ordinal);
+                });
             }
         }
+        private static byte[] EncodeVarint(long value)
+        {
+            var buffer = new byte[10];
+            ulong raw = (ulong)value;
+            int len = 0;
+            do
+            {
+                buffer[len++] = (byte)((raw & 0x7F) | (raw > 0x7F ? 0x80UL : 0));
+                raw >>= 7;
+            } while (raw != 0);
+            Array.Resize(ref buffer, len);
+            return buffer;
+        }
+        /// <summary>
+        /// Writes text format's expanded <c>Any</c> - <c>[type.googleapis.com/pkg.Type] { ... }</c> -
+        /// as the <c>Any</c> it stands for: the URL as field 1, and the named message, built from
+        /// the block, as the bytes of field 2. Out of line for the same stack reason as below.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AppendAnyOption(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, OptionHive option, bool resolveOnly, int depth)
+        {
+            var typeName = option.Name.Substring(option.Name.LastIndexOf('/') + 1);
+            if (extendee.TrimStart(ParserContext.Period) != "google.protobuf.Any")
+            {
+                if (!resolveOnly) ctx.Errors.Error(option.Token, $"'[{option.Name}]' names a type URL, which is only valid inside a google.protobuf.Any", ErrorCode.MissingCustomOption);
+                return;
+            }
+            if (!file.TryResolveMessage("." + typeName, null, out var type, true))
+            {
+                if (!resolveOnly) ctx.Errors.Error(option.Token, $"unable to resolve the type '{typeName}' named by '[{option.Name}]'", ErrorCode.MissingCustomOption);
+                return;
+            }
+            var typeFile = GetFile(type);
+            bool messageSet = type.Options?.MessageSetWireFormat ?? false;
+            if (resolveOnly)
+            {
+                AppendOptions(typeFile, ref state, ctx, type.FullyQualifiedName, option.Children, true, depth + 1, messageSet);
+                return;
+            }
+            state.WriteFieldHeader(1, WireType.String);
+            state.WriteString(option.Name);
+            state.WriteFieldHeader(2, WireType.String);
+#pragma warning disable CS0618 // legacy StartSubItem API, as AppendOption
+            var payload = state.StartSubItem(null);
+            AppendOptions(typeFile, ref state, ctx, type.FullyQualifiedName, option.Children, false, depth + 1, messageSet);
+            state.EndSubItem(payload);
+#pragma warning restore CS0618
+        }
+
+        /// <summary>
+        /// The hive groups statements by spelling, so <c>(.pkg.opt).a</c>, <c>(pkg.opt).b</c> and
+        /// <c>(opt).c</c> arrive as three siblings; protoc sets one field and writes one message.
+        /// Resolve each sibling's field first and merge those that agree, before anything recurses
+        /// into them, so that their own children are merged in turn.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void MergeSameFieldSiblings(ParserContext ctx, FileDescriptorProto file, string extendee, List<OptionHive> options)
+        {
+            DescriptorProto msg = null;
+            bool msgResolved = false;
+            List<OptionHive> merged = null;
+            foreach (var option in options)
+            {
+                if (option.Field is not null || option.Name is null) continue;
+                if (option.IsExtension)
+                {
+                    if (option.Name.IndexOf('/') < 0 && file.TryResolveExtension(extendee, option.Name, out var ext)) option.Field = ext;
+                }
+                else
+                {
+                    if (!msgResolved)
+                    {
+                        msgResolved = true;
+                        if (!file.TryResolveMessage(extendee, null, out msg, true)) msg = null;
+                    }
+                    option.Field = msg?.Fields.Find(x => x.Name == option.Name);
+                }
+            }
+            for (int i = 0; i < options.Count; i++)
+            {
+                var keep = options[i];
+                if (keep.Field is null || keep.Field.label == FieldDescriptorProto.Label.LabelRepeated) continue;
+
+                // what protoc refuses, before deciding what merges: a non-repeated field written
+                // twice in one block, or a later statement ending on a field already set
+                for (int j = i + 1; j < options.Count; j++)
+                {
+                    var other = options[j];
+                    if (!ReferenceEquals(other.Field, keep.Field) || other.RepeatIndex != keep.RepeatIndex) continue;
+                    if (other.Part is { FromBlock: true } && keep.Part is { FromBlock: true } && ReferenceEquals(other.Origin, keep.Origin))
+                    {
+                        ctx.Errors.Error(other.Token, $"Non-repeated field \"{keep.Field.Name}\" is specified multiple times.", ErrorCode.OptionSpecifiedMultipleTimes);
+                    }
+                    else if (other.Part is { EndsStatement: true })
+                    {
+                        ctx.Errors.Error(other.Token, $"Option \"{StatementPath(other)}\" was already set.", ErrorCode.OptionAlreadySet);
+                    }
+                    else continue;
+                    options.RemoveAt(j--);
+                }
+
+                if (keep.Children.Count == 0) continue;
+                for (int j = options.Count - 1; j > i; j--)
+                {
+                    var other = options[j];
+                    if (ReferenceEquals(other.Field, keep.Field) && other.RepeatIndex == keep.RepeatIndex && other.Children.Count != 0)
+                    {
+                        // j descends, so absorb in reverse and restore encounter order after
+                        options.RemoveAt(j);
+                        (merged ??= new List<OptionHive>()).Insert(0, other);
+                    }
+                }
+                if (merged is not null)
+                {
+                    foreach (var other in merged) keep.Absorb(other);
+                    merged.Clear();
+                }
+            }
+        }
+        /// <summary>A statement's own path up to <paramref name="node"/>, as protoc spells it: <c>(holder).sub</c>.</summary>
+        private static string StatementPath(OptionHive node)
+        {
+            var probe = node;
+            while (probe.Options.Count == 0 && probe.Children.Count != 0) probe = probe.Children[0];
+            if (probe.Options.Count == 0) return node.Part?.ToString() ?? node.Name;
+            var sb = new StringBuilder();
+            foreach (var part in probe.Options[0].Names)
+            {
+                if (sb.Length != 0) sb.Append('.');
+                sb.Append(part);
+                if (ReferenceEquals(part, node.Part)) break;
+            }
+            return sb.ToString();
+        }
+
+        // AppendOption recurses once per segment of a dotted option path, so these live out of
+        // line: inlined, their locals widen every recursive frame, and NestingDepthTests'
+        // at-the-limit path then overflows net472's stack
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CheckOptionField(ParserContext ctx, Token token, FieldDescriptorProto field)
+        {
+            FileDescriptorProto.CheckLifetime(ctx, token, FullNameOf(field), field.Options?.feature_support);
+            // protoc: ValidateTargetConstraintsRecursive, applied to every option field set, at
+            // any depth - custom options and feature extensions alike
+            if (ctx.OptionTarget is { } target && field.Options?.Targets is { Count: > 0 } targets && !targets.Contains(target))
+            {
+                ctx.Errors.Error(token, $"Option {FullNameOf(field)} cannot be set on an entity of type `{TargetName(target)}`.", ErrorCode.OptionInvalidTarget);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CheckEnumValueLifetime(ParserContext ctx, Token token, EnumDescriptorProto @enum, EnumValueDescriptorProto value)
+            => FileDescriptorProto.CheckLifetime(ctx, token, (@enum.FullyQualifiedName + "." + value.Name).TrimStart('.'), value.Options?.FeatureSupport);
+
+        private static string TargetName(FieldOptions.OptionTargetType target) => target switch
+        {
+            FieldOptions.OptionTargetType.TargetTypeFile => "file",
+            FieldOptions.OptionTargetType.TargetTypeExtensionRange => "extension range",
+            FieldOptions.OptionTargetType.TargetTypeMessage => "message",
+            FieldOptions.OptionTargetType.TargetTypeField => "field",
+            FieldOptions.OptionTargetType.TargetTypeOneof => "oneof",
+            FieldOptions.OptionTargetType.TargetTypeEnum => "enum",
+            FieldOptions.OptionTargetType.TargetTypeEnumEntry => "enum entry",
+            FieldOptions.OptionTargetType.TargetTypeService => "service",
+            FieldOptions.OptionTargetType.TargetTypeMethod => "method",
+            _ => "unknown",
+        };
+
+        // protoc names the option by its full name: package.Extension, or Scope.Extension for one
+        // declared inside a message
+        private static string FullNameOf(FieldDescriptorProto field)
+        {
+            string scope = field.Parent is IType { FullyQualifiedName: { Length: > 0 } fqn } ? fqn
+                : GetFile(field.Parent as IType)?.Package is { Length: > 0 } package ? "." + package
+                : "";
+            return (scope + "." + field.Name).TrimStart('.');
+        }
+
         private static void AppendOption(FileDescriptorProto file, ref ProtoWriter.State state, ParserContext ctx, string extendee, OptionHive option, bool resolveOnly, int depth, bool messageSet)
         {
             static bool ShouldWrite(FieldDescriptorProto f, string v, string d)
                 => f.label != FieldDescriptorProto.Label.LabelOptional || v != (f.DefaultValue ?? d);
+
+            if (option.IsExtension && option.Name.IndexOf('/') >= 0)
+            {
+                AppendAnyOption(file, ref state, ctx, extendee, option, resolveOnly, depth);
+                return;
+            }
 
             // resolve the field for this level
             FieldDescriptorProto field = option.Field;
@@ -1628,6 +2318,7 @@ namespace Google.Protobuf.Reflection
                 return;
             }
             option.Field = field;
+            if (!resolveOnly && field.Options is not null) CheckOptionField(ctx, option.Token, field);
 
             switch (field.type)
             {
@@ -1871,10 +2562,24 @@ namespace Google.Protobuf.Reflection
                                     }
                                     else
                                     {
+                                        if (found.Options?.FeatureSupport is not null) CheckEnumValueLifetime(ctx, option.Token, @enum, found);
                                         if (ShouldWrite(field, value.AggregateValue, @enum.Values.FirstOrDefault()?.Name))
                                         {
-                                            state.WriteFieldHeader(field.Number, WireType.Varint);
-                                            state.WriteInt32(found.Number);
+                                            if (field.IsPackedField())
+                                            {
+                                                // modern protoc writes packable repeated option values packed, even
+                                                // unary - but only when the extension field really is packed: e.g.
+                                                // google.api.field_behavior declares [packed = false] (added upstream
+                                                // precisely because the packed switch-over broke older parsers).
+                                                // enums are the only case observed in the corpus so far
+                                                state.WriteFieldHeader(field.Number, WireType.String);
+                                                state.WriteBytes(EncodeVarint(found.Number));
+                                            }
+                                            else
+                                            {
+                                                state.WriteFieldHeader(field.Number, WireType.Varint);
+                                                state.WriteInt32(found.Number);
+                                            }
                                         }
                                     }
                                 }
@@ -1993,6 +2698,8 @@ namespace Google.Protobuf.Reflection
         /// </summary>
         public partial class EnumReservedRange : IReservedRange { }
 
+        internal ParsedFeatures ResolvedFeatures { get; set; }
+
         /// <inheritdoc/>
         public override string ToString() => Name;
         internal IType Parent { get; set; }
@@ -2003,13 +2710,16 @@ namespace Google.Protobuf.Reflection
 
         List<EnumValueDescriptorProto> IReserved<EnumReservedRange, EnumValueDescriptorProto>.Fields => Values;
 
+        internal Token SourceLocation { get; set; }
         internal static bool TryParse(ParserContext ctx, IHazNames parent, out EnumDescriptorProto obj)
         {
             var name = ctx.Tokens.Consume(TokenType.AlphaNumeric);
-            ctx.CheckNames(parent, name, ctx.Tokens.Previous);
+            var token = ctx.Tokens.Previous;
+            ctx.CheckNames(parent, name, token);
             if (ctx.TryReadObject(out obj))
             {
                 obj.Name = name;
+                obj.SourceLocation = token;
                 return true;
             }
             return false;
@@ -2063,6 +2773,16 @@ namespace Google.Protobuf.Reflection
             return syntax != FileDescriptorProto.SyntaxProto2 && FieldDescriptorProto.CanPack(type);
         }
 
+        /// <summary>
+        /// Indicates whether this field is packed, from the resolved editions features (which
+        /// the legacy syntaxes and the explicit [packed] option are inferred onto); requires
+        /// feature resolution to have run.
+        /// </summary>
+        internal bool IsPackedField()
+            => label == Label.LabelRepeated
+                && CanPack(type)
+                && ResolvedFeatures.RepeatedFieldEncoding == FeatureSet.RepeatedFieldEncoding.Packed;
+
         /// <inheritdoc/>
         public override string ToString() => Name;
         internal const int DefaultMaxField = 536870911;
@@ -2071,6 +2791,7 @@ namespace Google.Protobuf.Reflection
 
         internal IMessage Parent { get; set; }
         internal Token TypeToken { get; set; }
+        internal ParsedFeatures ResolvedFeatures { get; set; }
 
         internal int MaxField => Parent?.MaxField ?? DefaultMaxField;
 
@@ -2099,7 +2820,9 @@ namespace Google.Protobuf.Reflection
             else if (tokens.ConsumeIf(TokenType.AlphaNumeric, "optional"))
             {
                 if (isOneOf) NotAllowedOneOf(ctx, ErrorCode.OneOfOptional);
-                // proto3 now supports optional
+                // proto3 now supports optional; editions prohibits the label (explicit
+                // presence is the default there, so it has nothing left to say)
+                else tokens.Previous.RequireNotEditions(ctx);
                 label = Label.LabelOptional;
                 explicitOptional = true;
             }
@@ -2562,6 +3285,24 @@ namespace Google.Protobuf.Reflection
             /// <inheritdoc/>
             public override string ToString() => IsExtension ? ("(" + name_part + ")") : name_part;
             internal Token Token { get; set; }
+
+            /// <summary>
+            /// Position of this element within an explicit list value (`foo: [a, b]`), or
+            /// null when the name did not come from a list. Elements of a list are separate
+            /// values of a repeated field, so they must not be merged together the way
+            /// same-named parts otherwise are.
+            /// </summary>
+            internal int? RepeatIndex { get; set; }
+
+            /// <summary>Created inside a <c>{ ... }</c> block rather than by a statement's own dotted path.</summary>
+            internal bool FromBlock { get; set; }
+
+            /// <summary>
+            /// The last part of a statement's own dotted path: the field the statement sets, as
+            /// against the ones it passes through. protoc refuses a statement that ends on a
+            /// non-repeated field something earlier already set, while passing through one merges.
+            /// </summary>
+            internal bool EndsStatement { get; set; }
         }
         internal bool Applied { get; set; }
         internal Token Token { get; set; }
@@ -2600,7 +3341,14 @@ namespace Google.Protobuf.Reflection
     public partial class EnumValueOptions : ISchemaOptions
     {
         string ISchemaOptions.Extendee => FileDescriptorSet.Namespace + nameof(EnumValueOptions);
-        bool ISchemaOptions.ReadOne(ParserContext ctx, string key) => false;
+        bool ISchemaOptions.ReadOne(ParserContext ctx, string key)
+        {
+            switch (key)
+            {
+                case "debug_redact": DebugRedact = ctx.Tokens.ConsumeBoolean(); return true;
+                default: return false;
+            }
+        }
 
         /// <summary>
         /// Gets or sets the extension data as a byte-array
@@ -2628,9 +3376,112 @@ namespace Google.Protobuf.Reflection
                 case "jstype": Jstype = ctx.Tokens.ConsumeEnum<JSType>(); return true;
                 case "ctype": Ctype = ctx.Tokens.ConsumeEnum<CType>(); return true;
                 case "lazy": Lazy = ctx.Tokens.ConsumeBoolean(); return true;
-                case "packed": Packed = ctx.Tokens.ConsumeBoolean(); return true;
+                case "unverified_lazy": UnverifiedLazy = ctx.Tokens.ConsumeBoolean(); return true;
+                case "packed":
+                    if (ctx.IsEditions)
+                    {
+                        ctx.Errors.Error(ctx.Tokens.Previous, "the [packed] option is not allowed in editions; use features.repeated_field_encoding instead", ErrorCode.EditionsPackedOption);
+                    }
+                    Packed = ctx.Tokens.ConsumeBoolean();
+                    return true;
                 case "weak": Weak = ctx.Tokens.ConsumeBoolean(); return true;
+                case "debug_redact": DebugRedact = ctx.Tokens.ConsumeBoolean(); return true;
+                case "retention": Retention = ctx.Tokens.ConsumeEnum<OptionRetention>(); return true;
+                case "targets": Targets.Add(ctx.Tokens.ConsumeEnum<OptionTargetType>()); return true;
                 default: return false;
+            }
+        }
+
+        partial class EditionDefault
+        {
+            internal static EditionDefault Parse(ParserContext ctx)
+            {
+                EditionDefault ed = new();
+                ParserContext.ParseAggregate(ctx, (key, tok) =>
+                {
+                    switch (key)
+                    {
+                        case "edition": ed.Edition = ctx.Tokens.ConsumeEnum<Edition>(); break;
+                        case "value": ed.Value = ctx.Tokens.ConsumeString(); break;
+                        default: tok.Throw(ErrorCode.UnexpectedField, "Expected 'edition' or 'value'"); break;
+                    }
+                });
+                return ed;
+            }
+        }
+
+        partial class FeatureSupport
+        {
+            internal static FeatureSupport Parse(ParserContext ctx)
+            {
+                FeatureSupport fs = new();
+                ParserContext.ParseAggregate(ctx, (key, tok) =>
+                {
+                    switch (key)
+                    {
+                        case "edition_introduced": fs.EditionIntroduced = ctx.Tokens.ConsumeEnum<Edition>(); break;
+                        case "edition_deprecated": fs.EditionDeprecated = ctx.Tokens.ConsumeEnum<Edition>(); break;
+                        case "deprecation_warning": fs.DeprecationWarning = ctx.Tokens.ConsumeString(); break;
+                        case "edition_removed": fs.EditionRemoved = ctx.Tokens.ConsumeEnum<Edition>(); break;
+                        case "removal_error": fs.RemovalError = ctx.Tokens.ConsumeString(); break;
+                        default: tok.Throw(ErrorCode.UnexpectedField, "Unexpected field in feature_support"); break;
+                    }
+                });
+                return fs;
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the extension data as a byte-array
+        /// </summary>
+        /// <remarks>This is required for equivalence tests vs 'protoc'</remarks>
+        [Obsolete(FileDescriptorSet.NotIntendedForPublicUse, false)]
+        [Browsable(false), EditorBrowsable(EditorBrowsableState.Never)]
+        public byte[] ExtensionData
+        {
+            get { return DescriptorProto.GetRawExtensionData(this); }
+            set { DescriptorProto.SetRawExtensionData(this, value); }
+        }
+    }
+
+    /// <summary>
+    /// Options relating to an extension range
+    /// </summary>
+    public partial class ExtensionRangeOptions : ISchemaOptions
+    {
+        string ISchemaOptions.Extendee => FileDescriptorSet.Namespace + nameof(ExtensionRangeOptions);
+        bool ISchemaOptions.Deprecated
+        {
+            get => false;
+            set { } // no such field; parse-tolerated only
+        }
+        bool ISchemaOptions.ReadOne(ParserContext ctx, string key)
+        {
+            switch (key)
+            {
+                case "verification": Verification = ctx.Tokens.ConsumeEnum<VerificationState>(); return true;
+                default: return false;
+            }
+        }
+
+        partial class Declaration
+        {
+            internal static Declaration Parse(ParserContext ctx)
+            {
+                Declaration decl = new();
+                ParserContext.ParseAggregate(ctx, (key, tok) =>
+                {
+                    switch (key)
+                    {
+                        case "number": decl.Number = ctx.Tokens.ConsumeInt32(); break;
+                        case "full_name": decl.FullName = ctx.Tokens.ConsumeString(); break;
+                        case "type": decl.Type = ctx.Tokens.ConsumeString(); break;
+                        case "reserved": decl.Reserved = ctx.Tokens.ConsumeBoolean(); break;
+                        case "repeated": decl.Repeated = ctx.Tokens.ConsumeBoolean(); break;
+                        default: tok.Throw(ErrorCode.UnexpectedField, "Unexpected field in declaration"); break;
+                    }
+                });
+                return decl;
             }
         }
 
@@ -2729,6 +3580,54 @@ namespace ProtoBuf.Reflection
         /// </summary>
         public static string GetFullyQualifiedName(this DescriptorProto message) 
             => message.FullyQualifiedName;
+
+        /// <summary>
+        /// Gets the parent file set of a file
+        /// </summary>
+        public static FileDescriptorSet GetParentFileSet(this FileDescriptorProto file) 
+            => file.Parent;
+
+        /// <summary>
+        /// Gets the parent message type of an enum
+        /// </summary>
+        public static DescriptorProto GetParentMessageType(this EnumDescriptorProto @enum) 
+            => @enum.Parent as DescriptorProto;
+
+        /// <summary>
+        /// Gets the parent message type of a message
+        /// </summary>
+        public static DescriptorProto GetParentMessageType(this DescriptorProto message) 
+            => message.Parent as DescriptorProto;
+
+        /// <summary>
+        /// Gets the parent message type of a field
+        /// </summary>
+        public static DescriptorProto GetParentMessageType(this FieldDescriptorProto field) 
+            => field.Parent as DescriptorProto;
+
+        /// <summary>
+        /// Gets the parent file of an enum
+        /// </summary>
+        public static FileDescriptorProto GetParentFile(this EnumDescriptorProto @enum) 
+            => @enum.Parent as FileDescriptorProto;
+
+        /// <summary>
+        /// Gets the parent file of a message
+        /// </summary>
+        public static FileDescriptorProto GetParentFile(this DescriptorProto message) 
+            => message.Parent as FileDescriptorProto;
+
+        /// <summary>
+        /// Gets the parent file of a service
+        /// </summary>
+        public static FileDescriptorProto GetParentFile(this ServiceDescriptorProto service) 
+            => service.Parent as FileDescriptorProto;
+
+        /// <summary>
+        /// Gets the parent service of a method
+        /// </summary>
+        public static ServiceDescriptorProto GetParentService(this MethodDescriptorProto method) 
+            => method.Parent as ServiceDescriptorProto;
     }
     
     internal static class ErrorExtensions
@@ -2794,6 +3693,7 @@ namespace ProtoBuf.Reflection
         public override string ToString() => Path;
         public string Path { get; set; }
         public bool IsPublic { get; set; }
+        public bool IsOption { get; set; }
         public Token Token { get; set; }
         public bool Used { get; set; }
     }
@@ -2857,7 +3757,7 @@ namespace ProtoBuf.Reflection
                 errors.Add(new Error(new Token(" ", lineNumber, columnNumber, TokenType.None, "", 0, file), s, isError, code));
             }
         }
-        internal string ToString(bool includeType) => Text.Length == 0
+        internal string ToString(bool includeType) => string.IsNullOrEmpty(Text)
                 ? $"{File}({LineNumber},{ColumnNumber}): {(includeType ? (IsError ? "error: " : "warning: ") : "")}{Message}"
                 : $"{File}({LineNumber},{ColumnNumber},{LineNumber},{ColumnNumber + Text.Length}): {(includeType ? (IsError ? "error: " : "warning: ") : "")}{Message}";
         /// <summary>
@@ -2943,6 +3843,7 @@ namespace ProtoBuf.Reflection
         bool ReadOne(ParserContext ctx, string key);
         byte[] ExtensionData { get; set; }
         string Extendee { get; }
+        FeatureSet Features { get; set; }
     }
 
     internal interface IHazNames
@@ -2957,6 +3858,18 @@ namespace ProtoBuf.Reflection
     internal class ParserContext : IDisposable
     {
         public AbortState AbortState { get; set; }
+
+        /// <summary>
+        /// The kind of entity whose options are being resolved, for checking an option field's
+        /// declared <c>targets</c>; null while not resolving options.
+        /// </summary>
+        internal FieldOptions.OptionTargetType? OptionTarget { get; set; }
+
+        /// <summary>
+        /// Supplies <see cref="UninterpretedOption.NamePart.RepeatIndex"/> values. Unique per
+        /// list element for the whole parse, so elements never collide across statements.
+        /// </summary>
+        private int nextRepeatIndex;
         private void ReadOne<T>(T obj) where T : class, ISchemaObject
         {
             AbortState oldState = AbortState;
@@ -3020,6 +3933,12 @@ namespace ProtoBuf.Reflection
                 bool isExtension = tokens.ConsumeIf(TokenType.Symbol, isBlock ? "[" : "(");
                 string key = tokens.Consume(TokenType.AlphaNumeric);
                 var keyToken = tokens.Previous;
+                if (isExtension && isBlock && tokens.ConsumeIf(TokenType.Symbol, "/"))
+                {
+                    // text format's expanded Any: `[type.googleapis.com/pkg.Type] { ... }`; a
+                    // bracketed name containing '/' is a type URL, never an extension
+                    key = key + "/" + tokens.Consume(TokenType.AlphaNumeric);
+                }
                 if (isExtension) tokens.Consume(TokenType.Symbol, isBlock ? "]" : ")");
 
                 if (!isExtension && key.StartsWith("."))
@@ -3030,38 +3949,80 @@ namespace ProtoBuf.Reflection
                 key = key.Trim();
                 if (isExtension || nameParts.Count == 0 || key.IndexOf('.') < 0)
                 {
-                    var name = new UninterpretedOption.NamePart { IsExtension = isExtension, name_part = key, Token = keyToken };
+                    var name = new UninterpretedOption.NamePart { IsExtension = isExtension, name_part = key, Token = keyToken, FromBlock = isBlock };
                     nameParts.Add(name);
                 }
                 else
                 {
                     foreach (var part in key.Split(Period, StringSplitOptions.RemoveEmptyEntries))
                     {
-                        var name = new UninterpretedOption.NamePart { IsExtension = false, name_part = part, Token = keyToken };
+                        var name = new UninterpretedOption.NamePart { IsExtension = false, name_part = part, Token = keyToken, FromBlock = isBlock };
                         nameParts.Add(name);
                     }
                 }
             } while (!(
             (isBlock && tokens.Is(TokenType.Symbol, "{"))
             || tokens.ConsumeIf(TokenType.Symbol, isBlock ? ":" : "=")));
+            if (!isBlock && nameParts.Count != 0) nameParts[nameParts.Count - 1].EndsStatement = true;
+
+            // Each name part becomes one level of the option hive, which is resolved recursively;
+            // a long dotted path such as `(x).r.r.r...` on a self-referencing message needs no
+            // braces at all, so the block-nesting limit alone does not bound it.
+            if (nameParts.Count > MaxOptionPathLength)
+            {
+                nameParts[nameParts.Count - 1].Token.Throw(ErrorCode.NestingTooDeep, $"option name path exceeds the maximum length of {MaxOptionPathLength} parts");
+            }
 
             if (tokens.ConsumeIf(TokenType.Symbol, "{"))
             {
-                if (obj == null) obj = new T();
-                bool any = false;
-                while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
+                // first-class message/aggregate-valued fields on the options types themselves;
+                // these are known shapes rather than extensions, so they bypass the option hive
+                if (nameParts.Count == 1 && !nameParts[0].IsExtension)
                 {
-                    ReadOption(ref obj, parent, nameParts);
-                    any = true;
-
-                    // comma between elements is optional
-                    var consumedComma = tokens.ConsumeIf(TokenType.Symbol, ",");
-
-                    // alternatively, semicolons are also valid element separators
-                    if (!consumedComma)
+                    switch (nameParts[0].name_part)
                     {
-                        tokens.ConsumeIf(TokenType.Symbol, ";");
+                        case "edition_defaults" when (obj ??= new T()) is FieldOptions fieldOptions:
+                            fieldOptions.EditionDefaults.Add(FieldOptions.EditionDefault.Parse(this));
+                            tokens.Consume(TokenType.Symbol, "}");
+                            return;
+                        case "feature_support" when (obj ??= new T()) is FieldOptions fieldOptions:
+                            fieldOptions.feature_support = FieldOptions.FeatureSupport.Parse(this);
+                            tokens.Consume(TokenType.Symbol, "}");
+                            return;
+                        case "feature_support" when (obj ??= new T()) is EnumValueOptions enumValueOptions:
+                            enumValueOptions.FeatureSupport = FieldOptions.FeatureSupport.Parse(this);
+                            tokens.Consume(TokenType.Symbol, "}");
+                            return;
+                        case "declaration" when (obj ??= new T()) is ExtensionRangeOptions extensionRangeOptions:
+                            extensionRangeOptions.Declarations.Add(ExtensionRangeOptions.Declaration.Parse(this));
+                            tokens.Consume(TokenType.Symbol, "}");
+                            return;
                     }
+                }
+
+                obj ??= new T();
+                if (!TryEnterNested(tokens.Previous)) return;
+                bool any = false;
+                try
+                {
+                    while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
+                    {
+                        ReadOption(ref obj, parent, nameParts);
+                        any = true;
+
+                        // comma between elements is optional
+                        var consumedComma = tokens.ConsumeIf(TokenType.Symbol, ",");
+
+                        // alternatively, semicolons are also valid element separators
+                        if (!consumedComma)
+                        {
+                            tokens.ConsumeIf(TokenType.Symbol, ";");
+                        }
+                    }
+                }
+                finally
+                {
+                    nestingDepth--;
                 }
                 if (!any)
                 {
@@ -3070,15 +4031,84 @@ namespace ProtoBuf.Reflection
                     obj.UninterpretedOptions.Add(newOption);
                 }
             }
+            else if (tokens.ConsumeIf(TokenType.Symbol, "["))
+            {
+                // a list value, i.e. the repeated form `foo: [a, b]`, or `foo: [{..}, {..}]`
+                // for a repeated message field. Each element is tagged with its position so
+                // that the option hive keeps the elements apart rather than merging them by name.
+                obj ??= new T();
+                while (!tokens.ConsumeIf(TokenType.Symbol, "]"))
+                {
+                    // Indexes come from a parse-wide counter rather than restarting per
+                    // statement, so that two list statements for the same field append to it
+                    // instead of colliding. Statements *inside* one element share an index,
+                    // which is what lets the hive merge them into a single value.
+                    var elementParts = WithRepeatIndex(nameParts, nextRepeatIndex++);
+                    if (tokens.ConsumeIf(TokenType.Symbol, "{"))
+                    {
+                        if (!TryEnterNested(tokens.Previous))
+                        {
+                            tokens.ConsumeIf(TokenType.Symbol, ",");
+                            continue;
+                        }
+                        bool anyElement = false;
+                        try
+                        {
+                            while (!tokens.ConsumeIf(TokenType.Symbol, "}"))
+                            {
+                                ReadOption(ref obj, parent, elementParts);
+                                anyElement = true;
+
+                                // comma between elements is optional; semicolons work too
+                                if (!tokens.ConsumeIf(TokenType.Symbol, ","))
+                                {
+                                    tokens.ConsumeIf(TokenType.Symbol, ";");
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            nestingDepth--;
+                        }
+                        if (!anyElement)
+                        {
+                            var emptyOption = new UninterpretedOption();
+                            emptyOption.Names.AddRange(elementParts);
+                            obj.UninterpretedOptions.Add(emptyOption);
+                        }
+                    }
+                    else
+                    {
+                        var scalarOption = new UninterpretedOption
+                        {
+                            AggregateValue = tokens.ConsumeString(true),
+                            Token = tokens.Previous
+                        };
+                        scalarOption.Names.AddRange(elementParts);
+                        obj.UninterpretedOptions.Add(scalarOption);
+                    }
+
+                    // comma between elements is optional
+                    tokens.ConsumeIf(TokenType.Symbol, ",");
+                }
+            }
             else
             {
                 var field = parent as FieldDescriptorProto;
                 bool isField = typeof(T) == typeof(FieldOptions) && field != null;
                 var singleKey = (nameParts.Count == 1 && !nameParts[0].IsExtension) ? nameParts[0].name_part : null;
+                // the aggregate form `features = { enum_type: CLOSED }` arrives here as the two
+                // parts [features, enum_type]; it means exactly `features.enum_type = CLOSED`
+                var featureKey = singleKey;
+                if (nameParts.Count == 2 && !nameParts[0].IsExtension && !nameParts[1].IsExtension
+                    && nameParts[0].name_part == "features" && nameParts[1].RepeatIndex is null)
+                {
+                    featureKey = "features." + nameParts[1].name_part;
+                }
                 if (singleKey == "default" && isField)
                 {
                     string defaultValue = tokens.ConsumeString(field.type == FieldDescriptorProto.Type.TypeBytes);
-                    nameParts[0].Token.RequireProto2(this);
+                    nameParts[0].Token.RequireProto2OrEditions(this);
                     ParseDefault(tokens.Previous, field.type, ref defaultValue);
                     if (defaultValue != null)
                     {
@@ -3092,10 +4122,14 @@ namespace ProtoBuf.Reflection
                 }
                 else
                 {
-                    if (obj == null) obj = new T();
+                    obj ??= new T();
                     if (singleKey == "deprecated")
                     {
                         obj.Deprecated = tokens.ConsumeBoolean();
+                    }
+                    else if (featureKey is not null && featureKey.StartsWith("features.") && TryParseFeature(featureKey, obj, nameParts[nameParts.Count - 1].Token))
+                    {
+                        // handled (or error already reported)
                     }
                     else if (singleKey == null || !obj.ReadOne(this, singleKey))
                     {
@@ -3109,6 +4143,82 @@ namespace ProtoBuf.Reflection
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Handles the first-class feature options (<c>features.field_presence</c> etc); these
+        /// are ordinary fields of FeatureSet rather than extensions, and only editions files may
+        /// set them. Language-scoped extension features (<c>features.(pb.cpp).*</c>) do not take
+        /// this path: the '(' splits the name into multiple parts, so it is never a single key.
+        /// </summary>
+        private bool TryParseFeature(string key, ISchemaOptions obj, Token token)
+        {
+            var tokens = Tokens;
+            if (!IsEditions)
+            {
+                Errors.Error(token, "features are only valid in editions", ErrorCode.ProtoSyntaxRequireProto2);
+                // still parse the value, so that the error does not cascade
+            }
+            var features = obj.Features ??= new FeatureSet();
+            switch (key)
+            {
+                case "features.field_presence":
+                    features.field_presence = tokens.ConsumeEnum<FeatureSet.FieldPresence>();
+                    return true;
+                case "features.enum_type":
+                    features.enum_type = tokens.ConsumeEnum<FeatureSet.EnumType>();
+                    return true;
+                case "features.repeated_field_encoding":
+                    features.repeated_field_encoding = tokens.ConsumeEnum<FeatureSet.RepeatedFieldEncoding>();
+                    return true;
+                case "features.utf8_validation":
+                    features.utf8_validation = tokens.ConsumeEnum<FeatureSet.Utf8Validation>();
+                    return true;
+                case "features.message_encoding":
+                    features.message_encoding = tokens.ConsumeEnum<FeatureSet.MessageEncoding>();
+                    return true;
+                case "features.json_format":
+                    features.json_format = tokens.ConsumeEnum<FeatureSet.JsonFormat>();
+                    return true;
+                case "features.enforce_naming_style":
+                    features.enforce_naming_style = tokens.ConsumeEnum<FeatureSet.EnforceNamingStyle>();
+                    return true;
+                case "features.default_symbol_visibility":
+                    features.DefaultSymbolVisibility = tokens.ConsumeEnum<FeatureSet.VisibilityFeature.DefaultSymbolVisibility>();
+                    return true;
+                case "features.enforce_proto_limits":
+                    features.EnforceProtoLimits = tokens.ConsumeEnum<FeatureSet.ProtoLimitsFeature.EnforceProtoLimits>();
+                    return true;
+                default:
+                    Errors.Error(token, $"unknown feature: '{key}'", ErrorCode.UnexpectedField);
+                    tokens.ConsumeString(true); // best-effort: consume the value and continue
+                    return true;
+            }
+        }
+
+        /// <summary>
+        /// Clones the given name parts, marking the final part with its position within a
+        /// list value. Only the final part is marked: it names the repeated field whose
+        /// elements need to stay separate.
+        /// </summary>
+        private static List<UninterpretedOption.NamePart> WithRepeatIndex(
+            List<UninterpretedOption.NamePart> nameParts, int repeatIndex)
+        {
+            var clone = new List<UninterpretedOption.NamePart>(nameParts);
+            if (clone.Count != 0)
+            {
+                var last = clone[clone.Count - 1];
+                clone[clone.Count - 1] = new UninterpretedOption.NamePart
+                {
+                    IsExtension = last.IsExtension,
+                    name_part = last.name_part,
+                    Token = last.Token,
+                    RepeatIndex = repeatIndex,
+                    FromBlock = last.FromBlock,
+                    EndsStatement = last.EndsStatement,
+                };
+            }
+            return clone;
         }
 
         private void ParseDefault(Token token, FieldDescriptorProto.Type type, ref string defaultValue)
@@ -3133,6 +4243,9 @@ namespace ProtoBuf.Reflection
                         case "-inf":
                         case "nan":
                             break;
+                        case "-nan":
+                            defaultValue = "nan"; // as protoc normalises it
+                            break;
                         default:
                             if (TokenExtensions.TryParseDouble(defaultValue, out var val))
                             {
@@ -3151,6 +4264,9 @@ namespace ProtoBuf.Reflection
                         case "inf":
                         case "-inf":
                         case "nan":
+                            break;
+                        case "-nan":
+                            defaultValue = "nan"; // as protoc normalises it
                             break;
                         default:
                             if (TokenExtensions.TryParseSingle(defaultValue, out var val))
@@ -3232,6 +4348,10 @@ namespace ProtoBuf.Reflection
         private static readonly char[] ExponentChars = { 'e', 'E' };
         private static string Format(float val)
         {
+            if (IsRoundableInteger(val))
+            {
+                return val.ToString("0e+00", CultureInfo.InvariantCulture);
+            }
             string s = val.ToString(CultureInfo.InvariantCulture);
             return s.IndexOfAny(ExponentChars) < 0 ? s
                 : val.ToString("0e+00", CultureInfo.InvariantCulture);
@@ -3239,9 +4359,61 @@ namespace ProtoBuf.Reflection
 
         private static string Format(double val)
         {
+            if (IsRoundableInteger(val))
+            {
+                return val.ToString("0e+00", CultureInfo.InvariantCulture);
+            }
             string s = val.ToString(CultureInfo.InvariantCulture).ToUpperInvariant();
             return s.IndexOfAny(ExponentChars) < 0 ? s
                 :  val.ToString("0e+00", CultureInfo.InvariantCulture);
+        }
+
+        private static bool IsRoundableInteger(double val)
+        {
+            // looking for integers that are XXXX00000, such that XXXXe+NN is
+            // shorter; matches modern protoc's rendering of such default values
+            if (Math.Abs(val) > 100000)
+            {
+                try
+                {
+                    checked
+                    {
+                        var i64 = (long)val;
+                        return val == i64 && (i64 % 100000) == 0;
+                    }
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Parses the body of a text-format aggregate value (the content between '{' and '}',
+        /// with the braces handled by the caller): a sequence of <c>key: value</c> pairs with
+        /// optional comma separators. The callback is positioned to consume the value.
+        /// </summary>
+        internal static void ParseAggregate(ParserContext ctx, Action<string, Token> onField)
+        {
+            var tokens = ctx.Tokens;
+            try
+            {
+                while (!tokens.Is(TokenType.Symbol, "}"))
+                {
+                    var tok = tokens.Read();
+                    var key = tokens.Consume(TokenType.AlphaNumeric);
+                    tokens.Consume(TokenType.Symbol, ":");
+                    onField(key, tok);
+                    if (!tokens.Is(TokenType.Symbol, "}"))
+                    {
+                        tokens.ConsumeIf(TokenType.Symbol, ",");
+                    }
+                }
+            }
+            catch (ParserException ex)
+            {
+                ctx.Errors.Error(ex);
+                tokens.SkipToEndObject();
+            }
         }
 
         public T ParseOptionBlock<T>(T obj, ISchemaObject parent = null) where T : class, ISchemaOptions, new()
@@ -3295,12 +4467,20 @@ namespace ProtoBuf.Reflection
             try
             {
                 tokens.Consume(TokenType.Symbol, "{");
-                while (tokens.Peek(out var token) && !token.Is(TokenType.Symbol, "}"))
+                if (!TryEnterNested(tokens.Previous)) return false;
+                try
                 {
-                    if (!tokens.ConsumeIf(TokenType.Symbol, ";"))
+                    while (tokens.Peek(out var token) && !token.Is(TokenType.Symbol, "}"))
                     {
-                        ReadOne(obj);
+                        if (!tokens.ConsumeIf(TokenType.Symbol, ";"))
+                        {
+                            ReadOne(obj);
+                        }
                     }
+                }
+                finally
+                {
+                    nestingDepth--;
                 }
                 tokens.Consume(TokenType.Symbol, "}");
                 return true;
@@ -3311,6 +4491,45 @@ namespace ProtoBuf.Reflection
                 tokens.SkipToEndObject();
             }
             // obj = null;
+            return false;
+        }
+
+        /// <summary>
+        /// Maximum nesting of '{' blocks (message bodies, oneofs, services, option aggregates) in one
+        /// file. The parser recurses once per level, and a stack overflow cannot be caught, so deep
+        /// input must be refused before it reaches the stack limit.
+        /// </summary>
+        internal const int MaxNestingDepth = 100;
+
+        /// <summary>
+        /// Maximum number of parts in an option name, counting dotted parts and enclosing aggregate
+        /// blocks alike. Option resolution recurses once per part. This is deliberately larger than
+        /// <see cref="MaxNestingDepth"/>, so that a dotted name inside an aggregate nested to the
+        /// block limit is still accepted.
+        /// </summary>
+        internal const int MaxOptionPathLength = 2 * MaxNestingDepth;
+        private int nestingDepth;
+
+        /// <summary>
+        /// Called just after a '{' has been consumed. Returns true (and counts the level) when the
+        /// block may be parsed; otherwise reports an error, skips to the matching '}' and returns false.
+        /// </summary>
+        private bool TryEnterNested(Token openBrace)
+        {
+            if (nestingDepth < MaxNestingDepth)
+            {
+                nestingDepth++;
+                return true;
+            }
+            Errors.Error(openBrace, $"maximum nesting depth of {MaxNestingDepth} exceeded", ErrorCode.NestingTooDeep);
+            // skip the rest of this block without recursing; the opening '{' is already consumed
+            int open = 1;
+            while (open > 0 && Tokens.Peek(out var token))
+            {
+                Tokens.Consume();
+                if (token.Is(TokenType.Symbol, "{")) open++;
+                else if (token.Is(TokenType.Symbol, "}")) open--;
+            }
             return false;
         }
         public ParserContext(FileDescriptorProto file, Peekable<Token> tokens, List<Error> errors)
@@ -3328,6 +4547,21 @@ namespace ProtoBuf.Reflection
                 return string.IsNullOrEmpty(syntax) ? FileDescriptorProto.SyntaxProto2 : syntax;
             }
         }
+
+        /// <summary>
+        /// The effective edition of the file being parsed; legacy syntaxes map onto the
+        /// placeholder editions so that feature defaults resolve uniformly.
+        /// </summary>
+        public Edition Edition
+        {
+            get
+            {
+                if (_file.ShouldSerializeEdition()) return _file.Edition;
+                return Syntax == FileDescriptorProto.SyntaxProto3 ? Edition.EditionProto3 : Edition.EditionProto2;
+            }
+        }
+
+        internal bool IsEditions => Syntax == FileDescriptorProto.SyntaxEditions;
 
         private readonly FileDescriptorProto _file;
         public Peekable<Token> Tokens { get; }

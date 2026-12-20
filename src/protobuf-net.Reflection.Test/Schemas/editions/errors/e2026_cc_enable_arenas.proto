@@ -1,0 +1,5 @@
+edition = "2026";
+option cc_enable_arenas = true;
+message Thing {
+  int32 a = 1;
+}

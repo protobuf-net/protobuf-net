@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>ProtoBuf.BuildTools</RootNamespace>
@@ -6,6 +6,7 @@
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);RS2007;NU5128</NoWarn>
+    <Title>protobuf-net.BuildTools.Legacy</Title>
     <Description>Analyzer and Generator support for protobuf-net, using build SDK 3</Description>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoPackageAnalysis>true</NoPackageAnalysis>
@@ -14,6 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Pack="false" PrivateAssets="all" VersionOverride="3.8.0" />
     <None Include="$(OutputPath)/$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
   </ItemGroup>
@@ -29,38 +31,38 @@
     <Compile Include="../protobuf-net.BuildTools/Internal/**/*.cs" Link="Internal" />
     <Compile Include="../protobuf-net.BuildTools/Analyzers/DataContractAnalyzer.cs" />
     <Compile Include="../protobuf-net.BuildTools/Analyzers/ServiceContractAnalyzer.cs" />
+    <Compile Include="../protobuf-net.BuildTools/CodeFixes/**/*.cs" />
+    <!-- the AOT migration analyzer and its fixer are deliberately *not* here: this package exists to
+         serve very old SDKs, which do not get ProtoModelGenerator, so no [ProtoModel] can exist and
+         both would be inert. Note the asymmetry that made this a build break rather than a no-op -
+         the analyzers above are listed by name, the code fixes by glob, so a new fixer arrives here
+         on its own unless it is removed. -->
+    <Compile Remove="../protobuf-net.BuildTools/CodeFixes/UseAotModelCodeFixProvider.cs" />
+    <Compile Remove="../protobuf-net.BuildTools/CodeFixes/AddProtoModelCodeFixProvider.cs" />
+    <!-- same for the gRPC one: it fixes PBN4016, which GrpcMigrationAnalyzer reports, and that analyzer
+         is not listed above either -->
+    <Compile Remove="../protobuf-net.BuildTools/CodeFixes/UseGeneratedClientFactoryCodeFixProvider.cs" />
+    <!-- Internal/** is a glob too, so the gRPC generator's plan types arrive here on their own.
+         Legacy serves very old SDKs, which never get GrpcProxyGenerator (generators are listed by
+         name, above), so these would be dead weight. Same reasoning as the AOT fixers. -->
+    <Compile Remove="../protobuf-net.BuildTools/Internal/Grpc/**/*.cs" />
+    <!-- and the Connect generator's, for the same reason. Note this is not optional tidiness: the
+         Connect plan reuses DiagnosticInfo and GrpcInterfaceModel from Internal/Grpc, which is removed
+         above, so leaving it in is a build break rather than dead weight - which is how it was found. -->
+    <Compile Remove="../protobuf-net.BuildTools/Internal/Connect/**/*.cs" />
     <Compile Include="../protobuf-net.BuildTools/Generators/ProtoFileGenerator.cs" Link="ProtoFileGenerator.cs" />
   </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/any.proto" Link="google/protobuf/any.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/api.proto" Link="google/protobuf/api.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/descriptor.proto" Link="google/protobuf/descriptor.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/duration.proto" Link="google/protobuf/duration.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/empty.proto" Link="google/protobuf/empty.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/field_mask.proto" Link="google/protobuf/field_mask.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/source_context.proto" Link="google/protobuf/source_context.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/struct.proto" Link="google/protobuf/struct.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/timestamp.proto" Link="google/protobuf/timestamp.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/type.proto" Link="google/protobuf/type.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/wrappers.proto" Link="google/protobuf/wrappers.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/protobuf/compiler/plugin.proto" Link="google/protobuf/compiler/plugin.proto" />
-
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/calendar_period.proto" Link="google/type/calendar_period.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/color.proto" Link="google/type/color.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/date.proto" Link="google/type/date.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/datetime.proto" Link="google/type/datetime.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/dayofweek.proto" Link="google/type/dayofweek.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/expr.proto" Link="google/type/expr.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/fraction.proto" Link="google/type/fraction.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/latlng.proto" Link="google/type/latlng.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/money.proto" Link="google/type/money.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/month.proto" Link="google/type/month.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/postal_address.proto" Link="google/type/postal_address.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/quaternion.proto" Link="google/type/quaternion.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/google/type/timeofday.proto" Link="google/type/timeofday.proto" />
-
-        <EmbeddedResource Include="../protobuf-net.Reflection/protobuf-net/bcl.proto" Link="protobuf-net/bcl.proto" />
-        <EmbeddedResource Include="../protobuf-net.Reflection/protobuf-net/protogen.proto" Link="protobuf-net/protogen.proto" />
+        <!-- every .proto protobuf-net.Reflection embeds, by the same globs: a hand-kept list here
+             fell behind (google/api, google/rpc, the *_features.proto set), so an import that
+             resolved in protogen and on the website failed in a build. LinkBase keeps the
+             resource names exactly as the old per-file Link values gave them. -->
+        <EmbeddedResource Include="../protobuf-net.Reflection/google/**/*.proto" LinkBase="google" />
+        <EmbeddedResource Include="../protobuf-net.Reflection/protobuf-net/**/*.proto" LinkBase="protobuf-net" />
     </ItemGroup>
+  <PropertyGroup Label="package validation">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>$(ProtoBufPackageBaseline)</PackageValidationBaselineVersion>
+  </PropertyGroup>
 </Project>
