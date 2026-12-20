@@ -248,7 +248,7 @@ internal static readonly DiagnosticDescriptor DeclaredAndIgnored = new(
             title: nameof(DataContractAnalyzer) + "." + nameof(NullableMemberInitialized),
             messageFormat: "'{0}' is nullable, but its initializer gives it a value; null is not written, so a null comes back as that value{1}. To fix: {2}.",
             category: Literals.CategoryUsage,
-            defaultSeverity: DiagnosticSeverity.Warning,
+            defaultSeverity: DiagnosticSeverity.Info,
             isEnabledByDefault: true,
             helpLinkUri: "https://docs.protobuf-net.dev/rules/PBN0029");
 
@@ -257,7 +257,7 @@ internal static readonly DiagnosticDescriptor DeclaredAndIgnored = new(
             title: nameof(DataContractAnalyzer) + "." + nameof(NonNullableMemberLeftNull),
             messageFormat: "'{0}' is non-nullable, but {1}; {2}. To fix: {3}.",
             category: Literals.CategoryUsage,
-            defaultSeverity: DiagnosticSeverity.Warning,
+            defaultSeverity: DiagnosticSeverity.Info,
             isEnabledByDefault: true,
             helpLinkUri: "https://docs.protobuf-net.dev/rules/PBN0030");
 
@@ -592,7 +592,7 @@ internal static readonly DiagnosticDescriptor DeclaredAndIgnored = new(
                     // one of these are honoured, not ignored, and must not be reported as an error
                     case "DataContractAttribute" when ac.InNamespace("System", "Runtime", "Serialization"):
                     case "XmlTypeAttribute" when ac.InNamespace("System", "Xml", "Serialization"):
-                        Context().SetOtherContractFamily();
+                        Context().SetOtherContractFamily(isDataContract: ac.Name == "DataContractAttribute");
                         break;
                     case nameof(ProtoIncludeAttribute) when ac.InProtoBufNamespace():
                         Context().AddInclude(type, attrib);

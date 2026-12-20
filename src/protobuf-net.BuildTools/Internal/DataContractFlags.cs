@@ -42,5 +42,22 @@ namespace ProtoBuf.BuildTools.Internal
         /// message rather than as a collection.
         /// </summary>
         IgnoreListHandling = 1 << 6,
+
+        /// <summary>
+        /// The type carries <c>[DataContract]</c>, without which a <c>[DataMember]</c> means nothing.
+        /// </summary>
+        IsDataContract = 1 << 7,
+
+        /// <summary>
+        /// <c>[ProtoContract(UseProtoMembersOnly = true)]</c>: the other families' attributes are not
+        /// considered, whatever markers the type carries.
+        /// </summary>
+        UseProtoMembersOnly = 1 << 8,
+
+        /// <summary>
+        /// <c>[ProtoContract(InferTagFromName = true)]</c>: a <c>[DataMember]</c> needs no <c>Order</c>,
+        /// since the field numbers are worked out from the names.
+        /// </summary>
+        InferTagFromName = 1 << 9,
     }
 }

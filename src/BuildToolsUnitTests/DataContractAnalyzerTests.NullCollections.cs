@@ -220,7 +220,7 @@ public class Foo {{
         // the message suggests only what works: an initializer needs a constructor that runs,
         // null-wrapping needs a member that is written, and with no constructor a callback is left
         [Theory]
-        [InlineData("[ProtoContract]", "[System.Runtime.Serialization.DataMember(Order = 1)] public List<int> Items { get; set; } = null!;",
+        [InlineData("[ProtoContract, System.Runtime.Serialization.DataContract]", "[System.Runtime.Serialization.DataMember(Order = 1)] public List<int> Items { get; set; } = null!;",
             "declare it nullable, or initialize it")]
         [InlineData("[ProtoContract(SkipConstructor = true)]", "[ProtoMember(1)] public List<int> Items { get; set; } = new();",
             "declare it nullable, mark it [NullWrappedCollection] so that an empty one is written (this changes the wire format), or restore it in a deserialization callback")]
@@ -272,6 +272,168 @@ public class Derived : Base { }");
             Assert.Contains("'Items'", diag.GetMessage(CultureInfo.InvariantCulture));
         }
 
+        private const string LazyOverride = "private List<int>? _items; public override List<int> Items { get => _items ??= new(); set => _items = value; }";
+
+        private Task<List<Diagnostic>> HierarchyDiagnosticsAsync(string baseKind, string subTypes, string include = "ProtoInclude(10, typeof(D))")
+            => NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+[ProtoContract, {include}]
+public {baseKind} B {{
+    [ProtoMember(1)] public virtual List<int> Items {{ get; set; }} = null!;
+    [MemberNotNull(nameof(Items))] protected void Init() => Items = new();
+    [ProtoAfterDeserialization] public virtual void After() {{ }}
+}}
+{subTypes}");
+
+        // an abstract type is only ever read as one of its sub-types, so it is enough that each of
+        // their constructors assigns the member (probed)
+        [Theory]
+        [InlineData("[ProtoContract] public class D : B { public D() { Items = new(); } }")]
+        [InlineData("[ProtoContract] public class D : B { private D() { this.Items = new(); } }")]
+        [InlineData("[ProtoContract] public class D : B { public D() { base.Items = new(); } }")]
+        [InlineData("[ProtoContract] public class D : B { public D() { Init(); } }")]
+        // or makes up for it otherwise: in its override of the root's callback, or of the property
+        [InlineData("[ProtoContract] public class D : B { public override void After() => Items ??= new(); }")]
+        [InlineData("[ProtoContract] public class D : B { public override List<int> Items { get; set; } = new(); }")]
+        [InlineData("[ProtoContract] public class D : B { private List<int>? _items; public override List<int> Items { get => _items ??= new(); set => _items = value; } }")]
+        // every one of them
+        [InlineData(@"[ProtoContract] public class D : B { public D() { Items = new(); } }
+                      [ProtoContract] public class E : B { public E() { Items = new(); } }", "ProtoInclude(10, typeof(D)), ProtoInclude(11, typeof(E))")]
+        // by way of what lies between: an abstract type in the middle is constructed by its sub-type
+        [InlineData(@"[ProtoContract, ProtoInclude(10, typeof(E))] public abstract class D : B { }
+                      [ProtoContract] public class E : D { public E() { Items = new(); } }")]
+        [InlineData(@"[ProtoContract, ProtoInclude(10, typeof(E))] public abstract class D : B { protected D() { } protected D(int x) { Items = new(); } }
+                      [ProtoContract] public class E : D { public E() : base(1) { } }")]
+        // no answer for a sub-type is no answer for the base: a chained constructor may assign
+        // anything, and with none to call it cannot be deserialized (PBN0015)
+        [InlineData("[ProtoContract] public class D : B { public D() : this(1) { } public D(int x) { Items = new(); } }")]
+        [InlineData("[ProtoContract] public class D : B { public D(int x) { } }")]
+        // ...even where another sub-type plainly leaves it alone
+        [InlineData(@"[ProtoContract] public class D : B { public D() : this(1) { } public D(int x) { Items = new(); } }
+                      [ProtoContract] public class E : B { }", "ProtoInclude(10, typeof(D)), ProtoInclude(11, typeof(E))")]
+        // nor is there one with no sub-type in sight: linked by name, or not linked here at all
+        [InlineData("[ProtoContract] public class D : B { public D() { Items = new(); } }", "ProtoInclude(10, \"D\")")]
+        [InlineData("", "ProtoReserved(5)")]
+        public async Task DoesNotReportAbstractBaseWhenEverySubTypeInitializes(string subTypes, string include = "ProtoInclude(10, typeof(D))")
+        {
+            Assert.Empty(await HierarchyDiagnosticsAsync("abstract class", subTypes, include));
+        }
+
+        // ...and one that leaves it alone is read with a null, whatever the others do (probed)
+        [Theory]
+        [InlineData("abstract class", "sub-type 'E'", @"[ProtoContract] public class D : B { public D() { Items = new(); } }
+                      [ProtoContract] public class E : B { }", "ProtoInclude(10, typeof(D)), ProtoInclude(11, typeof(E))")]
+        [InlineData("abstract class", "sub-type 'D'", @"[ProtoContract, ProtoInclude(10, typeof(E))] public class D : B { }
+                      [ProtoContract] public class E : D { public E() { Items = new(); } }")]
+        // protobuf-net calls the parameterless one
+        [InlineData("abstract class", "sub-type 'D'", "[ProtoContract] public class D : B { public D() { } public D(List<int> items) { Items = items; } }")]
+        // an override that is no better off, a property that only hides it, and a callback of its own,
+        // which never runs
+        [InlineData("abstract class", "sub-type 'D'", "[ProtoContract] public class D : B { public new List<int> Items { get; set; } = new(); }")]
+        [InlineData("abstract class", "sub-type 'D'", "[ProtoContract] public class D : B { public override List<int> Items { get; set; } = null!; }")]
+        [InlineData("abstract class", "sub-type 'D'", "[ProtoContract] public class D : B { [ProtoAfterDeserialization] public void Mine() => Items ??= new(); }")]
+        // a base that is not abstract can be read as itself, and then no sub-type's constructor runs
+        [InlineData("class", "instance", "[ProtoContract] public class D : B { public D() { Items = new(); } }")]
+        public async Task ReportsBaseWhenSomeConcreteTypeLeavesItNull(string baseKind, string constructs, string subTypes, string include = "ProtoInclude(10, typeof(D))")
+        {
+            var diag = Assert.Single(await HierarchyDiagnosticsAsync(baseKind, subTypes, include));
+            Assert.StartsWith($"'Items' is a non-nullable collection, but nothing assigns it when protobuf-net constructs the {constructs};", diag.GetMessage(CultureInfo.InvariantCulture));
+        }
+
+        // an abstract type is constructed through whichever constructor the concrete type picks, so an
+        // assignment in any of them counts, and the sub-type need not assign it again
+        [Theory]
+        [InlineData("protected B(List<int> items) { Items = items; }")]
+        [InlineData("protected B() { } protected B(List<int> items) { Items = items; }")]
+        public async Task DoesNotReportAbstractBaseThatAssignsInAnyConstructor(string constructors)
+        {
+            Assert.Empty(await NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract, ProtoInclude(10, typeof(D))]
+public abstract class B {{
+    [ProtoMember(1)] public List<int> Items {{ get; set; }}
+    {constructors}
+}}
+[ProtoContract] public class D : B {{ public D() : base(new List<int>()) {{ }} }}"));
+        }
+
+        // the sub-type of a generic base derives from a construction of it, and what is above the base
+        // says nothing about its members - here it is a chain that would otherwise be unanswerable
+        [Theory]
+        [InlineData("Items = new();", 0)]
+        [InlineData("", 1)]
+        public async Task ReportsGenericAbstractBaseByItsSubTypes(string constructor, int expected)
+        {
+            var diags = await NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+public abstract class Root {{ protected Root() : this(1) {{ }} protected Root(int x) {{ }} }}
+[ProtoContract, ProtoInclude(10, typeof(D))]
+public abstract class B<T> : Root {{
+    [ProtoMember(1)] public List<T> Items {{ get; set; }} = null!;
+}}
+[ProtoContract] public class D : B<int> {{ public D() {{ {constructor} }} }}");
+
+            Assert.Equal(expected, diags.Count);
+        }
+
+        // only the root's callbacks run, so one first declared further down restores nothing, whoever
+        // overrides it (probed)
+        [Fact]
+        public async Task ReportsWhenTheOverriddenCallbackIsNotTheRoots()
+        {
+            var diag = Assert.Single(await NullCollectionDiagnosticsAsync(@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract, ProtoInclude(10, typeof(B))] public abstract class A { }
+[ProtoContract, ProtoInclude(10, typeof(D))]
+public abstract class B : A {
+    [ProtoMember(1)] public List<int> Items { get; set; } = null!;
+    [ProtoAfterDeserialization] public virtual void After() { }
+}
+[ProtoContract] public class D : B { public override void After() => Items ??= new(); }"));
+            Assert.Contains("constructs the sub-type 'D'", diag.GetMessage(CultureInfo.InvariantCulture));
+        }
+
+        // an override is usually in a file of its own, and means the same there
+        [Theory]
+        [InlineData("null!", 1)]
+        [InlineData("default!", 1)]
+        [InlineData("new()", 0)]
+        public async Task ReadsAnOverrideInAnotherFile(string initializer, int expected)
+        {
+            var diagnostics = await AnalyzeMultiFileAsync(new List<string>
+            {
+@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract, ProtoInclude(10, typeof(D))]
+public abstract class B
+{
+    [ProtoMember(1)] public virtual List<int> Items { get; set; } = null!;
+}",
+$@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract]
+public class D : B
+{{
+    public override List<int> Items {{ get; set; }} = {initializer};
+}}",
+            });
+
+            Assert.Equal(expected, diagnostics.Count(x => x.Descriptor == DataContractAnalyzer.NonNullableCollectionLeftNull));
+        }
+
         // SkipConstructor belongs to the concrete type being read, so a sub-type that sets it leaves
         // the members it inherits unconstructed as well, whatever the base says (probed)
         [Theory]
@@ -295,6 +457,34 @@ public class Derived : Base {{ }}");
             var diag = Assert.Single(diags);
             Assert.StartsWith("'Items' is a non-nullable collection, but SkipConstructor on the sub-type 'Derived' means no constructor or initializer runs when one is deserialized;", diag.GetMessage(CultureInfo.InvariantCulture));
             Assert.Equal("false", diag.Properties["Constructed"]);
+        }
+
+        // ...unless the sub-type makes up for it, by overriding the callback its root declares, or the
+        // property itself with a getter that does not hand out the null (probed)
+        [Theory]
+        [InlineData(LazyOverride, LazyOverride, null)]
+        [InlineData(LazyOverride, "public override List<int> Items { get; set; } = new();", "E")]
+        [InlineData("public override void After() => Items ??= new();", "public override void After() => Items ??= new();", null)]
+        [InlineData("public override void After() => Items ??= new();", "", "E")]
+        [InlineData("", "public override void After() => Items ??= new();", "D")]
+        public async Task ReportsOnlySubTypesThatSkipConstructorAndLeaveItNull(string first, string second, string? reported)
+        {
+            var diags = await NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract, ProtoInclude(10, typeof(D)), ProtoInclude(11, typeof(E))]
+public class B {{
+    [ProtoMember(1)] public virtual List<int> Items {{ get; set; }} = new();
+    [ProtoAfterDeserialization] public virtual void After() {{ }}
+}}
+[ProtoContract(SkipConstructor = true)] public class D : B {{ {first} }}
+[ProtoContract(SkipConstructor = true)] public class E : B {{ {second} }}");
+
+            // the base's own: an override with storage of its own is reported where it is declared as well
+            var messages = diags.Select(x => x.GetMessage(CultureInfo.InvariantCulture)).Where(x => x.Contains("on the sub-type")).ToList();
+            if (reported is null) Assert.Empty(messages);
+            else Assert.Contains($"SkipConstructor on the sub-type '{reported}' means", Assert.Single(messages));
         }
 
         // ...at any depth, and whichever level sets it, so long as that level is concrete (probed)
@@ -378,10 +568,11 @@ public class Derived : Base { }");
         [InlineData("#nullable enable", "[ProtoContract(SkipConstructor = true, Surrogate = typeof(FooSurrogate))]", "[ProtoMember(1)] public List<int> Items { get; set; } = new();")]
         // with no parameterless constructor there is nothing to deserialize into - PBN0015's error
         [InlineData("#nullable enable", "[ProtoContract]", "[ProtoMember(1)] public List<int> Items { get; set; } public Foo(int x) { Items = null!; }")]
-        // an abstract type is constructed through whichever constructor the concrete type picks, so
-        // an assignment in any of them counts
-        [InlineData("#nullable enable", "[ProtoContract]", "[ProtoMember(1)] public List<int> Items { get; set; } protected Foo(List<int> items) { Items = items; }", "abstract class")]
-        [InlineData("#nullable enable", "[ProtoContract]", "[ProtoMember(1)] public List<int> Items { get; set; } protected Foo() { } protected Foo(List<int> items) { Items = items; }", "abstract class")]
+        // the compiler accepts an `out` argument as assigning it, and a `ref` one is there to be assigned
+        [InlineData("#nullable enable", "[ProtoContract]", @"[ProtoMember(1)] public List<int> Items;
+                      public Foo() { Make(out Items); } private static void Make(out List<int> items) => items = new();")]
+        [InlineData("#nullable enable", "[ProtoContract]", @"[ProtoMember(1)] public List<int> Items;
+                      public Foo() { Ensure(ref Items!); } private static void Ensure(ref List<int>? items) => items ??= new();")]
         // constructed as usual and never written: whatever the constructor left, deserialized or not
         [InlineData("#nullable enable", "[ProtoContract]", "public List<int> Cache { get; set; } = null!;")]
         // a hand-written serializer does its own constructing
@@ -485,19 +676,70 @@ public record Derived() : Base(new List<int>());
             Assert.Empty(diags);
         }
 
-        // ImplicitFields writes members that carry no attribute at all
-        [Fact]
-        public async Task ReportsImplicitFieldsMember()
-        {
-            var diag = Assert.Single(await NullCollectionDiagnosticsAsync(@"
+        private Task<List<Diagnostic>> MemberDiagnosticsAsync(string contract, string member)
+            => NullCollectionDiagnosticsAsync($@"
 #nullable enable
 using ProtoBuf;
+using System;
 using System.Collections.Generic;
-[ProtoContract(ImplicitFields = ImplicitFields.AllPublic)]
-public class Foo {
-    public List<int> Items { get; set; } = null!;
-}"));
+using System.Runtime.Serialization;
+{contract}
+public class Foo {{
+    {member}
+}}");
+
+        // a [DataMember] is only read on a [DataContract], and only with an Order to be its field number
+        // unless that is inferred; anything else is never written, so what is left in it is not
+        // protobuf-net's doing (probed)
+        [Theory]
+        [InlineData(true, "[ProtoContract, DataContract]", "[DataMember(Order = 1)]")]
+        [InlineData(true, "[ProtoContract(InferTagFromName = true), DataContract]", "[DataMember]")]
+        [InlineData(true, "[ProtoContract]", "[field: ProtoMember(1)]")]
+        [InlineData(false, "[ProtoContract]", "[DataMember(Order = 1)]")]
+        [InlineData(false, "[ProtoContract, System.Xml.Serialization.XmlType]", "[DataMember(Order = 1)]")]
+        [InlineData(false, "[ProtoContract, DataContract]", "[DataMember]")]
+        [InlineData(false, "[ProtoContract, DataContract]", "[DataMember(Order = 0)]")]
+        [InlineData(false, "[ProtoContract, DataContract]", "[DataMember(Order = 1), ProtoIgnore]")]
+        [InlineData(false, "[ProtoContract(UseProtoMembersOnly = true), DataContract]", "[DataMember(Order = 1)]")]
+        public async Task ReportsOnlyWhereTheAttributesAreRead(bool reported, string contract, string attributes)
+        {
+            var diags = await MemberDiagnosticsAsync(contract, attributes + " public List<int> Items { get; set; } = null!;");
+            Assert.Equal(reported ? 1 : 0, diags.Count);
+        }
+
+        // ImplicitFields writes members that carry no attribute at all: with AllPublic a public field
+        // or a property with a public getter, with AllFields any field, backing fields included (probed)
+        [Theory]
+        [InlineData("AllPublic", "public List<int> Items { get; set; } = null!;")]
+        [InlineData("AllPublic", "public List<int> Items { get; private set; } = null!;")]
+        [InlineData("AllPublic", "public List<int> Items = null!;")]
+        [InlineData("AllPublic", "[ProtoMember(1)] private List<int> Items = null!;")]
+        [InlineData("AllFields", "private List<int> Items = null!;")]
+        [InlineData("AllFields", "private List<int> Items { get; set; } = null!;")]
+        // the field behind the property is what is written, and it carries no [ProtoIgnore]
+        [InlineData("AllFields", "[ProtoIgnore] public List<int> Items { get; set; } = null!;")]
+        public async Task ReportsImplicitFieldsMember(string mode, string member)
+        {
+            var diag = Assert.Single(await MemberDiagnosticsAsync($"[ProtoContract(ImplicitFields = ImplicitFields.{mode})]", member));
             Assert.StartsWith("'Items' is a non-nullable collection, but nothing assigns it", diag.GetMessage(CultureInfo.InvariantCulture));
+        }
+
+        // ...and nothing else, so a private cache on an AllPublic contract is the compiler's business.
+        // [DataMember] does not bring it back: an implicit mode honours only protobuf-net's attributes
+        [Theory]
+        [InlineData("AllPublic", "private List<int> _cache = null!;")]
+        [InlineData("AllPublic", "internal List<int> Cache { get; set; } = null!;")]
+        [InlineData("AllPublic", "public List<int> Cache { private get; set; } = null!;")]
+        [InlineData("AllPublic", "[DataMember(Order = 1)] private List<int> _cache = null!;")]
+        [InlineData("AllPublic", "[ProtoIgnore] public List<int> Cache { get; set; } = null!;")]
+        [InlineData("AllPublic", "[NonSerialized] public List<int> Cache = null!;")]
+        [InlineData("AllFields", "[ProtoIgnore] private List<int> _cache = null!;")]
+        [InlineData("AllFields", "[NonSerialized] private List<int> _cache = null!;")]
+        [InlineData("AllFields", "[field: NonSerialized] public List<int> Cache { get; set; } = null!;")]
+        [InlineData("AllFields", "[field: ProtoIgnore] public List<int> Cache { get; set; } = null!;")]
+        public async Task DoesNotReportMemberThatImplicitFieldsLeavesOut(string mode, string member)
+        {
+            Assert.Empty(await MemberDiagnosticsAsync($"[ProtoContract(ImplicitFields = ImplicitFields.{mode})]", member));
         }
 
         // only an IEnumerable<T> is a collection to protobuf-net: a contract implementing just the

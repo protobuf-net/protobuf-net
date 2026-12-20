@@ -64,7 +64,7 @@ public {kind} Foo{bases} {{
         {
             var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
                 NullMemberSource("[ProtoContract]", body)));
-            Assert.Equal(DiagnosticSeverity.Warning, diag.Severity);
+            Assert.Equal(DiagnosticSeverity.Info, diag.Severity);
             Assert.StartsWith("'V' is nullable, but its initializer gives it a value; null is not written, so a null comes back as that value",
                 diag.GetMessage(CultureInfo.InvariantCulture));
 
@@ -273,7 +273,7 @@ public partial class Foo
         {
             var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NonNullableMemberLeftNull,
                 NullMemberSource("[ProtoContract(SkipConstructor = true)]", body) + IsExternalInit));
-            Assert.Equal(DiagnosticSeverity.Warning, diag.Severity);
+            Assert.Equal(DiagnosticSeverity.Info, diag.Severity);
             Assert.Equal("'Value' is non-nullable, but SkipConstructor means no constructor or initializer runs on deserialize; "
                 + (body.Contains("ProtoMember") ? "it is null whenever the payload does not carry it" : "it is not serialized, so it is null after every deserialize")
                 + ". To fix: " + fixes + ".",
@@ -292,6 +292,18 @@ public partial class Foo
                     + "[ProtoContract(SkipConstructor = true)]\npublic class Derived : Foo { }"));
             Assert.StartsWith("'Value' is non-nullable, but SkipConstructor on the sub-type 'Derived' means no constructor or initializer runs when one is deserialized;",
                 diag.GetMessage(CultureInfo.InvariantCulture));
+        }
+
+        // AllPublic writes what is public, so a private member is null every time rather than only when
+        // the payload lacks it
+        [Theory]
+        [InlineData("public string Value = \"\";", "it is null whenever the payload does not carry it")]
+        [InlineData("private string Value = \"\";", "it is not serialized, so it is null after every deserialize")]
+        public async Task SaysWhetherImplicitFieldsWritesTheMember(string body, string expected)
+        {
+            var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NonNullableMemberLeftNull,
+                NullMemberSource("[ProtoContract(SkipConstructor = true, ImplicitFields = ImplicitFields.AllPublic)]", body)));
+            Assert.Contains("; " + expected + ". To fix: ", diag.GetMessage(CultureInfo.InvariantCulture));
         }
 
         [Fact]

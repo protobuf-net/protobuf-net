@@ -122,7 +122,7 @@ using PM = ProtoBuf.ProtoMemberAttribute;
             "NonNullableMember.DeclareNullable", "NonNullableMember.NullWrapCollection")]
         [InlineData("[ProtoContract(SkipConstructor = true)] public record TestRecord([property: ProtoMember(1)] string[] Array);",
             "NonNullableMember.DeclareNullable", "NonNullableMember.NullWrapCollection")]
-        [InlineData("[ProtoContract] public class Foo { [System.Runtime.Serialization.DataMember(Order = 1)] public List<int> Items { get; set; } = null!; }",
+        [InlineData("[ProtoContract, System.Runtime.Serialization.DataContract] public class Foo { [System.Runtime.Serialization.DataMember(Order = 1)] public List<int> Items { get; set; } = null!; }",
             "NonNullableMember.DeclareNullable", "NonNullableMember.Initialize")]
         [InlineData("[ProtoContract] public class Foo { [ProtoMember(1)] public IList<int> Items { get; set; } = null!; }",
             "NonNullableMember.DeclareNullable", "NonNullableMember.NullWrapCollection")]
@@ -130,7 +130,7 @@ using PM = ProtoBuf.ProtoMemberAttribute;
         [InlineData("[ProtoContract(SkipConstructor = true)] public class Foo { [ProtoMember(1)] public string Name { get; set; } }",
             "NonNullableMember.DeclareNullable")]
         // `List<int>?` would change A as well as B, so only the initializer is offered
-        [InlineData("[ProtoContract] public class Foo { [System.Runtime.Serialization.DataMember(Order = 1)] public List<int> A = new(), B; }",
+        [InlineData("[ProtoContract, System.Runtime.Serialization.DataContract] public class Foo { [System.Runtime.Serialization.DataMember(Order = 1)] public List<int> A = new(), B; }",
             "NonNullableMember.Initialize")]
         public async Task OffersOnlyWhatWorks(string source, params string[] expected)
         {
