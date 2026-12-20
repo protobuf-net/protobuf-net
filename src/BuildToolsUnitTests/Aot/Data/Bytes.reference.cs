@@ -29,21 +29,19 @@ internal sealed class ___PBN_Services___BytesModel : ISerializer<Blob>
 			{
 			case 1:
 			{
-				byte[] other = value.Payload;
-				other = state.AppendBytes(other);
-				if (other != null)
+				byte[] array = state.AppendBytes(null);
+				if (array != null)
 				{
-					value.Payload = other;
+					value.Payload = array;
 				}
 				break;
 			}
 			case 2:
 			{
-				byte[] other = value.Other;
-				other = state.AppendBytes(other);
-				if (other != null)
+				byte[] array = state.AppendBytes(null);
+				if (array != null)
 				{
-					value.Other = other;
+					value.Other = array;
 				}
 				break;
 			}
@@ -55,22 +53,19 @@ internal sealed class ___PBN_Services___BytesModel : ISerializer<Blob>
 			}
 			case 4:
 			{
-				ArraySegment<byte> segment = value.Segment;
-				segment = state.AppendBytes(segment);
+				ArraySegment<byte> segment = state.AppendBytes(default(ArraySegment<byte>));
 				value.Segment = segment;
 				break;
 			}
 			case 5:
 			{
-				Memory<byte> memory = value.Memory;
-				memory = state.AppendBytes(memory);
+				Memory<byte> memory = state.AppendBytes(default(Memory<byte>));
 				value.Memory = memory;
 				break;
 			}
 			case 6:
 			{
-				ReadOnlyMemory<byte> readOnly = value.ReadOnly;
-				readOnly = state.AppendBytes(readOnly);
+				ReadOnlyMemory<byte> readOnly = state.AppendBytes(default(ReadOnlyMemory<byte>));
 				value.ReadOnly = readOnly;
 				break;
 			}

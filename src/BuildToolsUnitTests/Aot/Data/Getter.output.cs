@@ -507,8 +507,7 @@ partial class GetterModel
                     case (6 << 3) | 5:
                     {
                         state.StashTag(tag);
-                        var tmp6 = value.Blob;
-                        tmp6 = state.AppendBytes(tmp6);
+                        var tmp6 = state.AppendBytes(default(byte[]));
                         if (tmp6 != null) Field_AotFixtures_Getter_Getters_Blob(value) = tmp6;
                         break;
                     }

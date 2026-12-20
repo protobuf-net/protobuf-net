@@ -201,7 +201,7 @@ partial class RepeatedBytesModel
                         break;
                     }
                     case (3 << 3) | 2:  // Single, field 3, length-prefixed
-                        value.Single = state.AppendRawBytes(value.Single);
+                        value.Single = state.ReadRawBytes();
                         break;
                     default:
                         if (state.IsScopeEnd(tag)) goto afterRead;

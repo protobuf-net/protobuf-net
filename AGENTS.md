@@ -790,7 +790,7 @@ it.
 
 | block | owner |
 | --- | --- |
-| `PBN0001`–`PBN0027`, `PBN0031` | `DataContractAnalyzer` (`PBN0031` was `PBN0027` on v4 until `main` shipped that id first, in 3.4.57) |
+| `PBN0001`–`PBN0026`, `PBN0031` | `DataContractAnalyzer` (`PBN0031` was `PBN0027` on v4 until `main` shipped that id first, in 3.4.57). **`PBN0027` is retired on v4**, where a singular bytes member replaces by default; it stays shipped on 3.x, so do not reuse the id |
 | `PBN1000+` | `ProtoFileGenerator`'s schema errors |
 | **`PBN2001`–`PBN2010`** | **`ServiceContractAnalyzer`** (the gRPC analyzers, since #735) |
 | `PBN3000`–`PBN3005` | `ProtoModelGenerator` — the language floor, the four drop reasons, and the JSON refusal |

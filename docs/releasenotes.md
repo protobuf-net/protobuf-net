@@ -37,6 +37,16 @@ Packages are available on NuGet: [protobuf-net](https://www.nuget.org/packages/p
 - **protogen's descriptor serializer is now itself generated** by the compile-time model
   generator (previously a frozen hand-maintained export), so schema parsing rides the new
   reader and picks up every generator fix automatically
+- **behaviour change: a singular `bytes` member keeps the last value.** A `byte[]`, `Memory<byte>`,
+  `ReadOnlyMemory<byte>` or `ArraySegment<byte>` member whose field occurs more than once in a payload
+  - or that is deserialized into an instance which already has a value - now *replaces* the value, as
+  `.proto` specifies and Google's implementations do; 3.x *appended*, which also cost time quadratic in
+  the number of occurrences (GHSA-73q2-2pqw-prr4). Write `OverwriteList = false` to keep appending
+  (`ValueMember.OverwriteList = false` on the runtime API); `OverwriteList = true` is unchanged. The
+  3.x warning that asked for an explicit choice, [PBN0027](https://docs.protobuf-net.dev/rules/PBN0027),
+  is retired. Repeated `bytes` (`List<byte[]>` and so on) are unaffected
+- **fix**: a compiled model (`Compile`/`CompileInPlace`) emitted invalid IL for an `ArraySegment<byte>`,
+  `Memory<byte>` or `ReadOnlyMemory<byte>` member with `OverwriteList = true`
 - add `[ProtoDataFormat(type, format)]`: a per-type DataFormat default (assembly/module/type
   scoped, explicit member format wins), honoured by both the runtime model and the AOT
   generator — e.g. fixed 16-byte Guids at CompatibilityLevel 300 without editing members (#1276)

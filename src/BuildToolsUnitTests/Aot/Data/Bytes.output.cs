@@ -180,10 +180,10 @@ partial class BytesModel
                 switch (tag)
                 {
                     case (1 << 3) | 2:  // Payload, field 1, length-prefixed
-                        value.Payload = state.AppendRawBytes(value.Payload);
+                        value.Payload = state.ReadRawBytes();
                         break;
                     case (2 << 3) | 2:  // Other, field 2, length-prefixed
-                        value.Other = state.AppendRawBytes(value.Other);
+                        value.Other = state.ReadRawBytes();
                         break;
                     // raw read pass: legacy-mode - member Single: kind Byte
                     case (3 << 3) | 0:
@@ -197,13 +197,13 @@ partial class BytesModel
                         break;
                     }
                     case (4 << 3) | 2:  // Segment, field 4, length-prefixed
-                        value.Segment = state.AppendRawBytes(value.Segment);
+                        value.Segment = state.ReadRawBytes();
                         break;
                     case (5 << 3) | 2:  // Memory, field 5, length-prefixed
-                        value.Memory = state.AppendRawBytes(value.Memory);
+                        value.Memory = state.ReadRawBytes();
                         break;
                     case (6 << 3) | 2:  // ReadOnly, field 6, length-prefixed
-                        value.ReadOnly = state.AppendRawBytes(value.ReadOnly);
+                        value.ReadOnly = state.ReadRawBytes();
                         break;
                     default:
                         if (state.IsScopeEnd(tag)) return value;

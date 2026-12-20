@@ -99,8 +99,10 @@ namespace ProtoBuf
         }
 
         /// <summary>
-        /// Indicates whether this field should *replace* existing values (the default is false, meaning *append*).
-        /// This option only applies to list/array data.
+        /// Indicates whether this field should *replace* existing values rather than *append* to them.
+        /// For list/array data the default is false (append). For a singular <c>bytes</c> member
+        /// (<c>byte[]</c>, <c>Memory&lt;byte&gt;</c>, <c>ReadOnlyMemory&lt;byte&gt;</c>, <c>ArraySegment&lt;byte&gt;</c>)
+        /// a repeated occurrence replaces the value unless this is explicitly set to false, matching .proto semantics.
         /// </summary>
         public bool OverwriteList
         {
@@ -109,8 +111,15 @@ namespace ProtoBuf
             {
                 if (value) options |= MemberSerializationOptions.OverwriteList;
                 else options &= ~MemberSerializationOptions.OverwriteList;
+                OverwriteListSpecified = true;
             }
         }
+
+        /// <summary>
+        /// Whether <see cref="OverwriteList"/> was stated, rather than left at its default; a singular
+        /// <c>bytes</c> member replaces unless it was explicitly set to false.
+        /// </summary>
+        internal bool OverwriteListSpecified { get; private set; }
 
         /// <summary>
         /// Enables full object-tracking/full-graph support.
