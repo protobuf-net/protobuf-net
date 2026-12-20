@@ -345,5 +345,55 @@ message Bar {}", null)
             Assert.Single(diagnostics.Where(x => x.Id == "PBN1002" && x.GetMessage() == "type not found: 'Bar'" && x.Severity == DiagnosticSeverity.Error));
             Assert.Single(diagnostics.Where(x => x.Id == "PBN1020" && x.GetMessage() == "import not used: 'google/protobuf/b.proto'" && x.Severity == DiagnosticSeverity.Warning));
         }
+
+        /// <summary>
+        /// The compiler hands us additional files with any <c>..</c> from the project file left in
+        /// (<c>C:\dev\repo\src\Test\..\..\base.proto</c>), while an <c>ImportPaths</c> entry is resolved
+        /// to <c>C:\dev\repo\</c>; the two have to meet. See #1030 and #1005.
+        /// </summary>
+        [Theory]
+        // #1030: <AdditionalFiles Include="..\..\TestFolder\test.proto" ImportPaths="..\" /> and <AdditionalFiles Include="..\..\base.proto" />
+        [InlineData(@"C:\dev\repo\src\Test\..\..\TestFolder\test.proto", @"..\", @"C:\dev\repo\src\Test\..\..\base.proto", "base.proto")]
+        [InlineData("/dev/repo/src/Test/../../TestFolder/test.proto", "../", "/dev/repo/src/Test/../../base.proto", "base.proto")]
+        // #1005: a project importing .proto files that live in a sibling project
+        [InlineData(@"C:\dev\sln\Client\Protos\client.proto", @"..\..\ClassLibrary", @"C:\dev\sln\Client\..\ClassLibrary\Protos\common.proto", "Protos/common.proto")]
+        [InlineData("/dev/sln/Client/Protos/client.proto", "../../ClassLibrary", "/dev/sln/Client/../ClassLibrary/Protos/common.proto", "Protos/common.proto")]
+        public async Task ImportResolvesThroughRelativeAdditionalFilePaths(string importerPath, string importPaths, string importedPath, string import)
+        {
+            (var result, var diagnostics) = await GenerateAsync(Texts(
+                (importerPath, $@"
+syntax = ""proto3"";
+import ""{import}"";
+message Foo {{
+    Bar bar = 1;
+}}", new[] { ("ImportPaths", importPaths) }),
+                (importedPath, @"
+syntax = ""proto3"";
+message Bar {}", null)
+            ));
+            Assert.Empty(diagnostics);
+            Assert.Equal(2, result.GeneratedTrees.Length);
+        }
+
+        [Theory]
+        [InlineData(null, "")]
+        [InlineData("", "")]
+        [InlineData(@"C:\a\b\c.proto", @"C:\a\b\c.proto")]
+        [InlineData("C:/a/b/c.proto", @"C:\a\b\c.proto")]
+        [InlineData(@"C:\dev\repo\src\Test\..\..\base.proto", @"C:\dev\repo\base.proto")]
+        [InlineData(@"C:\a\.\b\\c.proto", @"C:\a\b\c.proto")]
+        [InlineData(@"C:\a\..\..\..\c.proto", @"C:\c.proto")] // cannot climb above the root
+        [InlineData(@"C:a\..\..\c.proto", @"C:..\c.proto")] // drive-relative is relative
+        [InlineData(@"\\server\share\a\..\..\c.proto", @"\\server\share\c.proto")] // nor above a UNC share
+        [InlineData("/dev/repo/src/Test/../../base.proto", @"\dev\repo\base.proto")]
+        [InlineData("/../a.proto", @"\a.proto")]
+        [InlineData("/dev/repo/", @"\dev\repo")]
+        [InlineData("a/b/../c.proto", @"a\c.proto")]
+        [InlineData("./a/./b.proto", @"a\b.proto")]
+        [InlineData("../../a/b.proto", @"..\..\a\b.proto")] // excess '..' on a relative path is kept
+        [InlineData("a/../../b.proto", @"..\b.proto")]
+        [InlineData("a/..", "")]
+        public void NormalizePathIsLexical(string? path, string expected)
+            => Assert.Equal(expected, ProtoFileGenerator.AdditionalFilesFileSystem.NormalizePath(path));
     }
 }
