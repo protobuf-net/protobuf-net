@@ -910,7 +910,9 @@ namespace ProtoBuf.Reflection
         protected string MakeRelativeName(GeneratorContext ctx, string typeName)
         {
             var target = ctx.TryFind<DescriptorProto>(typeName);
-            if (target != null && target.Parent is IType type)
+            // relative to the file being generated (where the service is declared), not to the
+            // target's own parent - which always resolves to the bare name (#740, #712)
+            if (target != null && ctx.File is IType type)
             {
                 var name = FindNameFromCommonAncestor(type, target, ctx.NameNormalizer);
                 if (!string.IsNullOrWhiteSpace(name))
