@@ -55,11 +55,63 @@ namespace ProtoBuf.Test.Issues
         [Fact]
         public void NullableInt64Null()
         {
-            // 2.4.6 threw NullReferenceException here; 3.x writes the default value, so a null
-            // comes back as zero - pinned so that any change to it is deliberate
+            // 2.4.6 threw NullReferenceException here; a null scalar T? is an empty payload, which reads back
+            // as null - the same as a plain Serialize/Deserialize at the root. Zero is written explicitly
+            // (02-08-00, see NullableInt64Zero), so the two cannot be confused.
             var (serialized, hex) = Serialize<long?>(null);
+            Assert.Equal("00", hex);
+            Assert.Null(Deserialize<long?>(serialized));
+        }
+
+        [Fact]
+        public void NullableScalarsNull()
+        {
+            Assert.Null(Deserialize<DateTime?>(Serialize<DateTime?>(null).Item1));
+            Assert.Null(Deserialize<Guid?>(Serialize<Guid?>(null).Item1));
+            Assert.Null(Deserialize<double?>(Serialize<double?>(null).Item1));
+        }
+
+        [Fact]
+        public void NullableInt64NullWithFieldNumberAndFixedPrefix()
+        {
+            using (var stream = new MemoryStream())
+            {
+                Serializer.SerializeWithLengthPrefix<long?>(stream, null, PrefixStyle.Base128, 3);
+                Assert.Equal("1A-00", BitConverter.ToString(stream.GetBuffer(), 0, (int)stream.Length));
+                stream.Position = 0;
+                Assert.Null(Serializer.DeserializeWithLengthPrefix<long?>(stream, PrefixStyle.Base128, 3));
+            }
+            using (var stream = new MemoryStream())
+            {
+                Serializer.SerializeWithLengthPrefix<long?>(stream, null, PrefixStyle.Fixed32);
+                Assert.Equal("00-00-00-00", BitConverter.ToString(stream.GetBuffer(), 0, (int)stream.Length));
+                stream.Position = 0;
+                Assert.Null(Serializer.DeserializeWithLengthPrefix<long?>(stream, PrefixStyle.Fixed32));
+            }
+        }
+
+        [Fact]
+        public void NullableInt64SequenceWithNulls()
+        {
+            using (var stream = new MemoryStream())
+            {
+                foreach (var value in new long?[] { 1, null, 0, null, 5 })
+                {
+                    Serializer.SerializeWithLengthPrefix(stream, value, PrefixStyle.Base128, 1);
+                }
+                stream.Position = 0;
+                var items = string.Join(",", Serializer.DeserializeItems<long?>(stream, PrefixStyle.Base128, 1));
+                Assert.Equal("1,,0,,5", items);
+            }
+        }
+
+        [Fact]
+        public void NullableEnumNullKeepsDefault()
+        {
+            // unchanged: an enum? (and a contract struct?) still writes its default for null
+            var (serialized, hex) = Serialize<Colour?>(null);
             Assert.Equal("02-08-00", hex);
-            Assert.Equal(0, Deserialize<long?>(serialized));
+            Assert.Equal(Colour.None, Deserialize<Colour?>(serialized));
         }
 
         public enum Colour
