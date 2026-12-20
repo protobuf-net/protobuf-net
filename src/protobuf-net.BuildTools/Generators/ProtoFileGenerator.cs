@@ -142,9 +142,11 @@ namespace ProtoBuf.BuildTools.Generators
                                     var relative = new Uri(baseUri, fragment);
                                     if (relative.IsAbsoluteUri)
                                     {
+                                        // LocalPath, not AbsolutePath: the latter is URI-escaped ("My%20Projects")
+                                        // and drops the server from a UNC path
                                         var combined = relative.LocalPath;
-                                        log?.Invoke($"Adding extra import path '{relative.AbsolutePath}'");
-                                        set.AddImportPath(relative.AbsolutePath);
+                                        log?.Invoke($"Adding extra import path '{combined}'");
+                                        set.AddImportPath(combined);
                                     }
                                 }
                                 catch (Exception ex)
@@ -283,7 +285,7 @@ namespace ProtoBuf.BuildTools.Generators
             }
         }
 
-        readonly struct NormalizedAdditionalText
+        internal readonly struct NormalizedAdditionalText
         {
             public AdditionalText Value { get; }
             public string NormalizedPath { get; }
@@ -294,10 +296,57 @@ namespace ProtoBuf.BuildTools.Generators
             }
         }
 
-        private class AdditionalFilesFileSystem : IFileSystem
+        internal sealed class AdditionalFilesFileSystem : IFileSystem
         {
-            public static string NormalizePath(string path)
-                => path?.Replace('/', '\\') ?? "";
+            /// <summary>
+            /// Normalizes a path for comparison: unifies the separators and collapses <c>.</c> and <c>..</c>
+            /// segments lexically. This deliberately does not touch the file system or the current directory
+            /// (unlike <see cref="Path.GetFullPath(string)"/>): the compiler hands us additional files with any
+            /// <c>..</c> from the project file left in, and the result must be the same on every OS.
+            /// </summary>
+            internal static string NormalizePath(string? path)
+            {
+                if (path is null) return "";
+                path = path.Replace('/', '\\');
+
+                // keep the root (if any) as-is: "C:\", "C:", "\\server\share\", or "\"
+                int start;
+                if (path.Length >= 2 && path[1] == ':' && char.IsLetter(path[0]))
+                {
+                    start = path.Length >= 3 && path[2] == '\\' ? 3 : 2;
+                }
+                else if (path.StartsWith(@"\\", StringComparison.Ordinal))
+                {
+                    start = 2;
+                    for (int i = 0; i < 2 && start < path.Length; i++) // server, then share
+                    {
+                        int next = path.IndexOf('\\', start);
+                        start = next < 0 ? path.Length : next + 1;
+                    }
+                }
+                else
+                {
+                    start = path.Length != 0 && path[0] == '\\' ? 1 : 0;
+                }
+                bool rooted = start != 0 && !(start == 2 && path[1] == ':'); // "C:foo" is drive-relative
+
+                var segments = new List<string>();
+                foreach (var segment in path.Substring(start).Split('\\'))
+                {
+                    if (segment.Length == 0 || segment == ".") continue;
+                    if (segment == "..")
+                    {
+                        if (segments.Count != 0 && segments[segments.Count - 1] != "..")
+                        {
+                            segments.RemoveAt(segments.Count - 1);
+                            continue;
+                        }
+                        if (rooted) continue; // cannot go above the root
+                    }
+                    segments.Add(segment);
+                }
+                return path.Substring(0, start) + string.Join("\\", segments);
+            }
 
             private readonly Action<string>? _log;
             private readonly ImmutableArray<NormalizedAdditionalText> _schemas;
