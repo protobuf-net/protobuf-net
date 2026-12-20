@@ -24,6 +24,7 @@ deserialize, and work with collections (including streaming large numbers of ite
 - [Build Tools for protobuf-net and protobuf-net.Grpc](https://docs.protobuf-net.dev/build_tools)
 - [Compile-time serializers, for native AOT and trimming](https://docs.protobuf-net.dev/aot)
 - [Generating code from .proto files at build-time](https://docs.protobuf-net.dev/contract_first)
+- [protogen: schema options, and generating code programmatically](https://docs.protobuf-net.dev/protogen)
 - [Editions](https://docs.protobuf-net.dev/editions)
 - [Delimited encoding (groups), and why it is usually faster to write](https://docs.protobuf-net.dev/delimited)
 - [Schema analysis tools](https://docs.protobuf-net.dev/schemas)
