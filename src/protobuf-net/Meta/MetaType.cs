@@ -1609,11 +1609,47 @@ namespace ProtoBuf.Meta
             static void Throw() => throw new InvalidOperationException("This operation is not supported for tuple-like types; to disable tuple-like type discovery, use applyDefaultBehaviour: false when first adding the type to the model.");
         }
 
+        /// <summary>
+        /// When a member hides an inherited one of the same name (<c>new</c>), reflection reports both; prefer the one
+        /// declared closest to this type, as the compiler would. Anything that is not a field or property, or a tie at
+        /// the closest level, is left ambiguous.
+        /// </summary>
+        private MemberInfo GetMostDerivedFieldOrProperty(MemberInfo[] members)
+        {
+            MemberInfo best = null;
+            int bestDepth = int.MaxValue;
+            bool tied = false;
+            foreach (var member in members)
+            {
+                if (member.MemberType is not (MemberTypes.Field or MemberTypes.Property)) return null;
+                int depth = 0;
+                Type declaring = Type;
+                while (declaring is not null && declaring != member.DeclaringType)
+                {
+                    declaring = declaring.BaseType;
+                    depth++;
+                }
+                if (declaring is null) return null;
+                if (depth < bestDepth)
+                {
+                    best = member;
+                    bestDepth = depth;
+                    tied = false;
+                }
+                else if (depth == bestDepth)
+                {
+                    tied = true;
+                }
+            }
+            return tied ? null : best;
+        }
+
         private ValueMember AddField(int fieldNumber, string memberName, Type itemType, Type defaultType, object defaultValue)
         {
             MemberInfo mi = null;
             MemberInfo[] members = Type.GetMember(memberName, Type.IsEnum ? BindingFlags.Static | BindingFlags.Public : BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (members is not null && members.Length == 1) mi = members[0];
+            else if (members is not null && members.Length > 1) mi = GetMostDerivedFieldOrProperty(members);
             if (mi is null) throw new ArgumentException("Unable to determine member: " + memberName, nameof(memberName));
             ThrowIfAutoTuple();
             Type miType;
