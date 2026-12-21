@@ -1,0 +1,2 @@
+ProtoBuf.ProtoReader.State.AliasBytes.get -> bool (forwarded, contained in protobuf-net.Core)
+ProtoBuf.ProtoReader.State.AliasBytes.set -> void (forwarded, contained in protobuf-net.Core)

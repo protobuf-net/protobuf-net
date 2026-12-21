@@ -585,8 +585,11 @@ namespace ProtoBuf
 
                         // Expand allocates the full claimed length before we've read a byte of it; if
                         // the source can't confirm that it holds that much, buffer the payload first
-                        // (growing only as data arrives) so that a lie costs us what it supplied
-                        byte[] oversized = CanAllocate(len) ? null : ReadBytesOversized(len);
+                        // (growing only as data arrives) so that a lie costs us what it supplied;
+                        // aliasing runs after that check, so an implausible length fails the same way
+                        bool canAllocate = CanAllocate(len);
+                        if (canAllocate && TryAliasBytes(converter, ref value, len)) return value;
+                        byte[] oversized = canAllocate ? null : ReadBytesOversized(len);
                         try
                         {
                             // expand the storage
@@ -616,6 +619,27 @@ namespace ProtoBuf
                         ThrowWireTypeException();
                         return default;
                 }
+            }
+
+            /// <summary>
+            /// Lets a <see cref="ReadOnlyMemory{T}"/> member take a slice of the source instead of a copy, when
+            /// <see cref="AliasBytes"/> is enabled and the source holds the bytes contiguously. Only the default
+            /// converter is trusted with this, and a value that already has content is appended to as before.
+            /// </summary>
+            [MethodImpl(HotPath)]
+            private bool TryAliasBytes<TStorage>(IMemoryConverter<TStorage, byte> converter, ref TStorage value, int length)
+            {
+                if (typeof(TStorage) != typeof(ReadOnlyMemory<byte>)
+                    || !_reader.AliasBytes
+                    || !ReferenceEquals(converter, DefaultMemoryConverter<byte>.Instance)
+                    || converter.GetLength(value) != 0
+                    || !_reader.TryAliasBytes(ref this, length, out var alias))
+                {
+                    return false;
+                }
+
+                value = (TStorage)(object)alias;
+                return true;
             }
 
             /// <summary>
@@ -1168,6 +1192,33 @@ namespace ProtoBuf
             {
                 get => _reader.InternStrings;
                 set => _reader.InternStrings = value;
+            }
+
+            /// <summary>
+            /// Gets / sets a flag indicating whether <see cref="ReadOnlyMemory{T}"/> byte members may be slices of the
+            /// source rather than copies. Every operation starts with it disabled. Set it only from the code that owns
+            /// the source: for as long as the deserialized values are in use, that source must not be changed,
+            /// returned to a pool, or released (for example by advancing a <c>PipeReader</c> past it).
+            /// </summary>
+            /// <remarks>
+            /// Aliasing is never guaranteed; a member that does not qualify is silently copied, exactly as when the
+            /// flag is off. A member is a slice only when all of these hold:
+            /// <list type="bullet">
+            /// <item><description>the source is a <see cref="ReadOnlyMemory{T}"/> or a <see cref="ReadOnlySequence{T}"/>;
+            /// a <see cref="System.IO.Stream"/> source is copied;</description></item>
+            /// <item><description>the member is a <see cref="ReadOnlyMemory{T}"/>; <c>byte[]</c>, <see cref="Memory{T}"/>
+            /// and <see cref="ArraySegment{T}"/> members are copied, since a slice would be a writable view of the source;</description></item>
+            /// <item><description>the member uses the default memory converter; one read through a custom
+            /// <see cref="IMemoryConverter{TStorage, TElement}"/> is copied;</description></item>
+            /// <item><description>the member is still empty; one that already has content - an existing object being
+            /// merged into, or a repeated occurrence of the field - is appended to by copying;</description></item>
+            /// <item><description>the payload lies inside one segment of the source; one that crosses a segment boundary is copied.</description></item>
+            /// </list>
+            /// </remarks>
+            public readonly bool AliasBytes
+            {
+                get => _reader.AliasBytes;
+                set => _reader.AliasBytes = value;
             }
 
             /// <summary>

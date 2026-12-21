@@ -5,6 +5,8 @@
 [PBN9001]ProtoBuf.ProtoSubTypeAttribute.ProtoSubTypeAttribute(System.Type baseType, System.Type subType, int fieldNumber) -> void
 [PBN9001]ProtoBuf.ProtoSubTypeAttribute.ProtoSubTypeAttribute(System.Type baseType, System.Type subType, int fieldNumber, bool group) -> void
 [PBN9001]ProtoBuf.ProtoSubTypeAttribute.SubType.get -> System.Type
+ProtoBuf.ProtoReader.State.AliasBytes.get -> bool
+ProtoBuf.ProtoReader.State.AliasBytes.set -> void
 ProtoBuf.Serializers.RepeatedCollector<T>
 ProtoBuf.Serializers.RepeatedCollector<T>.RepeatedCollector() -> void
 ProtoBuf.Serializers.RepeatedCollector<T>.HasValue.get -> bool

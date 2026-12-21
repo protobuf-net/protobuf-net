@@ -311,6 +311,19 @@ namespace ProtoBuf
             private protected override void ImplReadBytes(ref State state, Span<byte> target)
                 => ImplReadBytes(ref state, target, target.Length);
 
+            private protected override bool TryAliasBytes(ref State state, int length, out ReadOnlyMemory<byte> value)
+            {
+                if (GetSomeData(ref state, throwIfEOF: false) < length)
+                {
+                    value = default;
+                    return false;
+                }
+
+                Advance(length);
+                value = state.ConsumeMemory(length);
+                return true;
+            }
+
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             private ReadOnlySpan<byte> Consume(ref State state, int bytes)
             {
