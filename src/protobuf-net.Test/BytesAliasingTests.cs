@@ -88,7 +88,8 @@ namespace ProtoBuf.Test
             return stream.ToArray();
         }
 
-        // field 1 takes 2 bytes and the field 2 header 3, so the payload starts at offset 5
+        private const int PayloadOffsetInWire = 5;
+
         private static byte[] CreateWire(int payloadLength)
             => Serialize(new Envelope { PayloadType = 42, Payload = CreatePayload(payloadLength) });
 
@@ -215,7 +216,7 @@ namespace ProtoBuf.Test
 
         [Theory]
         [InlineData(100, false)]
-        [InlineData(5, true)]
+        [InlineData(PayloadOffsetInWire, true)]
         public void AliasesOnlyWithinOneSegment(int split, bool aliased)
         {
             var wire = CreateWire(300);
@@ -319,9 +320,9 @@ namespace ProtoBuf.Test
         [Fact]
         public void ReportsNestedOverrunLikeTheCopyingPath()
         {
-            // Outer.Inner declares 4 bytes, but its payload field claims 40 000 bytes that the source does hold
-            var header = new byte[] { 0x0A, 0x04, 0x12, 0xC0, 0xB8, 0x02 };
-            var wire = header.Concat(CreatePayload(40_000)).ToArray();
+            var innerDeclaringFourBytes = new byte[] { 0x0A, 0x04 };
+            var payloadHeaderClaiming40000Bytes = new byte[] { 0x12, 0xC0, 0xB8, 0x02 };
+            var wire = innerDeclaringFourBytes.Concat(payloadHeaderClaiming40000Bytes).Concat(CreatePayload(40_000)).ToArray();
             var model = CreateModel();
 
             var copying = Record.Exception(() => model.Deserialize<Outer>(new ReadOnlyMemory<byte>(wire)));
