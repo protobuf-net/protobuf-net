@@ -794,13 +794,23 @@ namespace ProtoBuf
 
 #pragma warning disable CS0618
                 SubItemToken token = StartSubItem(value, style);
-                if (!DynamicStub.TrySerializeAny(TypeModel.ListItemTag, SerializerFeatures.CategoryMessageWrappedAtRoot, type, Model, ref this, value))
+                // a null scalar T? (long?, DateTime?, ...) is an empty payload, which reads back as null; a zero
+                // value is written explicitly, so the two cannot be confused (enum?/struct? keep their historic
+                // behaviour of writing the default)
+                if (value is null && IsNullableScalar(type, model)) { }
+                else if (!DynamicStub.TrySerializeAny(TypeModel.ListItemTag, SerializerFeatures.CategoryMessageWrappedAtRoot, type, Model, ref this, value))
                 {
                     TypeModel.ThrowUnexpectedType(value.GetType(), Model);
                 }
                 EndSubItem(token, style);
 #pragma warning restore CS0618
             }
+            private static bool IsNullableScalar(Type type, TypeModel model)
+            {
+                var underlying = Nullable.GetUnderlyingType(type);
+                return underlying is not null && !underlying.IsEnum && !model.CanSerializeContractType(underlying);
+            }
+
             internal void WriteHeaderCore(int fieldNumber, WireType wireType)
             {
                 uint header = (((uint)fieldNumber) << 3)

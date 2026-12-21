@@ -1,0 +1,5 @@
+edition = "2024";
+message Thing {
+  option features.enforce_proto_limits = LEGACY_NO_EXPLICIT_LIMITS;
+  int32 a = 1;
+}

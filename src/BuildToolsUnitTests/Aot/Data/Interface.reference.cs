@@ -22,6 +22,7 @@ internal sealed class ___PBN_Services___InterfaceModel : ISerializer<Zoo>, ISeri
 			Zoo zoo = new Zoo();
 			value = zoo;
 		}
+		RepeatedCollector<IAnimal> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -38,15 +39,8 @@ internal sealed class ___PBN_Services___InterfaceModel : ISerializer<Zoo>, ISeri
 				break;
 			}
 			case 2:
-			{
-				List<IAnimal> all = value.All;
-				all = RepeatedSerializer.CreateList<IAnimal>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, all, this);
-				if (all != null)
-				{
-					value.All = all;
-				}
+				RepeatedSerializer.CreateList<IAnimal>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			case 3:
 			{
 				INamed tag = value.Tag;
@@ -72,6 +66,15 @@ internal sealed class ___PBN_Services___InterfaceModel : ISerializer<Zoo>, ISeri
 				break;
 			}
 		}
+		if (collector.HasValue)
+		{
+			List<IAnimal> all = value.All;
+			all = RepeatedSerializer.CreateList<IAnimal>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, all, state.Context);
+			if (all != null)
+			{
+				value.All = all;
+			}
+		}
 		return value;
 	}
 
@@ -92,7 +95,7 @@ internal sealed class ___PBN_Services___InterfaceModel : ISerializer<Zoo>, ISeri
 		state.WriteMessage(4, SerializerFeatures.CategoryRepeated, star, this);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -411,6 +414,11 @@ internal sealed class ___PBN_Services___InterfaceModel : ISerializer<Zoo>, ISeri
 		}
 		return value.Value;
 	}
+
+	public ___PBN_Services___InterfaceModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class InterfaceModel : TypeModel
 {
@@ -418,5 +426,10 @@ public sealed class InterfaceModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___InterfaceModel, T>();
+	}
+
+	public InterfaceModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

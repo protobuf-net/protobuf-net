@@ -27,6 +27,8 @@ partial class GetterModel
         global::AotFixtures.Getter.Getters global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Getter.Getters>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Getter.Getters value)
         {
             value ??= new global::AotFixtures.Getter.Getters();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector10 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -34,9 +36,7 @@ partial class GetterModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.Numbers;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1);
-                        if (tmp1 != null) Field_AotFixtures_Getter_Getters_Numbers(value) = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1);
                         break;
                     }
                     case 2:
@@ -88,9 +88,7 @@ partial class GetterModel
                     }
                     case 10:
                     {
-                        var tmp10 = value.Array;
-                        tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10);
-                        if (tmp10 != null) Field_AotFixtures_Getter_Getters_Array(value) = tmp10;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector10);
                         break;
                     }
                     case 11:
@@ -109,6 +107,18 @@ partial class GetterModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Numbers;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) Field_AotFixtures_Getter_Getters_Numbers(value) = tmp1;
+            }
+            if (collector10.HasValue)
+            {
+                var tmp10 = value.Array;
+                tmp10 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector10, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp10, state.Context);
+                if (tmp10 != null) Field_AotFixtures_Getter_Getters_Array(value) = tmp10;
             }
             return value;
         }

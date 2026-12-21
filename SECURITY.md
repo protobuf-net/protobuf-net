@@ -25,8 +25,23 @@ untrusted input is the surface that matters**. Worth reporting:
 - a payload that causes a type to be constructed, or a member to be reached, that the contract does
   not describe;
 - anything where the compile-time serializers (the AOT generator in `protobuf-net.BuildTools`)
-  disagree with `RuntimeTypeModel` in a way that changes what a payload can do, rather than merely
-  what it decodes to.
+  let a payload do one of the above where `RuntimeTypeModel` would not.
+
+## What is not in scope
+
+These are bugs, and very welcome as bugs - please open an ordinary
+[issue](https://github.com/protobuf-net/protobuf-net/issues) rather than a private report:
+
+- a compile-time serializer that otherwise **behaves differently** from `RuntimeTypeModel` - decodes a
+  value differently, skips or adds a callback, honours or ignores an option. Matching
+  `RuntimeTypeModel` is the generator's goal, and a mismatch is a correctness bug in it;
+- short of the cases listed above, anything specific to an API marked `[Experimental]` - which
+  currently includes `[ProtoModel]` and the build-time generator behind it. Opting in to an
+  experimental API is opting in to its rough edges;
+- **serialization callbacks** (`[ProtoAfterDeserialization]`, `[OnDeserialized]` and friends) not
+  running when you expected them to. They are a convenience, not a validation boundary: if an
+  invariant matters for security, check it on the deserialized object after `Deserialize` returns,
+  where nothing about the serializer can skip it.
 
 Note that a contract which is simply *permissive* - one that describes a type you would rather not
 let a caller construct - is a property of that contract, not of the library. protobuf-net will

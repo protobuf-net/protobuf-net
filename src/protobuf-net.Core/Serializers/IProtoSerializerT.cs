@@ -346,7 +346,7 @@ namespace ProtoBuf.Serializers
         /// </summary>
         public static SubTypeState<T> Create<TValue>(ISerializationContext context, TValue value)
             where TValue : class, T
-            => new SubTypeState<T>(context, TypeHelper<T>.Factory, value, null);
+            => new SubTypeState<T>(context, TypeHelper<TValue>.Factory, value, null);
 
         private SubTypeState(ISerializationContext context, Func<ISerializationContext, object> ctor,
             object value, Action<T, ISerializationContext> onBeforeDeserialize)
@@ -449,7 +449,21 @@ namespace ProtoBuf.Serializers
             if (callback is not null)
             {
                 if (_value is T obj) callback.Invoke(obj, _context);
-                else if (_onBeforeDeserialize is not null) ThrowHelper.ThrowInvalidOperationException("Only one pending " + nameof(OnBeforeDeserialize) + " callback is supported");
+                // CHAIN rather than refuse: the root's callback is handed down through ReadSubType's
+                // constructor, and a derived layer of a hierarchy registers one of its own (any layer
+                // declaring any callback does, though only the root's ever fires) - so a hierarchy
+                // whose root has a before-deserialization callback threw "Only one pending ... is
+                // supported" on the reflection path for a payload naming such a layer. Order is
+                // registration order, i.e. base before derived.
+                //
+                // NOTE the wrap rather than `+=`: the inherited callback arrived through a
+                // CONTRAVARIANT conversion, so its runtime delegate type is Action<TBase, ...> while
+                // this one is Action<TThisLayer, ...>, and Delegate.Combine refuses to multicast
+                // across two different delegate types.
+                else if (_onBeforeDeserialize is { } pending)
+                {
+                    _onBeforeDeserialize = (obj, ctx) => { pending(obj, ctx); callback(obj, ctx); };
+                }
                 else _onBeforeDeserialize = callback;
             }
         }

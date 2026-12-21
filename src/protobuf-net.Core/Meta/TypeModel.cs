@@ -119,6 +119,8 @@ namespace ProtoBuf.Meta
         [SuppressMessage("Style", "IDE0066:Convert switch statement to expression", Justification = "Readability")]
         internal static WireType GetWireType(TypeModel model, DataFormat format, Type type)
         {
+            // a T? travels exactly as its T; without this, long? reported WireType.None (#742)
+            type = Nullable.GetUnderlyingType(type) ?? type;
             if (type.IsEnum) return WireType.Varint;
 
             if (model is not null && model.CanSerializeContractType(type))

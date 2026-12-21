@@ -23,6 +23,8 @@ internal sealed class ___PBN_Services___NativeScalarsModel : ISerializer<Natives
 			Natives natives = new Natives();
 			value = natives;
 		}
+		RepeatedCollector<IntPtr> collector = default;
+		RepeatedCollector<IntPtr> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -30,8 +32,8 @@ internal sealed class ___PBN_Services___NativeScalarsModel : ISerializer<Natives
 			{
 			case 1:
 			{
-				nint handle = state.ReadIntPtr();
-				value.Handle = handle;
+				nint zigzag = state.ReadIntPtr();
+				value.Handle = zigzag;
 				break;
 			}
 			case 2:
@@ -54,40 +56,44 @@ internal sealed class ___PBN_Services___NativeScalarsModel : ISerializer<Natives
 			}
 			case 5:
 			{
-				nint handle = state.ReadIntPtr();
-				value.Fixed = handle;
+				nint zigzag = state.ReadIntPtr();
+				value.Fixed = zigzag;
 				break;
 			}
 			case 6:
 			{
 				state.Hint(WireType.SignedVariant);
-				nint handle = state.ReadIntPtr();
-				value.Zigzag = handle;
+				nint zigzag = state.ReadIntPtr();
+				value.Zigzag = zigzag;
 				break;
 			}
 			case 7:
-			{
-				List<IntPtr> handles = value.Handles;
-				handles = RepeatedSerializer.CreateList<IntPtr>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, handles);
-				if (handles != null)
-				{
-					value.Handles = handles;
-				}
+				RepeatedSerializer.CreateList<IntPtr>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 8:
-			{
-				IntPtr[] more = value.More;
-				more = RepeatedSerializer.CreateVector<IntPtr>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, more);
-				if (more != null)
-				{
-					value.More = more;
-				}
+				RepeatedSerializer.CreateVector<IntPtr>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<IntPtr> handles = value.Handles;
+			handles = RepeatedSerializer.CreateList<IntPtr>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, handles, state.Context);
+			if (handles != null)
+			{
+				value.Handles = handles;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			IntPtr[] more = value.More;
+			more = RepeatedSerializer.CreateVector<IntPtr>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, more, state.Context);
+			if (more != null)
+			{
+				value.More = more;
 			}
 		}
 		return value;
@@ -150,7 +156,7 @@ internal sealed class ___PBN_Services___NativeScalarsModel : ISerializer<Natives
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -161,6 +167,11 @@ internal sealed class ___PBN_Services___NativeScalarsModel : ISerializer<Natives
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___NativeScalarsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class NativeScalarsModel : TypeModel
 {
@@ -168,5 +179,10 @@ public sealed class NativeScalarsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___NativeScalarsModel, T>();
+	}
+
+	public NativeScalarsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

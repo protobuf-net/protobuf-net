@@ -23,61 +23,36 @@ internal sealed class ___PBN_Services___WrappedElementsModel : ISerializer<Wrapp
 			Wrapped wrapped = new Wrapped();
 			value = wrapped;
 		}
+		RepeatedCollector<Payload> collector = default;
+		RepeatedCollector<Payload> collector2 = default;
+		RepeatedCollector<Shade?> collector3 = default;
+		RepeatedCollector<DateTime?> collector4 = default;
+		RepeatedCollector<string> collector5 = default;
+		RepeatedCollector<Payload> collector6 = default;
+		RepeatedCollector<Shade?> collector7 = default;
+		RepeatedCollector<DateTime?> collector8 = default;
+		RepeatedCollector<DateTime> collector9 = default;
+		RepeatedCollector<decimal> collector10 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<Payload> messages = value.Messages;
-				messages = RepeatedSerializer.CreateList<Payload>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, messages, this);
-				if (messages != null)
-				{
-					value.Messages = messages;
-				}
+				RepeatedSerializer.CreateList<Payload>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector, this);
 				break;
-			}
 			case 2:
-			{
-				Payload[] array = value.Array;
-				array = RepeatedSerializer.CreateVector<Payload>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, array, this);
-				if (array != null)
-				{
-					value.Array = array;
-				}
+				RepeatedSerializer.CreateVector<Payload>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector2, this);
 				break;
-			}
 			case 3:
-			{
-				List<Shade?> shades = value.Shades;
-				shades = RepeatedSerializer.CreateList<Shade?>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, shades, this as ISerializer<Shade?>);
-				if (shades != null)
-				{
-					value.Shades = shades;
-				}
+				RepeatedSerializer.CreateList<Shade?>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector3, this as ISerializer<Shade?>);
 				break;
-			}
 			case 4:
-			{
-				List<DateTime?> bareDates = value.Dates;
-				bareDates = RepeatedSerializer.CreateList<DateTime?>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, bareDates);
-				if (bareDates != null)
-				{
-					value.Dates = bareDates;
-				}
+				RepeatedSerializer.CreateList<DateTime?>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector4);
 				break;
-			}
 			case 5:
-			{
-				List<string> names = value.Names;
-				names = RepeatedSerializer.CreateList<string>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, names);
-				if (names != null)
-				{
-					value.Names = names;
-				}
+				RepeatedSerializer.CreateList<string>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector5);
 				break;
-			}
 			case 6:
 			{
 				Dictionary<int, Payload> byId = value.ById;
@@ -89,55 +64,20 @@ internal sealed class ___PBN_Services___WrappedElementsModel : ISerializer<Wrapp
 				break;
 			}
 			case 7:
-			{
-				List<Payload> messages = value.Grouped;
-				messages = RepeatedSerializer.CreateList<Payload>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup | SerializerFeatures.OptionWrappedValueFieldPresence, messages, this);
-				if (messages != null)
-				{
-					value.Grouped = messages;
-				}
+				RepeatedSerializer.CreateList<Payload>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector6, this);
 				break;
-			}
 			case 8:
-			{
-				List<Shade?> shades = value.BareShades;
-				shades = RepeatedSerializer.CreateList<Shade?>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, shades, this as ISerializer<Shade?>);
-				if (shades != null)
-				{
-					value.BareShades = shades;
-				}
+				RepeatedSerializer.CreateList<Shade?>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector7, this as ISerializer<Shade?>);
 				break;
-			}
 			case 9:
-			{
-				List<DateTime?> bareDates = value.BareDates;
-				bareDates = RepeatedSerializer.CreateList<DateTime?>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, bareDates);
-				if (bareDates != null)
-				{
-					value.BareDates = bareDates;
-				}
+				RepeatedSerializer.CreateList<DateTime?>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector8);
 				break;
-			}
 			case 10:
-			{
-				List<DateTime> plain = value.Plain;
-				plain = RepeatedSerializer.CreateList<DateTime>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, plain);
-				if (plain != null)
-				{
-					value.Plain = plain;
-				}
+				RepeatedSerializer.CreateList<DateTime>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector9);
 				break;
-			}
 			case 11:
-			{
-				List<decimal> amounts = value.Amounts;
-				amounts = RepeatedSerializer.CreateList<decimal>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, amounts);
-				if (amounts != null)
-				{
-					value.Amounts = amounts;
-				}
+				RepeatedSerializer.CreateList<decimal>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector10);
 				break;
-			}
 			case 12:
 			{
 				Dictionary<int, Guid> ids = value.Ids;
@@ -151,6 +91,96 @@ internal sealed class ___PBN_Services___WrappedElementsModel : ISerializer<Wrapp
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Payload> messages = value.Messages;
+			messages = RepeatedSerializer.CreateList<Payload>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, messages, state.Context);
+			if (messages != null)
+			{
+				value.Messages = messages;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			Payload[] array = value.Array;
+			array = RepeatedSerializer.CreateVector<Payload>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, array, state.Context);
+			if (array != null)
+			{
+				value.Array = array;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			List<Shade?> shades = value.Shades;
+			shades = RepeatedSerializer.CreateList<Shade?>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, shades, state.Context);
+			if (shades != null)
+			{
+				value.Shades = shades;
+			}
+		}
+		if (collector4.HasValue)
+		{
+			List<DateTime?> dates = value.Dates;
+			dates = RepeatedSerializer.CreateList<DateTime?>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, dates, state.Context);
+			if (dates != null)
+			{
+				value.Dates = dates;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			List<string> names = value.Names;
+			names = RepeatedSerializer.CreateList<string>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, names, state.Context);
+			if (names != null)
+			{
+				value.Names = names;
+			}
+		}
+		if (collector6.HasValue)
+		{
+			List<Payload> messages = value.Grouped;
+			messages = RepeatedSerializer.CreateList<Payload>().CompleteRepeated(ref collector6, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup | SerializerFeatures.OptionWrappedValueFieldPresence, messages, state.Context);
+			if (messages != null)
+			{
+				value.Grouped = messages;
+			}
+		}
+		if (collector7.HasValue)
+		{
+			List<Shade?> shades = value.BareShades;
+			shades = RepeatedSerializer.CreateList<Shade?>().CompleteRepeated(ref collector7, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, shades, state.Context);
+			if (shades != null)
+			{
+				value.BareShades = shades;
+			}
+		}
+		if (collector8.HasValue)
+		{
+			List<DateTime?> dates = value.BareDates;
+			dates = RepeatedSerializer.CreateList<DateTime?>().CompleteRepeated(ref collector8, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, dates, state.Context);
+			if (dates != null)
+			{
+				value.BareDates = dates;
+			}
+		}
+		if (collector9.HasValue)
+		{
+			List<DateTime> plain = value.Plain;
+			plain = RepeatedSerializer.CreateList<DateTime>().CompleteRepeated(ref collector9, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, plain, state.Context);
+			if (plain != null)
+			{
+				value.Plain = plain;
+			}
+		}
+		if (collector10.HasValue)
+		{
+			List<decimal> amounts = value.Amounts;
+			amounts = RepeatedSerializer.CreateList<decimal>().CompleteRepeated(ref collector10, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, amounts, state.Context);
+			if (amounts != null)
+			{
+				value.Amounts = amounts;
 			}
 		}
 		return value;
@@ -233,7 +263,7 @@ internal sealed class ___PBN_Services___WrappedElementsModel : ISerializer<Wrapp
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -283,6 +313,11 @@ internal sealed class ___PBN_Services___WrappedElementsModel : ISerializer<Wrapp
 			state.WriteInt32Varint(1, id);
 		}
 	}
+
+	public ___PBN_Services___WrappedElementsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class WrappedElementsModel : TypeModel
 {
@@ -290,5 +325,10 @@ public sealed class WrappedElementsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___WrappedElementsModel, T>();
+	}
+
+	public WrappedElementsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

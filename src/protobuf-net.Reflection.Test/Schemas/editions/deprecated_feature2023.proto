@@ -1,0 +1,11 @@
+edition = "2023";
+
+package editions.deprecated;
+
+import "google/protobuf/cpp_features.proto";
+
+option features.(pb.cpp).legacy_closed_enum = true;
+
+message Thing {
+  int32 a = 1;
+}

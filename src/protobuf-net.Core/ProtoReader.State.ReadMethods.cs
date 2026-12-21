@@ -257,7 +257,9 @@ namespace ProtoBuf
                 var blockEnd = reader.blockEnd64;
                 if (blockEnd == long.MaxValue) return fromSource; // not inside a length-based block
 
-                var fromBlock = blockEnd - reader._longPosition;
+                // a header or prefix can be read from beyond the end of the sub-message that encloses
+                // it; that leaves nothing remaining, which is not the same as "unknowable"
+                var fromBlock = Math.Max(blockEnd - reader._longPosition, 0);
                 return fromSource < 0 ? fromBlock : Math.Min(fromSource, fromBlock);
             }
 
@@ -466,22 +468,49 @@ namespace ProtoBuf
                 return true;
             }
 
+            /// <summary>
+            /// Reads one occurrence of a repeated field (one run of consecutive elements, or one packed
+            /// block), appending to an existing buffer; on failure the buffer keeps what it had, and
+            /// remains the caller's to dispose
+            /// </summary>
+            // NoInlining keeps the element loop in a method of its own, where the JIT can afford to
+            // inline the per-element calls (ReadBuffer.Add, TryReadFieldHeader, the serializer's Read);
+            // inlined into CollectRepeated it exhausts the inlining budget first and leaves them as
+            // calls, which cost 15-20% on a run of 100 varints. FillBuffer gets the same shape for free,
+            // since its try/finally already prevents inlining.
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal void AppendToBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, ref ReadBuffer<T> buffer)
+                where TSerializer : ISerializer<T>
+            {
+                PrepareToReadRepeated<T>(ref features, serializer.Features, out var category, out var packed);
+                var wireType = features.GetWireType();
+                if (packed) ReadPackedScalar<TSerializer, ReadBuffer<T>, T>(ref buffer, wireType, serializer);
+                else ReadRepeatedCore<TSerializer, ReadBuffer<T>, T>(ref buffer, category, wireType, serializer, features);
+            }
+
             internal ReadBuffer<T> FillBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, T initialValue)
                 where TSerializer : ISerializer<T>
             {
                 PrepareToReadRepeated<T>(ref features, serializer.Features, out var category, out var packed);
                 var buffer = ReadBuffer<T>.Create();
+                // finally rather than catch/rethrow: this is re-entered once per level of a
+                // recursive model, and a rethrow from each level is dispatched on top of the stack
+                // still held by the level below, so a failure deep down could exhaust the stack
+                bool success = false;
                 try
                 {
                     var wireType = features.GetWireType();
                     if (packed) ReadPackedScalar<TSerializer, ReadBuffer<T>, T>(ref buffer, wireType, serializer);
                     else ReadRepeatedCore<TSerializer, ReadBuffer<T>, T>(ref buffer, category, wireType, serializer, features);
+                    success = true;
                     return buffer;
                 }
-                catch
+                finally
                 {
-                    try { buffer.Dispose(); } catch { }
-                    throw;
+                    if (!success)
+                    {
+                        try { buffer.Dispose(); } catch { }
+                    }
                 }
             }
 

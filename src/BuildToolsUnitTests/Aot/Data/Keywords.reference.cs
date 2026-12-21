@@ -22,6 +22,7 @@ internal sealed class ___PBN_Services___KeywordsModel : ISerializer<Keywords>, I
 			Keywords keywords = new Keywords();
 			value = keywords;
 		}
+		RepeatedCollector<int> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -43,15 +44,8 @@ internal sealed class ___PBN_Services___KeywordsModel : ISerializer<Keywords>, I
 				break;
 			}
 			case 3:
-			{
-				List<int> values = value.@params;
-				values = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, values);
-				if (values != null)
-				{
-					value.@params = values;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 4:
 			{
 				Inner value4 = value.@class;
@@ -81,6 +75,15 @@ internal sealed class ___PBN_Services___KeywordsModel : ISerializer<Keywords>, I
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<int> values = value.@params;
+			values = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, values, state.Context);
+			if (values != null)
+			{
+				value.@params = values;
 			}
 		}
 		return value;
@@ -113,7 +116,7 @@ internal sealed class ___PBN_Services___KeywordsModel : ISerializer<Keywords>, I
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -212,6 +215,11 @@ internal sealed class ___PBN_Services___KeywordsModel : ISerializer<Keywords>, I
 		string value3 = value.@else;
 		state.WriteString(2, value3);
 	}
+
+	public ___PBN_Services___KeywordsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class KeywordsModel : TypeModel
 {
@@ -219,5 +227,10 @@ public sealed class KeywordsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___KeywordsModel, T>();
+	}
+
+	public KeywordsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

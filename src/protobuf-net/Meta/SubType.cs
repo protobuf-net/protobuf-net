@@ -69,7 +69,7 @@ namespace ProtoBuf.Meta
         /// <param name="format">Specific encoding style to use; in particular, Grouped can be used to avoid buffering, but is not the default.</param>
         public SubType(int fieldNumber, MetaType derivedType, DataFormat format)
         {
-            if (fieldNumber <= 0) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            MetaType.AssertValidFieldNumber(fieldNumber);
             _fieldNumber = fieldNumber;
             this.derivedType = derivedType ?? throw new ArgumentNullException(nameof(derivedType));
             this.dataFormat = format;

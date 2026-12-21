@@ -26,6 +26,7 @@ partial class TrivialGetterModel
         global::AotFixtures.TrivialGetter.Backed global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.TrivialGetter.Backed>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.TrivialGetter.Backed value)
         {
             value ??= new global::AotFixtures.TrivialGetter.Backed();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -44,15 +45,19 @@ partial class TrivialGetterModel
                     }
                     case 3:
                     {
-                        var tmp3 = value.Numbers;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) Field_AotFixtures_TrivialGetter_Backed_Numbers(value) = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Numbers;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) Field_AotFixtures_TrivialGetter_Backed_Numbers(value) = tmp3;
             }
             return value;
         }

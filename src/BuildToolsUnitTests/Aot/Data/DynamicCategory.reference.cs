@@ -23,6 +23,8 @@ internal sealed class ___PBN_Services___DynamicCategoryModel : ISerializer<Readi
 			Reading reading = new Reading();
 			value = reading;
 		}
+		RepeatedCollector<Measure> collector = default;
+		RepeatedCollector<Label> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -52,28 +54,32 @@ internal sealed class ___PBN_Services___DynamicCategoryModel : ISerializer<Readi
 				break;
 			}
 			case 4:
-			{
-				List<Measure> scalars = value.Scalars;
-				scalars = RepeatedSerializer.CreateList<Measure>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, scalars, this as ISerializer<Measure>);
-				if (scalars != null)
-				{
-					value.Scalars = scalars;
-				}
+				RepeatedSerializer.CreateList<Measure>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector, this as ISerializer<Measure>);
 				break;
-			}
 			case 5:
-			{
-				List<Label> messages = value.Messages;
-				messages = RepeatedSerializer.CreateList<Label>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, messages, this as ISerializer<Label>);
-				if (messages != null)
-				{
-					value.Messages = messages;
-				}
+				RepeatedSerializer.CreateList<Label>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector2, this as ISerializer<Label>);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Measure> scalars = value.Scalars;
+			scalars = RepeatedSerializer.CreateList<Measure>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, scalars, state.Context);
+			if (scalars != null)
+			{
+				value.Scalars = scalars;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			List<Label> messages = value.Messages;
+			messages = RepeatedSerializer.CreateList<Label>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, messages, state.Context);
+			if (messages != null)
+			{
+				value.Messages = messages;
 			}
 		}
 		return value;
@@ -107,7 +113,7 @@ internal sealed class ___PBN_Services___DynamicCategoryModel : ISerializer<Readi
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -132,6 +138,11 @@ internal sealed class ___PBN_Services___DynamicCategoryModel : ISerializer<Readi
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<LabelSerializer, Label>();
 	}
+
+	public ___PBN_Services___DynamicCategoryModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class DynamicCategoryModel : TypeModel
 {
@@ -139,5 +150,10 @@ public sealed class DynamicCategoryModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___DynamicCategoryModel, T>();
+	}
+
+	public DynamicCategoryModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

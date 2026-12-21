@@ -69,6 +69,7 @@ partial class TupleLevelsModel
         global::AotFixtures.TupleLevels.Agreeing global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.TupleLevels.Agreeing>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.TupleLevels.Agreeing value)
         {
             value ??= new global::AotFixtures.TupleLevels.Agreeing();
+            global::ProtoBuf.Serializers.RepeatedCollector<(global::System.Guid, decimal)> collector2 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -82,15 +83,19 @@ partial class TupleLevelsModel
                     }
                     case 2:
                     {
-                        var tmp2 = value.Two;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<(global::System.Guid, decimal)>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, this);
-                        if (tmp2 != null) value.Two = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<(global::System.Guid, decimal)>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, this);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Two;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<(global::System.Guid, decimal)>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Two = tmp2;
             }
             return value;
         }

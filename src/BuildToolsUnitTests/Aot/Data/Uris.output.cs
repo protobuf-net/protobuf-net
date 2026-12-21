@@ -25,6 +25,8 @@ partial class UrisModel
         global::AotFixtures.Uris.Links global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Uris.Links>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Uris.Links value)
         {
             value ??= new global::AotFixtures.Uris.Links();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Uri> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Uri> collector5 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -50,16 +52,12 @@ partial class UrisModel
                     }
                     case 4:
                     {
-                        var tmp4 = value.All;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Uri>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4);
-                        if (tmp4 != null) value.All = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Uri>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4);
                         break;
                     }
                     case 5:
                     {
-                        var tmp5 = value.More;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::System.Uri>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5);
-                        if (tmp5 != null) value.More = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::System.Uri>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector5);
                         break;
                     }
                     case 6:
@@ -79,6 +77,18 @@ partial class UrisModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.All;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Uri>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) value.All = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.More;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateVector<global::System.Uri>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, state.Context);
+                if (tmp5 != null) value.More = tmp5;
             }
             return value;
         }

@@ -34,6 +34,7 @@ partial class GenericModel
         global::AotFixtures.Generic.Holder global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Generic.Holder>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Generic.Holder value)
         {
             value ??= new global::AotFixtures.Generic.Holder();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Generic.Wrapper<int>> collector7 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -82,15 +83,19 @@ partial class GenericModel
                     }
                     case 7:
                     {
-                        var tmp7 = value.Wrappers;
-                        tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Generic.Wrapper<int>>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7, this);
-                        if (tmp7 != null) value.Wrappers = tmp7;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Generic.Wrapper<int>>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector7, this);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector7.HasValue)
+            {
+                var tmp7 = value.Wrappers;
+                tmp7 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Generic.Wrapper<int>>().CompleteRepeated(ref collector7, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp7, state.Context);
+                if (tmp7 != null) value.Wrappers = tmp7;
             }
             return value;
         }
@@ -336,6 +341,7 @@ partial class GenericModel
         global::AotFixtures.Generic.Wrapper<global::System.Collections.Generic.List<int>> global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Generic.Wrapper<global::System.Collections.Generic.List<int>>>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Generic.Wrapper<global::System.Collections.Generic.List<int>> value)
         {
             value ??= new global::AotFixtures.Generic.Wrapper<global::System.Collections.Generic.List<int>>();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector1 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -343,9 +349,7 @@ partial class GenericModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.Value;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1);
-                        if (tmp1 != null) value.Value = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1);
                         break;
                     }
                     case 2:
@@ -358,6 +362,12 @@ partial class GenericModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Value;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Value = tmp1;
             }
             return value;
         }

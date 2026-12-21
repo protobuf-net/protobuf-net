@@ -21,6 +21,8 @@ internal sealed class ___PBN_Services___FormatsModel : ISerializer<Formatted>, I
 			Formatted formatted = new Formatted();
 			value = formatted;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<long> collector2 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -29,39 +31,39 @@ internal sealed class ___PBN_Services___FormatsModel : ISerializer<Formatted>, I
 			case 1:
 			{
 				state.Hint(WireType.SignedVariant);
-				int twosComplement = state.ReadInt32();
-				value.ZigZagInt = twosComplement;
+				int fixedInt = state.ReadInt32();
+				value.ZigZagInt = fixedInt;
 				break;
 			}
 			case 2:
 			{
-				int twosComplement = state.ReadInt32();
-				value.FixedInt = twosComplement;
+				int fixedInt = state.ReadInt32();
+				value.FixedInt = fixedInt;
 				break;
 			}
 			case 3:
 			{
 				state.Hint(WireType.SignedVariant);
-				long fixedLong = state.ReadInt64();
-				value.ZigZagLong = fixedLong;
+				long zigZagLong = state.ReadInt64();
+				value.ZigZagLong = zigZagLong;
 				break;
 			}
 			case 4:
 			{
-				long fixedLong = state.ReadInt64();
-				value.FixedLong = fixedLong;
+				long zigZagLong = state.ReadInt64();
+				value.FixedLong = zigZagLong;
 				break;
 			}
 			case 5:
 			{
-				int twosComplement = state.ReadInt32();
-				value.TwosComplement = twosComplement;
+				int fixedInt = state.ReadInt32();
+				value.TwosComplement = fixedInt;
 				break;
 			}
 			case 6:
 			{
-				int twosComplement = state.ReadInt32();
-				value.RequiredInt = twosComplement;
+				int fixedInt = state.ReadInt32();
+				value.RequiredInt = fixedInt;
 				break;
 			}
 			case 7:
@@ -94,28 +96,32 @@ internal sealed class ___PBN_Services___FormatsModel : ISerializer<Formatted>, I
 				break;
 			}
 			case 10:
-			{
-				int[] zigZagArray = value.ZigZagArray;
-				zigZagArray = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeSignedVarint | SerializerFeatures.OptionPackedDisabled, zigZagArray);
-				if (zigZagArray != null)
-				{
-					value.ZigZagArray = zigZagArray;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeSignedVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 11:
-			{
-				long[] packedFixed = value.PackedFixed;
-				packedFixed = RepeatedSerializer.CreateVector<long>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed64, packedFixed);
-				if (packedFixed != null)
-				{
-					value.PackedFixed = packedFixed;
-				}
+				RepeatedSerializer.CreateVector<long>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed64, ref collector2);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			int[] zigZagArray = value.ZigZagArray;
+			zigZagArray = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeSignedVarint | SerializerFeatures.OptionPackedDisabled, zigZagArray, state.Context);
+			if (zigZagArray != null)
+			{
+				value.ZigZagArray = zigZagArray;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			long[] packedFixed = value.PackedFixed;
+			packedFixed = RepeatedSerializer.CreateVector<long>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeFixed64, packedFixed, state.Context);
+			if (packedFixed != null)
+			{
+				value.PackedFixed = packedFixed;
 			}
 		}
 		return value;
@@ -175,7 +181,7 @@ internal sealed class ___PBN_Services___FormatsModel : ISerializer<Formatted>, I
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -225,6 +231,11 @@ internal sealed class ___PBN_Services___FormatsModel : ISerializer<Formatted>, I
 			state.WriteInt32Varint(1, value2);
 		}
 	}
+
+	public ___PBN_Services___FormatsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class FormatsModel : TypeModel
 {
@@ -232,5 +243,10 @@ public sealed class FormatsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___FormatsModel, T>();
+	}
+
+	public FormatsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

@@ -119,7 +119,7 @@ internal sealed class ___PBN_Services___BytesModel : ISerializer<Blob>
 		state.WriteBytes(data4);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -130,6 +130,11 @@ internal sealed class ___PBN_Services___BytesModel : ISerializer<Blob>
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___BytesModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class BytesModel : TypeModel
 {
@@ -137,5 +142,10 @@ public sealed class BytesModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___BytesModel, T>();
+	}
+
+	public BytesModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

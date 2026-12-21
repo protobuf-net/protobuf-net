@@ -99,6 +99,7 @@ partial class OrderingModel
         global::AotFixtures.Ordering.Referencing global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Ordering.Referencing>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Ordering.Referencing value)
         {
             value ??= new global::AotFixtures.Ordering.Referencing();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Ordering.ViaDataMember> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -120,15 +121,19 @@ partial class OrderingModel
                     }
                     case 3:
                     {
-                        var tmp3 = value.Several;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Ordering.ViaDataMember>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, this);
-                        if (tmp3 != null) value.Several = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Ordering.ViaDataMember>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3, this);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Several;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Ordering.ViaDataMember>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Several = tmp3;
             }
             return value;
         }

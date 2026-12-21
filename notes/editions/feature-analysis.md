@@ -3,6 +3,9 @@
 *Written 2026-08-17, against upstream `descriptor.proto` from `protocolbuffers/protobuf@main`
 (which now includes the in-development Edition 2026) and the protobuf.dev editions docs.
 Scope decision: full semantics for editions **2023 and 2024**; 2026 is parse-tolerated only.
+**Superseded for 2026 (2026-12-19):** 2026 went GA in protoc v36 and is fully supported on
+`editions-2026`; see `edition-2026.md`, which is the 2026 reference. The rest of this page is the
+2023/2024 record.
 Work lands on `main`.*
 
 ## The one-paragraph conclusion
@@ -91,7 +94,7 @@ brand-new capability, or a re-skin of an existing protobuf-net concept.
 | `json_format` | ALLOW, LEGACY_BEST_EFFORT | LBE / ALLOW / ALLOW / ALLOW | no | protobuf-net.Reflection does no canonical-JSON; ALLOW implies protoc-side JSON-name conflict checks we may mirror in validation | **parse-only** |
 | `enforce_naming_style` (2024, `RETENTION_SOURCE`) | STYLE_LEGACY, STYLE2024, (STYLE2026) | legacy / legacy / legacy / **STYLE2024** | no | **new parser validation**: style-guide naming enforced as errors (lower_snake fields, PascalCase messages, etc.) to match protoc behaviour | **brand new (parser-only)** |
 | `default_symbol_visibility` (2024, `RETENTION_SOURCE`) | EXPORT_ALL, EXPORT_TOP_LEVEL, LOCAL_ALL, STRICT | all / all / all / **EXPORT_TOP_LEVEL** | no | **new parser feature**: `export`/`local` modifiers, `visibility` fields on `DescriptorProto`(11)/`EnumDescriptorProto`(6), import-resolution enforcement (a `local` symbol can't be referenced cross-file) | **brand new (parser-only)** |
-| `enforce_proto_limits` (2026) | LEGACY_NO_EXPLICIT_LIMITS, PROTO_LIMITS2026 | legacy everywhere until 2026 | no | out of chosen scope | **parse-tolerate only** |
+| `enforce_proto_limits` (2026) | LEGACY_NO_EXPLICIT_LIMITS, PROTO_LIMITS2026 | legacy everywhere until 2026 | no | out of chosen scope at the time | **enforced since `editions-2026`** (see `edition-2026.md`) |
 
 Language-scoped features (`(pb.cpp).string_type`, `(pb.java).nest_in_file_class`,
 `(pb.go).api_level`, …) affect other generators' output only; for us they are opaque extension
@@ -163,7 +166,9 @@ Completed in the ship-readiness pass (second working day):
   (`unittest_custom_options`, genuinely different valid layouts) — the float-format and
   option-ordering fixes retired the rest.
 
-Still deferred (deliberately): edition 2026 is parse-tolerated only, per scope.
+Still deferred (deliberately): edition 2026 is parse-tolerated only, per scope. *(Since done: see
+`edition-2026.md`. The `unittest_custom_options` skip above is also gone: it was two real parser bugs,
+not two valid layouts.)*
 
 ## Work map (where each piece lands)
 

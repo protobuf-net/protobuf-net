@@ -12,6 +12,13 @@ history is in [the release notes](https://docs.protobuf-net.dev/releasenotes).
 > one-way streaming work over **HTTP/1.1**, through proxies and CDNs that will not carry gRPC. Reuses
 > protobuf-net.Grpc contracts unchanged; AOT-first; full conformance both directions.
 
+## gRPC: [protobuf-net.Grpc](https://github.com/protobuf-net/protobuf-net.Grpc)
+
+For **code-first gRPC** - services declared as ordinary .NET interfaces, using these same contract types, with
+no `.proto` files needed - see [protobuf-net.Grpc](https://github.com/protobuf-net/protobuf-net.Grpc). It works with
+ASP.NET Core servers and `HttpClient`-based clients; start with
+[Getting Started](https://grpc.protobuf-net.dev/gettingstarted), or [all of its documentation](https://grpc.protobuf-net.dev/).
+
 ## Online tools: [protobuf-net.dev](https://protobuf-net.dev/)
 
 Free, browser-based, and nothing to install — and **it all runs locally**: it is a static site, so your

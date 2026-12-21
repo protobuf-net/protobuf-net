@@ -96,6 +96,7 @@ partial class SurrogateModel
         global::AotFixtures.Surrogate.Holder global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Surrogate.Holder>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Surrogate.Holder value)
         {
             value ??= new global::AotFixtures.Surrogate.Holder();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Surrogate.Money> collector4 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -122,9 +123,7 @@ partial class SurrogateModel
                     }
                     case 4:
                     {
-                        var tmp4 = value.Amounts;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Surrogate.Money>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, this);
-                        if (tmp4 != null) Field_AotFixtures_Surrogate_Holder_Amounts(value) = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Surrogate.Money>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4, this);
                         break;
                     }
                     case 5:
@@ -138,6 +137,12 @@ partial class SurrogateModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.Amounts;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Surrogate.Money>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) Field_AotFixtures_Surrogate_Holder_Amounts(value) = tmp4;
             }
             return value;
         }

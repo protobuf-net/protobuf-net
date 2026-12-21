@@ -22,74 +22,92 @@ internal sealed class ___PBN_Services___ListOptionsModel : ISerializer<Options>,
 			Options options = new Options();
 			value = options;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<int> collector2 = default;
+		RepeatedCollector<int> collector3 = default;
+		RepeatedCollector<int> collector4 = default;
+		RepeatedCollector<int> collector5 = default;
+		RepeatedCollector<double> collector6 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				int[] notPacked = value.Default;
-				notPacked = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, notPacked);
-				if (notPacked != null)
-				{
-					value.Default = notPacked;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
-			{
-				int[] notPacked = value.Packed;
-				notPacked = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint, notPacked);
-				if (notPacked != null)
-				{
-					value.Packed = notPacked;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint, ref collector2);
 				break;
-			}
 			case 3:
-			{
-				List<int> overwrite = value.Overwrite;
-				overwrite = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionClearCollection, overwrite);
-				if (overwrite != null)
-				{
-					value.Overwrite = overwrite;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionClearCollection, ref collector3);
 				break;
-			}
 			case 4:
-			{
-				List<int> overwrite = value.PackedOverwrite;
-				overwrite = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionClearCollection, overwrite);
-				if (overwrite != null)
-				{
-					value.PackedOverwrite = overwrite;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionClearCollection, ref collector4);
 				break;
-			}
 			case 5:
-			{
-				int[] notPacked = value.NotPacked;
-				notPacked = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, notPacked);
-				if (notPacked != null)
-				{
-					value.NotPacked = notPacked;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector5);
 				break;
-			}
 			case 6:
-			{
-				double[] packedDouble = value.PackedDouble;
-				packedDouble = RepeatedSerializer.CreateVector<double>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed64, packedDouble);
-				if (packedDouble != null)
-				{
-					value.PackedDouble = packedDouble;
-				}
+				RepeatedSerializer.CreateVector<double>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed64, ref collector6);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			int[] values = value.Default;
+			values = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, values, state.Context);
+			if (values != null)
+			{
+				value.Default = values;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			int[] values = value.Packed;
+			values = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint, values, state.Context);
+			if (values != null)
+			{
+				value.Packed = values;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			List<int> overwrite = value.Overwrite;
+			overwrite = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionClearCollection, overwrite, state.Context);
+			if (overwrite != null)
+			{
+				value.Overwrite = overwrite;
+			}
+		}
+		if (collector4.HasValue)
+		{
+			List<int> overwrite = value.PackedOverwrite;
+			overwrite = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionClearCollection, overwrite, state.Context);
+			if (overwrite != null)
+			{
+				value.PackedOverwrite = overwrite;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			int[] values = value.NotPacked;
+			values = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, values, state.Context);
+			if (values != null)
+			{
+				value.NotPacked = values;
+			}
+		}
+		if (collector6.HasValue)
+		{
+			double[] packedDouble = value.PackedDouble;
+			packedDouble = RepeatedSerializer.CreateVector<double>().CompleteRepeated(ref collector6, SerializerFeatures.WireTypeFixed64, packedDouble, state.Context);
+			if (packedDouble != null)
+			{
+				value.PackedDouble = packedDouble;
 			}
 		}
 		return value;
@@ -136,7 +154,7 @@ internal sealed class ___PBN_Services___ListOptionsModel : ISerializer<Options>,
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -261,6 +279,11 @@ internal sealed class ___PBN_Services___ListOptionsModel : ISerializer<Options>,
 			state.WriteBytes(data);
 		}
 	}
+
+	public ___PBN_Services___ListOptionsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class ListOptionsModel : TypeModel
 {
@@ -268,5 +291,10 @@ public sealed class ListOptionsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___ListOptionsModel, T>();
+	}
+
+	public ListOptionsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

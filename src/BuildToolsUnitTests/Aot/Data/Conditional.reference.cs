@@ -92,7 +92,7 @@ internal sealed class ___PBN_Services___ConditionalModel : ISerializer<Condition
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -103,6 +103,11 @@ internal sealed class ___PBN_Services___ConditionalModel : ISerializer<Condition
 		//ILSpy generated this explicit interface implementation from .override directive in Features_82
 		return this.Features_82();
 	}
+
+	public ___PBN_Services___ConditionalModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class ConditionalModel : TypeModel
 {
@@ -110,5 +115,10 @@ public sealed class ConditionalModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___ConditionalModel, T>();
+	}
+
+	public ConditionalModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

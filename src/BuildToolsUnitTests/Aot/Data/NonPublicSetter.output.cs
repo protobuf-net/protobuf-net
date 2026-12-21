@@ -25,6 +25,7 @@ partial class NonPublicSetterModel
         global::AotFixtures.NonPublicSetter.Guarded global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.NonPublicSetter.Guarded>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.NonPublicSetter.Guarded value)
         {
             value ??= new global::AotFixtures.NonPublicSetter.Guarded();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -43,9 +44,7 @@ partial class NonPublicSetterModel
                     }
                     case 3:
                     {
-                        var tmp3 = value.Numbers;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) Field_AotFixtures_NonPublicSetter_Guarded_Numbers(value) = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     case 4:
@@ -57,6 +56,12 @@ partial class NonPublicSetterModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Numbers;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) Field_AotFixtures_NonPublicSetter_Guarded_Numbers(value) = tmp3;
             }
             return value;
         }

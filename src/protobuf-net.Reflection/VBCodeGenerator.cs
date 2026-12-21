@@ -348,17 +348,27 @@ namespace ProtoBuf.Reflection
             tw.WriteLine(")> _");
             WriteOptions(ctx, message.Options);
             ctx.WriteLine($"Partial {GetAccess(GetAccess(message))} Class {Escape(name)}");
-            ctx.Indent().WriteLine("Implements Global.ProtoBuf.IExtensible").WriteLine();
+            // a message with extension ranges must stay extensible - the generated extension
+            // accessors (Extensible.GetValue etc) require IExtensible to compile
+            var extensible = ctx.PreserveUnknownFields || message.ExtensionRanges.Count != 0;
+            ctx.Indent();
+            if (extensible)
+            {
+                ctx.WriteLine("Implements Global.ProtoBuf.IExtensible").WriteLine();
+            }
 
             if (message.Options?.MessageSetWireFormat == true)
             {
                 ctx.WriteLine("REM #error message_set_wire_format is not currently implemented").WriteLine();
             }
 
-            ctx.WriteLine($"Private {FieldPrefix}extensionData As Global.ProtoBuf.IExtension").WriteLine()
-                .WriteLine($"Private Function GetExtensionObject(ByVal createIfMissing As Boolean) As Global.ProtoBuf.IExtension Implements Global.ProtoBuf.IExtensible.GetExtensionObject")
-                .Indent().WriteLine($"Return Global.ProtoBuf.Extensible.GetExtensionObject({FieldPrefix}extensionData, createIfMissing)")
-                .Outdent().WriteLine("End Function").WriteLine();
+            if (extensible)
+            {
+                ctx.WriteLine($"Private {FieldPrefix}extensionData As Global.ProtoBuf.IExtension").WriteLine()
+                    .WriteLine($"Private Function GetExtensionObject(ByVal createIfMissing As Boolean) As Global.ProtoBuf.IExtension Implements Global.ProtoBuf.IExtensible.GetExtensionObject")
+                    .Indent().WriteLine($"Return Global.ProtoBuf.Extensible.GetExtensionObject({FieldPrefix}extensionData, createIfMissing)")
+                    .Outdent().WriteLine("End Function").WriteLine();
+            }
         }
 
         private static void WriteOptions<T>(GeneratorContext ctx, T obj) where T : class, ISchemaOptions
@@ -447,6 +457,7 @@ namespace ProtoBuf.Reflection
                         }
                         if (!string.IsNullOrWhiteSpace(defaultValue))
                         {
+                            typeName = QualifyIfShadowed(ctx, obj, enumType, typeName);
                             defaultValue = typeName + "." + defaultValue;
                         }
                     }
@@ -506,6 +517,12 @@ namespace ProtoBuf.Reflection
             if (field.ResolvedFeatures.FieldPresence == FeatureSet.FieldPresence.LegacyRequired)
             {
                 tw.Write($", IsRequired := True");
+            }
+            if (field.type == FieldDescriptorProto.Type.TypeBytes && !isRepeated && !isMap)
+            {
+                // .proto semantics are "last one wins" for a bytes field that occurs more than once;
+                // without this protobuf-net appends; see the C# generator, which does the same
+                tw.Write($", OverwriteList := True");
             }
             tw.WriteLine(")> _");
             if (!isRepeated && !string.IsNullOrWhiteSpace(defaultValue) && !suppressDefaultAttribute)
@@ -898,6 +915,39 @@ namespace ProtoBuf.Reflection
                 default:
                     return "";
             }
+        }
+
+        // In an expression, a property can hide the first part of a relative type name: inside a class
+        // with a property "Shock", the default "Shock.ShockType.Foo" binds to the property and fails
+        // (BC30369). VB names are case-insensitive, so "shock" hides "Shock" too. As in C#, a property
+        // whose type is the very type the name denotes is fine ("Color As Color"), so only a genuine
+        // clash is qualified - qualifying every default would rewrite output that already compiles.
+        private string QualifyIfShadowed(GeneratorContext ctx, FieldDescriptorProto field, EnumDescriptorProto enumType, string typeName)
+        {
+            var separator = typeName.IndexOf('.');
+            var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+            if (firstPart.Equals("Global", StringComparison.OrdinalIgnoreCase)) return typeName; // already absolute
+
+            // the type that firstPart denotes, so a same-typed property can be recognised
+            IType firstType = enumType;
+            while (firstType != null && !string.Equals(
+                FindNameFromCommonAncestor(field.Parent as IType, firstType, ctx.NameNormalizer), firstPart, StringComparison.OrdinalIgnoreCase))
+            {
+                firstType = firstType.Parent;
+            }
+
+            for (var scope = field.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
+            {
+                if (message.Fields.Any(x => string.Equals(Escape(ctx.NameNormalizer.GetName(x)), firstPart, StringComparison.OrdinalIgnoreCase)
+                    && (x.label == FieldDescriptorProto.Label.LabelRepeated || firstType == null
+                        || !ReferenceEquals(ctx.TryFind<IType>(x.TypeName), firstType))))
+                {
+                    var fullName = FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer);
+                    if (string.IsNullOrWhiteSpace(fullName)) return typeName;
+                    return fullName.StartsWith("Global.", StringComparison.OrdinalIgnoreCase) ? fullName : "Global." + fullName;
+                }
+            }
+            return typeName;
         }
 
         private string MakeRelativeName(FieldDescriptorProto field, IType target, NameNormalizer normalizer)
