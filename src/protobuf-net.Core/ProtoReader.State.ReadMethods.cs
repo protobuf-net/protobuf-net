@@ -1196,11 +1196,25 @@ namespace ProtoBuf
 
             /// <summary>
             /// Gets / sets a flag indicating whether <see cref="ReadOnlyMemory{T}"/> byte members may be slices of the
-            /// source rather than copies. Only a <see cref="ReadOnlyMemory{T}"/> or <see cref="ReadOnlySequence{T}"/>
-            /// source is aliased, and only where the bytes are contiguous in it; the caller must keep the source
-            /// unchanged for as long as the deserialized values are in use. Defaults to
-            /// <see cref="TypeModel.TypeModelOptions.AliasBytes"/>.
+            /// source rather than copies. Every operation starts with it disabled. Set it only from the code that owns
+            /// the source: for as long as the deserialized values are in use, that source must not be changed,
+            /// returned to a pool, or released (for example by advancing a <c>PipeReader</c> past it).
             /// </summary>
+            /// <remarks>
+            /// Aliasing is never guaranteed; a member that does not qualify is silently copied, exactly as when the
+            /// flag is off. A member is a slice only when all of these hold:
+            /// <list type="bullet">
+            /// <item><description>the source is a <see cref="ReadOnlyMemory{T}"/> or a <see cref="ReadOnlySequence{T}"/>;
+            /// a <see cref="System.IO.Stream"/> source is copied;</description></item>
+            /// <item><description>the member is a <see cref="ReadOnlyMemory{T}"/>; <c>byte[]</c>, <see cref="Memory{T}"/>
+            /// and <see cref="ArraySegment{T}"/> members are copied, since a slice would be a writable view of the source;</description></item>
+            /// <item><description>the member uses the default memory converter; one read through a custom
+            /// <see cref="IMemoryConverter{TStorage, TElement}"/> is copied;</description></item>
+            /// <item><description>the member is still empty; one that already has content - an existing object being
+            /// merged into, or a repeated occurrence of the field - is appended to by copying;</description></item>
+            /// <item><description>the payload lies inside one segment of the source; one that crosses a segment boundary is copied.</description></item>
+            /// </list>
+            /// </remarks>
             public readonly bool AliasBytes
             {
                 get => _reader.AliasBytes;

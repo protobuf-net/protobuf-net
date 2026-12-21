@@ -45,7 +45,8 @@ namespace ProtoBuf
 
         /// <summary>
         /// Hands out the next <paramref name="length"/> bytes as a slice of the source, when the source is
-        /// caller-owned memory that holds them contiguously; otherwise returns false and consumes nothing.
+        /// memory that holds them contiguously; otherwise returns false and consumes nothing. Only called once
+        /// the operation has opted in through <see cref="State.AliasBytes"/>.
         /// </summary>
         private protected virtual bool TryAliasBytes(ref State state, int length, out ReadOnlyMemory<byte> value)
         {
@@ -111,11 +112,7 @@ namespace ProtoBuf
         /// </summary>
         public bool InternStrings { get; set; }
 
-        /// <summary>
-        /// Gets / sets a flag indicating whether <see cref="ReadOnlyMemory{T}"/> byte members may be slices of the
-        /// source rather than copies; see <see cref="State.AliasBytes"/>. Disabled by default.
-        /// </summary>
-        public bool AliasBytes { get; set; }
+        internal bool AliasBytes { get; set; }
 
         private protected ProtoReader() { }
 
@@ -150,7 +147,7 @@ namespace ProtoBuf
 
             blockEnd64 = long.MaxValue;
             InternStrings = model.HasOption(TypeModel.TypeModelOptions.InternStrings);
-            AliasBytes = model.HasOption(TypeModel.TypeModelOptions.AliasBytes);
+            AliasBytes = false;
             WireType = WireType.None;
 #if FEAT_DYNAMIC_REF
             trapCount = 1;
