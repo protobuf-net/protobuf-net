@@ -58,6 +58,7 @@ partial class KeywordsModel
         global::AotFixtures.Keywords.Keywords global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Keywords.Keywords>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Keywords.Keywords value)
         {
             value ??= new global::AotFixtures.Keywords.Keywords();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -76,9 +77,7 @@ partial class KeywordsModel
                     }
                     case 3:
                     {
-                        var tmp3 = value.@params;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) value.@params = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     case 4:
@@ -104,6 +103,12 @@ partial class KeywordsModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.@params;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.@params = tmp3;
             }
             return value;
         }

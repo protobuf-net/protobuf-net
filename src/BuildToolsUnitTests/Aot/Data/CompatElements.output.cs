@@ -136,6 +136,11 @@ partial class CompatElementsModel
         global::AotFixtures.CompatElements.Level300Lists global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.CompatElements.Level300Lists>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.CompatElements.Level300Lists value)
         {
             value ??= new global::AotFixtures.CompatElements.Level300Lists();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Guid> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<decimal> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.DateTime> collector3 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.TimeSpan> collector4 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.Guid> collector5 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -143,43 +148,63 @@ partial class CompatElementsModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.Guids;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
-                        if (tmp1 != null) value.Guids = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
                         break;
                     }
                     case 2:
                     {
-                        var tmp2 = value.Decimals;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<decimal>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<decimal>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
-                        if (tmp2 != null) value.Decimals = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<decimal>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<decimal>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
                         break;
                     }
                     case 3:
                     {
-                        var tmp3 = value.Dates;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.DateTime>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
-                        if (tmp3 != null) value.Dates = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.DateTime>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
                         break;
                     }
                     case 4:
                     {
-                        var tmp4 = value.Spans;
-                        tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.TimeSpan>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.TimeSpan>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
-                        if (tmp4 != null) value.Spans = tmp4;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.TimeSpan>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector4, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.TimeSpan>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.Default));
                         break;
                     }
                     case 5:
                     {
-                        var tmp5 = value.Fixed;
-                        tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.FixedSize));
-                        if (tmp5 != null) value.Fixed = tmp5;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector5, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.Guid>(global::ProtoBuf.CompatibilityLevel.Level300, global::ProtoBuf.DataFormat.FixedSize));
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Guids;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Guids = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Decimals;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<decimal>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Decimals = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Dates;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Dates = tmp3;
+            }
+            if (collector4.HasValue)
+            {
+                var tmp4 = value.Spans;
+                tmp4 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.TimeSpan>().CompleteRepeated(ref collector4, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp4, state.Context);
+                if (tmp4 != null) value.Spans = tmp4;
+            }
+            if (collector5.HasValue)
+            {
+                var tmp5 = value.Fixed;
+                tmp5 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.Guid>().CompleteRepeated(ref collector5, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp5, state.Context);
+                if (tmp5 != null) value.Fixed = tmp5;
             }
             return value;
         }
@@ -268,6 +293,9 @@ partial class CompatElementsModel
         global::AotFixtures.CompatElements.WellKnownLists global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.CompatElements.WellKnownLists>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.CompatElements.WellKnownLists value)
         {
             value ??= new global::AotFixtures.CompatElements.WellKnownLists();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.DateTime> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.TimeSpan> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<global::System.DateTime> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -275,29 +303,41 @@ partial class CompatElementsModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.Dates;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.DateTime>(global::ProtoBuf.CompatibilityLevel.Level240, global::ProtoBuf.DataFormat.WellKnown));
-                        if (tmp1 != null) value.Dates = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.DateTime>(global::ProtoBuf.CompatibilityLevel.Level240, global::ProtoBuf.DataFormat.WellKnown));
                         break;
                     }
                     case 2:
                     {
-                        var tmp2 = value.Spans;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.TimeSpan>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.TimeSpan>(global::ProtoBuf.CompatibilityLevel.Level240, global::ProtoBuf.DataFormat.WellKnown));
-                        if (tmp2 != null) value.Spans = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.TimeSpan>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, global::ProtoBuf.Meta.TypeModel.GetInbuiltSerializer<global::System.TimeSpan>(global::ProtoBuf.CompatibilityLevel.Level240, global::ProtoBuf.DataFormat.WellKnown));
                         break;
                     }
                     case 3:
                     {
-                        var tmp3 = value.Plain;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) value.Plain = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.Dates;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.Dates = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Spans;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.TimeSpan>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Spans = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Plain;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::System.DateTime>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Plain = tmp3;
             }
             return value;
         }

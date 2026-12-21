@@ -1,0 +1,8 @@
+edition = "2023";
+
+import "google/protobuf/cpp_features.proto";
+
+enum Kind {
+  option features.(pb.cpp).legacy_closed_enum = true;
+  KIND_A = 0;
+}

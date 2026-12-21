@@ -468,6 +468,26 @@ namespace ProtoBuf
                 return true;
             }
 
+            /// <summary>
+            /// Reads one occurrence of a repeated field (one run of consecutive elements, or one packed
+            /// block), appending to an existing buffer; on failure the buffer keeps what it had, and
+            /// remains the caller's to dispose
+            /// </summary>
+            // NoInlining keeps the element loop in a method of its own, where the JIT can afford to
+            // inline the per-element calls (ReadBuffer.Add, TryReadFieldHeader, the serializer's Read);
+            // inlined into CollectRepeated it exhausts the inlining budget first and leaves them as
+            // calls, which cost 15-20% on a run of 100 varints. FillBuffer gets the same shape for free,
+            // since its try/finally already prevents inlining.
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            internal void AppendToBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, ref ReadBuffer<T> buffer)
+                where TSerializer : ISerializer<T>
+            {
+                PrepareToReadRepeated<T>(ref features, serializer.Features, out var category, out var packed);
+                var wireType = features.GetWireType();
+                if (packed) ReadPackedScalar<TSerializer, ReadBuffer<T>, T>(ref buffer, wireType, serializer);
+                else ReadRepeatedCore<TSerializer, ReadBuffer<T>, T>(ref buffer, category, wireType, serializer, features);
+            }
+
             internal ReadBuffer<T> FillBuffer<TSerializer, T>(SerializerFeatures features, in TSerializer serializer, T initialValue)
                 where TSerializer : ISerializer<T>
             {

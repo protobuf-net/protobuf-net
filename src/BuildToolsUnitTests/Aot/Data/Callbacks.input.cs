@@ -45,6 +45,88 @@ public class AfterOnly
     [ProtoAfterDeserialization] public void AfterDes() => Trace += "ad;";
 }
 
+// On an inheritance hierarchy only the ROOT's callbacks fire, in both directions - ref-emit gates
+// TypeSerializer.Callback on IsRootType. That is the opposite of how members work (each layer
+// writes its own), so the derived layer carries callbacks of its own precisely so that "the root's
+// run" can be told apart from "every layer's run": its must never appear in Trace.
+//
+// The derived layer deliberately declares no [ProtoBeforeDeserialization]: with one on two layers,
+// RuntimeTypeModel itself throws ("Only one pending OnBeforeDeserialize callback is supported"),
+// which is a limitation of the reference model rather than anything this fixture is about.
+[ProtoContract]
+[ProtoInclude(10, typeof(HookedDerived))]
+public class HookedBase
+{
+    [ProtoMember(1)] public int Value { get; set; }
+
+    public string Trace { get; set; } = "";
+
+    [ProtoBeforeSerialization] public void BeforeSer() => Trace += "base-bs;";
+    [ProtoAfterSerialization] public void AfterSer() => Trace += "base-as;";
+    [ProtoBeforeDeserialization] public void BeforeDes() => Trace += "base-bd;";
+    [ProtoAfterDeserialization] public void AfterDes() => Trace += "base-ad;";
+}
+
+[ProtoContract]
+public class HookedDerived : HookedBase
+{
+    [ProtoMember(2)] public int Extra { get; set; }
+
+    [ProtoBeforeSerialization] public void DerivedBeforeSer() => Trace += "derived-bs;";
+    [ProtoAfterSerialization] public void DerivedAfterSer() => Trace += "derived-as;";
+    [ProtoAfterDeserialization] public void DerivedAfterDes() => Trace += "derived-ad;";
+}
+
+// ...nested, so the hierarchy is reached as a member rather than only as the root of the payload
+[ProtoContract]
+public class HookedHolder
+{
+    [ProtoMember(1)] public HookedBase Inner { get; set; }
+}
+
+// the System.Runtime.Serialization spelling on a hierarchy, which is the route that has to thread
+// a StreamingContext through the OnBeforeDeserialize lambda
+[ProtoContract]
+[ProtoInclude(10, typeof(StandardDerived))]
+public class StandardBase
+{
+    [ProtoMember(1)] public int Value { get; set; }
+
+    public string Trace { get; set; } = "";
+
+    [OnSerializing] public void OnSer(StreamingContext context) => Trace += "base-os;";
+    [OnSerialized] public void OnSerd(StreamingContext context) => Trace += "base-od;";
+    [OnDeserializing] public void OnDes(StreamingContext context) => Trace += "base-ds;";
+    [OnDeserialized] public void OnDesd(StreamingContext context) => Trace += "base-dd;";
+}
+
+[ProtoContract]
+public class StandardDerived : StandardBase
+{
+    [ProtoMember(2)] public int Extra { get; set; }
+}
+
+// a root that validates after deserializing: the generated model must reject what the runtime
+// model rejects, whichever layer the payload names
+[ProtoContract]
+[ProtoInclude(10, typeof(GuardedDerived))]
+public class Guarded
+{
+    [ProtoMember(1)] public int Value { get; set; }
+
+    [ProtoAfterDeserialization]
+    public void Validate()
+    {
+        if (Value < 0) throw new System.IO.InvalidDataException("Value must not be negative");
+    }
+}
+
+[ProtoContract]
+public class GuardedDerived : Guarded
+{
+    [ProtoMember(2)] public string Tier { get; set; }
+}
+
 public static class CallbacksSamples
 {
     public static object[] Values =>
@@ -53,6 +135,13 @@ public static class CallbacksSamples
         new Hooked { Value = 7 },
         new Standard { Value = 8 },
         new AfterOnly { Value = 9 },
+        new HookedBase { Value = 10 },
+        new HookedDerived { Value = 11, Extra = 12 },
+        new HookedHolder { Inner = new HookedDerived { Value = 13, Extra = 14 } },
+        new StandardBase { Value = 15 },
+        new StandardDerived { Value = 16, Extra = 17 },
+        new Guarded { Value = 18 },
+        new GuardedDerived { Value = 19, Tier = "gold" },
     ];
 }
 
@@ -60,6 +149,10 @@ public static class CallbacksSamples
 [ProtoSerializable(typeof(Hooked))]
 [ProtoSerializable(typeof(Standard))]
 [ProtoSerializable(typeof(AfterOnly))]
+[ProtoSerializable(typeof(HookedBase))]
+[ProtoSerializable(typeof(HookedHolder))]
+[ProtoSerializable(typeof(StandardBase))]
+[ProtoSerializable(typeof(Guarded))]
 public partial class CallbacksModel : TypeModel
 {
 }

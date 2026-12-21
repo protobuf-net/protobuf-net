@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace ProtoBuf.Internal.Serializers
 {
-    internal sealed class FieldDecorator : ProtoDecoratorBase
+    internal sealed class FieldDecorator : ProtoDecoratorBase, IMemberCompleting
     {
         public override Type ExpectedType { get; }
 
@@ -36,6 +36,13 @@ namespace ProtoBuf.Internal.Serializers
             object newValue = Tail.Read(ref state, Tail.RequiresOldValue ? field.GetValue(value) : null);
             if (newValue is not null) field.SetValue(value, newValue);
             return null;
+        }
+
+        void IMemberCompleting.Complete(ref ProtoReader.State state, object value, object box)
+        {
+            Debug.Assert(value is not null);
+            object newValue = ((IRepeatedCollecting)Tail).Complete(ref state, Tail.RequiresOldValue ? field.GetValue(value) : null, box);
+            if (newValue is not null) field.SetValue(value, newValue);
         }
 
         protected override void EmitWrite(Compiler.CompilerContext ctx, Compiler.Local valueFrom)

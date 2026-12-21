@@ -58,6 +58,9 @@ partial class DerivedModel
         global::AotFixtures.Derived.Derives global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Derived.Derives>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Derived.Derives value)
         {
             value ??= new global::AotFixtures.Derived.Derives();
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector1 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector2 = default;
+            global::ProtoBuf.Serializers.RepeatedCollector<int> collector3 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -65,23 +68,17 @@ partial class DerivedModel
                 {
                     case 1:
                     {
-                        var tmp1 = value.List;
-                        tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Derived.MyList, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1);
-                        if (tmp1 != null) value.List = tmp1;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Derived.MyList, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector1);
                         break;
                     }
                     case 2:
                     {
-                        var tmp2 = value.Set;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::AotFixtures.Derived.MySet, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2);
-                        if (tmp2 != null) value.Set = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::AotFixtures.Derived.MySet, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2);
                         break;
                     }
                     case 3:
                     {
-                        var tmp3 = value.Queue;
-                        tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::AotFixtures.Derived.MyQueue, int>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3);
-                        if (tmp3 != null) value.Queue = tmp3;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::AotFixtures.Derived.MyQueue, int>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector3);
                         break;
                     }
                     case 4:
@@ -95,6 +92,24 @@ partial class DerivedModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector1.HasValue)
+            {
+                var tmp1 = value.List;
+                tmp1 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Derived.MyList, int>().CompleteRepeated(ref collector1, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp1, state.Context);
+                if (tmp1 != null) value.List = tmp1;
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Set;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateEnumerable<global::AotFixtures.Derived.MySet, int>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Set = tmp2;
+            }
+            if (collector3.HasValue)
+            {
+                var tmp3 = value.Queue;
+                tmp3 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateQueue<global::AotFixtures.Derived.MyQueue, int>().CompleteRepeated(ref collector3, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeVarint | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp3, state.Context);
+                if (tmp3 != null) value.Queue = tmp3;
             }
             return value;
         }

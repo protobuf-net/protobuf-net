@@ -22,6 +22,13 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 			Wrapped wrapped = new Wrapped();
 			value = wrapped;
 		}
+		RepeatedCollector<int?> collector = default;
+		RepeatedCollector<Nested> collector2 = default;
+		RepeatedCollector<Nested> collector3 = default;
+		RepeatedCollector<int> collector4 = default;
+		RepeatedCollector<int> collector5 = default;
+		RepeatedCollector<Nested> collector6 = default;
+		RepeatedCollector<int?> collector7 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -52,23 +59,14 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 				break;
 			}
 			case 4:
-			{
-				List<int?> bare = value.Ids;
-				RepeatedSerializer.CreateList<int?>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, bare);
+				RepeatedSerializer.CreateList<int?>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector);
 				break;
-			}
 			case 5:
-			{
-				List<Nested> groupedItems = value.Items;
-				RepeatedSerializer.CreateList<Nested>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, groupedItems, this);
+				RepeatedSerializer.CreateList<Nested>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector2, this);
 				break;
-			}
 			case 6:
-			{
-				List<Nested> groupedItems = value.GroupedItems;
-				RepeatedSerializer.CreateList<Nested>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup | SerializerFeatures.OptionWrappedValueFieldPresence, groupedItems, this);
+				RepeatedSerializer.CreateList<Nested>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup | SerializerFeatures.OptionWrappedValueFieldPresence, ref collector3, this);
 				break;
-			}
 			case 7:
 			{
 				Dictionary<int, Nested> mapBoth = value.Keyed;
@@ -76,35 +74,14 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 				break;
 			}
 			case 8:
-			{
-				List<int> groupedNumbers = value.Numbers;
-				groupedNumbers = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedCollection, groupedNumbers);
-				if (groupedNumbers != null)
-				{
-					value.Numbers = groupedNumbers;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedCollection, ref collector4);
 				break;
-			}
 			case 9:
-			{
-				List<int> groupedNumbers = value.GroupedNumbers;
-				groupedNumbers = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup, groupedNumbers);
-				if (groupedNumbers != null)
-				{
-					value.GroupedNumbers = groupedNumbers;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup, ref collector5);
 				break;
-			}
 			case 10:
-			{
-				List<Nested> groupedItems = value.Both;
-				groupedItems = RepeatedSerializer.CreateList<Nested>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence | SerializerFeatures.OptionWrappedCollection, groupedItems, this);
-				if (groupedItems != null)
-				{
-					value.Both = groupedItems;
-				}
+				RepeatedSerializer.CreateList<Nested>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence | SerializerFeatures.OptionWrappedCollection, ref collector6, this);
 				break;
-			}
 			case 11:
 			{
 				byte[] blob = value.Blob;
@@ -135,11 +112,8 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 				break;
 			}
 			case 15:
-			{
-				List<int?> bare = value.Bare;
-				RepeatedSerializer.CreateList<int?>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, bare);
+				RepeatedSerializer.CreateList<int?>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector7);
 				break;
-			}
 			case 16:
 			{
 				Dictionary<int, int> wrappedMap = value.WrappedMap;
@@ -164,6 +138,53 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 				state.SkipField();
 				break;
 			}
+		}
+		if (collector.HasValue)
+		{
+			List<int?> ids = value.Ids;
+			RepeatedSerializer.CreateList<int?>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, ids, state.Context);
+		}
+		if (collector2.HasValue)
+		{
+			List<Nested> items = value.Items;
+			RepeatedSerializer.CreateList<Nested>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence, items, state.Context);
+		}
+		if (collector3.HasValue)
+		{
+			List<Nested> items = value.GroupedItems;
+			RepeatedSerializer.CreateList<Nested>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueGroup | SerializerFeatures.OptionWrappedValueFieldPresence, items, state.Context);
+		}
+		if (collector4.HasValue)
+		{
+			List<int> numbers = value.Numbers;
+			numbers = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedCollection, numbers, state.Context);
+			if (numbers != null)
+			{
+				value.Numbers = numbers;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			List<int> numbers = value.GroupedNumbers;
+			numbers = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedCollection | SerializerFeatures.OptionWrappedCollectionGroup, numbers, state.Context);
+			if (numbers != null)
+			{
+				value.GroupedNumbers = numbers;
+			}
+		}
+		if (collector6.HasValue)
+		{
+			List<Nested> items = value.Both;
+			items = RepeatedSerializer.CreateList<Nested>().CompleteRepeated(ref collector6, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled | SerializerFeatures.OptionWrappedValue | SerializerFeatures.OptionWrappedValueFieldPresence | SerializerFeatures.OptionWrappedCollection, items, state.Context);
+			if (items != null)
+			{
+				value.Both = items;
+			}
+		}
+		if (collector7.HasValue)
+		{
+			List<int?> ids = value.Bare;
+			RepeatedSerializer.CreateList<int?>().CompleteRepeated(ref collector7, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ids, state.Context);
 		}
 		return value;
 	}
@@ -255,7 +276,7 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -305,6 +326,11 @@ internal sealed class ___PBN_Services___WrappedModel : ISerializer<Wrapped>, ISe
 			state.WriteInt32Varint(1, id);
 		}
 	}
+
+	public ___PBN_Services___WrappedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class WrappedModel : TypeModel
 {
@@ -312,5 +338,10 @@ public sealed class WrappedModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___WrappedModel, T>();
+	}
+
+	public WrappedModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

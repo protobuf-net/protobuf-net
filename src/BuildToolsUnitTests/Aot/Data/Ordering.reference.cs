@@ -62,7 +62,7 @@ internal sealed class ___PBN_Services___OrderingModel : ISerializer<ViaDataMembe
 		state.WriteString(2, second);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -285,6 +285,7 @@ internal sealed class ___PBN_Services___OrderingModel : ISerializer<ViaDataMembe
 			Referencing referencing = new Referencing();
 			value = referencing;
 		}
+		RepeatedCollector<ViaDataMember> collector = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
@@ -311,18 +312,20 @@ internal sealed class ___PBN_Services___OrderingModel : ISerializer<ViaDataMembe
 				break;
 			}
 			case 3:
-			{
-				List<ViaDataMember> several = value.Several;
-				several = RepeatedSerializer.CreateList<ViaDataMember>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, several, this);
-				if (several != null)
-				{
-					value.Several = several;
-				}
+				RepeatedSerializer.CreateList<ViaDataMember>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<ViaDataMember> several = value.Several;
+			several = RepeatedSerializer.CreateList<ViaDataMember>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, several, state.Context);
+			if (several != null)
+			{
+				value.Several = several;
 			}
 		}
 		return value;
@@ -342,6 +345,11 @@ internal sealed class ___PBN_Services___OrderingModel : ISerializer<ViaDataMembe
 			RepeatedSerializer.CreateList<ViaDataMember>().WriteRepeated(ref state, 3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, values, this);
 		}
 	}
+
+	public ___PBN_Services___OrderingModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class OrderingModel : TypeModel
 {
@@ -349,5 +357,10 @@ public sealed class OrderingModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___OrderingModel, T>();
+	}
+
+	public OrderingModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

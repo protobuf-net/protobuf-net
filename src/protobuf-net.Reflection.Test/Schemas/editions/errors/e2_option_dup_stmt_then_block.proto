@@ -1,0 +1,11 @@
+syntax = "proto2";
+import "google/protobuf/descriptor.proto";
+package optiondup.e2optiondupstmtthenblock;
+
+// protoc rejects: the block ends on (holder), which the first statement already set
+message Sub { optional int32 x = 1; optional int32 y = 2; }
+message Holder { optional Sub sub = 1; repeated Sub subs = 2; }
+extend google.protobuf.MessageOptions { optional Holder holder = 50000; }
+message Block {
+  option (holder).sub.y = 2; option (holder) = { sub { x: 1 } };
+}

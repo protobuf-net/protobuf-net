@@ -22,41 +22,23 @@ internal sealed class ___PBN_Services___GroupedElementsModel : ISerializer<Group
 			Grouped grouped = new Grouped();
 			value = grouped;
 		}
+		RepeatedCollector<Item> collector = default;
+		RepeatedCollector<Item> collector2 = default;
+		RepeatedCollector<Item> collector3 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				List<Item> plain = value.Items;
-				plain = RepeatedSerializer.CreateList<Item>().ReadRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, plain, this);
-				if (plain != null)
-				{
-					value.Items = plain;
-				}
+				RepeatedSerializer.CreateList<Item>().CollectRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, ref collector, this);
 				break;
-			}
 			case 2:
-			{
-				Item[] array = value.Array;
-				array = RepeatedSerializer.CreateVector<Item>().ReadRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, array, this);
-				if (array != null)
-				{
-					value.Array = array;
-				}
+				RepeatedSerializer.CreateVector<Item>().CollectRepeated(ref state, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, ref collector2, this);
 				break;
-			}
 			case 3:
-			{
-				List<Item> plain = value.Plain;
-				plain = RepeatedSerializer.CreateList<Item>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, plain, this);
-				if (plain != null)
-				{
-					value.Plain = plain;
-				}
+				RepeatedSerializer.CreateList<Item>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector3, this);
 				break;
-			}
 			case 5:
 			{
 				Item single = value.Single;
@@ -70,6 +52,33 @@ internal sealed class ___PBN_Services___GroupedElementsModel : ISerializer<Group
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			List<Item> items = value.Items;
+			items = RepeatedSerializer.CreateList<Item>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, items, state.Context);
+			if (items != null)
+			{
+				value.Items = items;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			Item[] array = value.Array;
+			array = RepeatedSerializer.CreateVector<Item>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeStartGroup | SerializerFeatures.OptionPackedDisabled, array, state.Context);
+			if (array != null)
+			{
+				value.Array = array;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			List<Item> items = value.Plain;
+			items = RepeatedSerializer.CreateList<Item>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, items, state.Context);
+			if (items != null)
+			{
+				value.Plain = items;
 			}
 		}
 		return value;
@@ -100,7 +109,7 @@ internal sealed class ___PBN_Services___GroupedElementsModel : ISerializer<Group
 		state.WriteGroup(5, SerializerFeatures.CategoryRepeated, single, this);
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -259,6 +268,11 @@ internal sealed class ___PBN_Services___GroupedElementsModel : ISerializer<Group
 			state.WriteInt32Varint(2, count);
 		}
 	}
+
+	public ___PBN_Services___GroupedElementsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class GroupedElementsModel : TypeModel
 {
@@ -266,5 +280,10 @@ public sealed class GroupedElementsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___GroupedElementsModel, T>();
+	}
+
+	public GroupedElementsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

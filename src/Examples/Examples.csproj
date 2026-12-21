@@ -55,8 +55,10 @@
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
     <PackageReference Include="System.Configuration.ConfigurationManager" />
+    <PackageReference Include="System.IO.Pipelines" />
     <PackageReference Include="System.Runtime.Serialization.Formatters" />
     <PackageReference Include="System.Runtime.Serialization.Primitives" />
+    <PackageReference Include="System.Threading.Channels" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Tools\nwind.proto.bin" CopyToOutputDirectory="PreserveNewest" />

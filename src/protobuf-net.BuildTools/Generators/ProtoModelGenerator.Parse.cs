@@ -15,6 +15,9 @@ namespace ProtoBuf.BuildTools.Generators
     {
         private const string ProtoContractAttributeName = "ProtoBuf.ProtoContractAttribute";
         private const string ProtoIncludeAttributeName = "ProtoBuf.ProtoIncludeAttribute";
+
+        /// <summary>The largest field number protobuf allows; see <c>MetaType.MaxFieldNumber</c>.</summary>
+        private const int MaxFieldNumber = 536870911;
         private const string ProtoReservedAttributeName = "ProtoBuf.ProtoReservedAttribute";
         private const string ProtoPartialIgnoreAttributeName = "ProtoBuf.ProtoPartialIgnoreAttribute";
         private const string ProtoPartialMemberAttributeName = "ProtoBuf.ProtoPartialMemberAttribute";
@@ -337,8 +340,12 @@ namespace ProtoBuf.BuildTools.Generators
             // a tuple is commonly a closed generic, which they would otherwise reject
             if (declaredSurrogate is null && !HasContractFamily(type))
             {
+                var reported = diagnostics.Count;
                 if (ParseTuple(compilation, type, diagnostics, out reachable, cancellationToken) is { } tuple) return tuple;
                 reachable = new List<INamedTypeSymbol>();
+                // a tuple that was recognised and then refused has already said why; "is not a
+                // tuple" would contradict it
+                if (diagnostics.Count != reported) return null;
                 return Contract(diagnostics, at, name,
                     "it is not marked [ProtoContract], [DataContract] or [XmlType] and is not a tuple, so protobuf-net "
                     + "has no serializer for it either: \"No serializer defined for type\"");
@@ -1395,6 +1402,18 @@ namespace ProtoBuf.BuildTools.Generators
             // protobuf, and .proto-generated DTOs are full of them
             members.Sort(static (x, y) => x.FieldNumber.CompareTo(y.FieldNumber));
 
+            // field numbers are 29 bits on the wire, and protobuf-net refuses anything outside
+            // 1-536870911 while building the model; a larger one does not survive the shift into the
+            // field header, so emitting it would write a header that reads back as another field
+            foreach (var member in members)
+            {
+                if (member.FieldNumber is >= 1 and <= MaxFieldNumber) continue;
+                return Contract(diagnostics, at, name,
+                    $"member '{member.Name}' has field number "
+                    + member.FieldNumber.ToString(CultureInfo.InvariantCulture)
+                    + ", outside the valid range 1-536870911; protobuf-net refuses it too");
+            }
+
             // two members on one field number would emit duplicate switch labels, which does not
             // compile; protobuf-net itself throws for this, so refusing loses nothing
             for (int i = 1; i < members.Count; i++)
@@ -1492,6 +1511,15 @@ namespace ProtoBuf.BuildTools.Generators
                 // is the one place that sees both surfaces at once, after the same DerivesFrom
                 // filtering - which matters, since a generic base's includes are shared by every
                 // closed construction and only one of them applies to each
+                foreach (var subType in subTypes)
+                {
+                    // the same 29-bit limit as a member; MetaType.AddSubType refuses it too
+                    if (subType.Tag is >= 1 and <= MaxFieldNumber) continue;
+                    return Contract(diagnostics, at, name,
+                        $"'{Simplify(subType.Type.ToDisplayString())}' is declared as a sub-type at field number "
+                        + subType.Tag.ToString(CultureInfo.InvariantCulture)
+                        + ", outside the valid range 1-536870911; protobuf-net refuses it too");
+                }
                 for (int i = 0; i < subTypes.Count; i++)
                 {
                     for (int j = i + 1; j < subTypes.Count; j++)
@@ -2215,7 +2243,7 @@ namespace ProtoBuf.BuildTools.Generators
                     // MetaType.AddSubType's own guards, in the order it applies them. Each of these
                     // throws there, so a declaration that trips one does not work in protobuf-net
                     // either - reporting beats emitting something that disagrees with it
-                    if (fieldNumber is < 1 or > 536870911)
+                    if (fieldNumber is < 1 or > MaxFieldNumber)
                     {
                         result.RecordProblem(baseType, at, $"[ProtoSubType] declares {pair} at field number "
                             + fieldNumber.ToString(CultureInfo.InvariantCulture)

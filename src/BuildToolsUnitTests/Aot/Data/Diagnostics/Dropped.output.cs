@@ -61,6 +61,7 @@ partial class DroppedModel
         global::AotFixtures.Dropped.HasUnsupportedMember global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Dropped.HasUnsupportedMember>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Dropped.HasUnsupportedMember value)
         {
             value ??= new global::AotFixtures.Dropped.HasUnsupportedMember();
+            global::ProtoBuf.Serializers.RepeatedCollector<string> collector2 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -73,15 +74,19 @@ partial class DroppedModel
                     }
                     case 2:
                     {
-                        var tmp2 = value.Tags;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2);
-                        if (tmp2 != null) value.Tags = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2);
                         break;
                     }
                     default:
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.Tags;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<string>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.Tags = tmp2;
             }
             return value;
         }

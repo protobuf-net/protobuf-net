@@ -48,6 +48,9 @@ Additional configuration options can be specified as attributes against each `<A
 - `PreserveUnknownFields` - controls whether generated types preserve unknown fields (`IExtensible`); enabled by default - set `false` to omit the extension plumbing, in which case unknown fields are *discarded* during deserialization (a deserialize/re-serialize round-trip loses them); messages that declare proto2 `extensions` ranges remain extensible regardless, as the generated extension accessors require it
 - `IncludeInOutput` - controls whether the file is included in the output; this can be useful for adding a file to the virtual file system for importing without generating code as it might be generated elsewhere
 
+The schema itself can also carry protobuf-net-specific options - renaming types and members, changing accessibility
+or namespace, and so on - by importing `protobuf-net/protogen.proto`; see [protogen](https://docs.protobuf-net.dev/protogen).
+
 ## Editions
 
 `.proto` files can also use [editions](https://docs.protobuf-net.dev/editions) - `edition = "2023";` in place
@@ -66,3 +69,6 @@ protobuf-net also provides:
 - `protogen` - a standalone executable version of the same tools
 
 All of these tools can be awkward, brittle, and non-obvious.
+
+The generator can also be driven from your own code, via the [protobuf-net.Reflection](https://www.nuget.org/packages/protobuf-net.Reflection)
+package; see [generating code from your own code](https://docs.protobuf-net.dev/protogen#generating-code-from-your-own-code).

@@ -22,101 +22,49 @@ internal sealed class ___PBN_Services___ListsModel : ISerializer<Repeated>, ISer
 			Repeated repeated = new Repeated();
 			value = repeated;
 		}
+		RepeatedCollector<int> collector = default;
+		RepeatedCollector<int> collector2 = default;
+		RepeatedCollector<double> collector3 = default;
+		RepeatedCollector<float> collector4 = default;
+		RepeatedCollector<bool> collector5 = default;
+		RepeatedCollector<string> collector6 = default;
+		RepeatedCollector<string> collector7 = default;
+		RepeatedCollector<Inner> collector8 = default;
+		RepeatedCollector<Inner> collector9 = default;
+		RepeatedCollector<Colour> collector10 = default;
+		RepeatedCollector<Small> collector11 = default;
 		int num;
 		while ((num = state.ReadFieldHeader()) > 0)
 		{
 			switch (num)
 			{
 			case 1:
-			{
-				int[] int32Array = value.Int32Array;
-				int32Array = RepeatedSerializer.CreateVector<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, int32Array);
-				if (int32Array != null)
-				{
-					value.Int32Array = int32Array;
-				}
+				RepeatedSerializer.CreateVector<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector);
 				break;
-			}
 			case 2:
-			{
-				List<int> int32List = value.Int32List;
-				int32List = RepeatedSerializer.CreateList<int>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, int32List);
-				if (int32List != null)
-				{
-					value.Int32List = int32List;
-				}
+				RepeatedSerializer.CreateList<int>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector2);
 				break;
-			}
 			case 3:
-			{
-				double[] doubleArray = value.DoubleArray;
-				doubleArray = RepeatedSerializer.CreateVector<double>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed64 | SerializerFeatures.OptionPackedDisabled, doubleArray);
-				if (doubleArray != null)
-				{
-					value.DoubleArray = doubleArray;
-				}
+				RepeatedSerializer.CreateVector<double>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed64 | SerializerFeatures.OptionPackedDisabled, ref collector3);
 				break;
-			}
 			case 4:
-			{
-				float[] singleArray = value.SingleArray;
-				singleArray = RepeatedSerializer.CreateVector<float>().ReadRepeated(ref state, SerializerFeatures.WireTypeFixed32 | SerializerFeatures.OptionPackedDisabled, singleArray);
-				if (singleArray != null)
-				{
-					value.SingleArray = singleArray;
-				}
+				RepeatedSerializer.CreateVector<float>().CollectRepeated(ref state, SerializerFeatures.WireTypeFixed32 | SerializerFeatures.OptionPackedDisabled, ref collector4);
 				break;
-			}
 			case 5:
-			{
-				List<bool> boolList = value.BoolList;
-				boolList = RepeatedSerializer.CreateList<bool>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, boolList);
-				if (boolList != null)
-				{
-					value.BoolList = boolList;
-				}
+				RepeatedSerializer.CreateList<bool>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector5);
 				break;
-			}
 			case 6:
-			{
-				string[] stringArray = value.StringArray;
-				stringArray = RepeatedSerializer.CreateVector<string>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, stringArray);
-				if (stringArray != null)
-				{
-					value.StringArray = stringArray;
-				}
+				RepeatedSerializer.CreateVector<string>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector6);
 				break;
-			}
 			case 7:
-			{
-				List<string> stringList = value.StringList;
-				stringList = RepeatedSerializer.CreateList<string>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, stringList);
-				if (stringList != null)
-				{
-					value.StringList = stringList;
-				}
+				RepeatedSerializer.CreateList<string>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector7);
 				break;
-			}
 			case 9:
-			{
-				List<Inner> messages = value.Messages;
-				messages = RepeatedSerializer.CreateList<Inner>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, messages, this);
-				if (messages != null)
-				{
-					value.Messages = messages;
-				}
+				RepeatedSerializer.CreateList<Inner>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector8, this);
 				break;
-			}
 			case 10:
-			{
-				Inner[] messageArray = value.MessageArray;
-				messageArray = RepeatedSerializer.CreateVector<Inner>().ReadRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, messageArray, this);
-				if (messageArray != null)
-				{
-					value.MessageArray = messageArray;
-				}
+				RepeatedSerializer.CreateVector<Inner>().CollectRepeated(ref state, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, ref collector9, this);
 				break;
-			}
 			case 11:
 			{
 				int scalar = state.ReadInt32();
@@ -124,25 +72,11 @@ internal sealed class ___PBN_Services___ListsModel : ISerializer<Repeated>, ISer
 				break;
 			}
 			case 12:
-			{
-				List<Colour> colours = value.Colours;
-				colours = RepeatedSerializer.CreateList<Colour>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, colours, this as ISerializer<Colour>);
-				if (colours != null)
-				{
-					value.Colours = colours;
-				}
+				RepeatedSerializer.CreateList<Colour>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector10, this as ISerializer<Colour>);
 				break;
-			}
 			case 13:
-			{
-				Small[] smalls = value.Smalls;
-				smalls = RepeatedSerializer.CreateVector<Small>().ReadRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, smalls, this as ISerializer<Small>);
-				if (smalls != null)
-				{
-					value.Smalls = smalls;
-				}
+				RepeatedSerializer.CreateVector<Small>().CollectRepeated(ref state, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, ref collector11, this as ISerializer<Small>);
 				break;
-			}
 			case 14:
 			{
 				Colour singleColour = (Colour)state.ReadInt32();
@@ -152,6 +86,105 @@ internal sealed class ___PBN_Services___ListsModel : ISerializer<Repeated>, ISer
 			default:
 				state.SkipField();
 				break;
+			}
+		}
+		if (collector.HasValue)
+		{
+			int[] int32Array = value.Int32Array;
+			int32Array = RepeatedSerializer.CreateVector<int>().CompleteRepeated(ref collector, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, int32Array, state.Context);
+			if (int32Array != null)
+			{
+				value.Int32Array = int32Array;
+			}
+		}
+		if (collector2.HasValue)
+		{
+			List<int> int32List = value.Int32List;
+			int32List = RepeatedSerializer.CreateList<int>().CompleteRepeated(ref collector2, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, int32List, state.Context);
+			if (int32List != null)
+			{
+				value.Int32List = int32List;
+			}
+		}
+		if (collector3.HasValue)
+		{
+			double[] doubleArray = value.DoubleArray;
+			doubleArray = RepeatedSerializer.CreateVector<double>().CompleteRepeated(ref collector3, SerializerFeatures.WireTypeFixed64 | SerializerFeatures.OptionPackedDisabled, doubleArray, state.Context);
+			if (doubleArray != null)
+			{
+				value.DoubleArray = doubleArray;
+			}
+		}
+		if (collector4.HasValue)
+		{
+			float[] singleArray = value.SingleArray;
+			singleArray = RepeatedSerializer.CreateVector<float>().CompleteRepeated(ref collector4, SerializerFeatures.WireTypeFixed32 | SerializerFeatures.OptionPackedDisabled, singleArray, state.Context);
+			if (singleArray != null)
+			{
+				value.SingleArray = singleArray;
+			}
+		}
+		if (collector5.HasValue)
+		{
+			List<bool> boolList = value.BoolList;
+			boolList = RepeatedSerializer.CreateList<bool>().CompleteRepeated(ref collector5, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, boolList, state.Context);
+			if (boolList != null)
+			{
+				value.BoolList = boolList;
+			}
+		}
+		if (collector6.HasValue)
+		{
+			string[] stringArray = value.StringArray;
+			stringArray = RepeatedSerializer.CreateVector<string>().CompleteRepeated(ref collector6, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, stringArray, state.Context);
+			if (stringArray != null)
+			{
+				value.StringArray = stringArray;
+			}
+		}
+		if (collector7.HasValue)
+		{
+			List<string> stringList = value.StringList;
+			stringList = RepeatedSerializer.CreateList<string>().CompleteRepeated(ref collector7, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, stringList, state.Context);
+			if (stringList != null)
+			{
+				value.StringList = stringList;
+			}
+		}
+		if (collector8.HasValue)
+		{
+			List<Inner> messages = value.Messages;
+			messages = RepeatedSerializer.CreateList<Inner>().CompleteRepeated(ref collector8, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, messages, state.Context);
+			if (messages != null)
+			{
+				value.Messages = messages;
+			}
+		}
+		if (collector9.HasValue)
+		{
+			Inner[] messageArray = value.MessageArray;
+			messageArray = RepeatedSerializer.CreateVector<Inner>().CompleteRepeated(ref collector9, SerializerFeatures.WireTypeString | SerializerFeatures.OptionPackedDisabled, messageArray, state.Context);
+			if (messageArray != null)
+			{
+				value.MessageArray = messageArray;
+			}
+		}
+		if (collector10.HasValue)
+		{
+			List<Colour> colours = value.Colours;
+			colours = RepeatedSerializer.CreateList<Colour>().CompleteRepeated(ref collector10, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, colours, state.Context);
+			if (colours != null)
+			{
+				value.Colours = colours;
+			}
+		}
+		if (collector11.HasValue)
+		{
+			Small[] smalls = value.Smalls;
+			smalls = RepeatedSerializer.CreateVector<Small>().CompleteRepeated(ref collector11, SerializerFeatures.WireTypeVarint | SerializerFeatures.OptionPackedDisabled, smalls, state.Context);
+			if (smalls != null)
+			{
+				value.Smalls = smalls;
 			}
 		}
 		return value;
@@ -239,7 +272,7 @@ internal sealed class ___PBN_Services___ListsModel : ISerializer<Repeated>, ISer
 		}
 	}
 
-	private SerializerFeatures Features_82()
+	protected SerializerFeatures Features_82()
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerFeatures.WireTypeString | SerializerFeatures.CategoryMessage;
@@ -303,6 +336,11 @@ internal sealed class ___PBN_Services___ListsModel : ISerializer<Repeated>, ISer
 		string label = value.Label;
 		state.WriteString(2, label);
 	}
+
+	public ___PBN_Services___ListsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
+	}
 }
 public sealed class ListsModel : TypeModel
 {
@@ -310,5 +348,10 @@ public sealed class ListsModel : TypeModel
 	{
 		//Error decoding local variables: Signature type sequence must have at least one element.
 		return SerializerCache.Get<___PBN_Services___ListsModel, T>();
+	}
+
+	public ListsModel()
+	{
+		//Error decoding local variables: Signature type sequence must have at least one element.
 	}
 }

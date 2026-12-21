@@ -453,6 +453,33 @@ namespace ProtoBuf.Reflection
                             }
                             if (!string.IsNullOrWhiteSpace(defaultValue))
                             {
+                                // In an expression, a property can hide the first part of a relative type name.
+                                var separator = typeName.IndexOf('.');
+                                var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+                                // Resolve the type denoted by firstPart before comparing member types.
+                                IType firstType = enumType;
+                                while (firstType != null && FindNameFromCommonAncestor(obj.Parent as IType, firstType, ctx.NameNormalizer) != firstPart)
+                                {
+                                    firstType = firstType.Parent;
+                                }
+                                for (var scope = obj.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
+                                {
+                                    // C# permits "Color Color" when the property has the named type itself.
+                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart
+                                        && (x.label == FieldDescriptorProto.Label.LabelRepeated || firstType == null
+                                            || !ReferenceEquals(ctx.TryFind<IType>(x.TypeName), firstType))))
+                                    {
+                                        var root = enumType.Parent;
+                                        while (root.Parent is DescriptorProto) root = root.Parent;
+                                        var namespaceOverride = (root as DescriptorProto)?.Options?.GetOptions()?.Namespace;
+                                        var fullName = string.IsNullOrWhiteSpace(namespaceOverride)
+                                            ? FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer)
+                                            : namespaceOverride + "." + FindNameFromCommonAncestor(root.Parent, enumType, ctx.NameNormalizer);
+                                        typeName = fullName.StartsWith("global::", StringComparison.Ordinal)
+                                            ? fullName : "global::" + fullName;
+                                        break;
+                                    }
+                                }
                                 defaultValue = typeName + "." + defaultValue;
                             }
                         }
@@ -509,6 +536,13 @@ namespace ProtoBuf.Reflection
                 if (field.ResolvedFeatures.FieldPresence == FeatureSet.FieldPresence.LegacyRequired)
                 {
                     tw.Write($", IsRequired = true");
+                }
+                if (field.type == FieldDescriptorProto.Type.TypeBytes && !isRepeated && !isMap)
+                {
+                    // .proto semantics are "last one wins" for a bytes field that occurs more than once;
+                    // without this protobuf-net appends, which disagrees with other implementations
+                    // and costs quadratic time when a field is repeated many times
+                    tw.Write($", OverwriteList = true");
                 }
                 tw.WriteLine(")]");
             }
@@ -876,7 +910,9 @@ namespace ProtoBuf.Reflection
         protected string MakeRelativeName(GeneratorContext ctx, string typeName)
         {
             var target = ctx.TryFind<DescriptorProto>(typeName);
-            if (target != null && target.Parent is IType type)
+            // relative to the file being generated (where the service is declared), not to the
+            // target's own parent - which always resolves to the bare name (#740, #712)
+            if (target != null && ctx.File is IType type)
             {
                 var name = FindNameFromCommonAncestor(type, target, ctx.NameNormalizer);
                 if (!string.IsNullOrWhiteSpace(name))

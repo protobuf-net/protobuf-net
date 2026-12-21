@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.Serialization;
 
 namespace ProtoBuf.Internal.Serializers
@@ -366,10 +367,43 @@ namespace ProtoBuf.Internal.Serializers
         protected Action<T, ISerializationContext> _subTypeOnBeforeDeserialize;
         protected delegate T StateGetter<TState>(ref TState state);
         protected delegate void StateSetter<TState>(ref TState state, T value);
+        // per serializer: the repeated node to collect into, or null to read per occurrence; computed
+        // once from the (immutable) serializers - a benign race, since every thread computes the same
+        private IRepeatedCollecting[] _collecting;
+
+        private IRepeatedCollecting[] Collecting
+        {
+            get
+            {
+                var collecting = _collecting;
+                if (collecting is null)
+                {
+                    collecting = new IRepeatedCollecting[serializers.Length];
+                    for (int i = 0; i < serializers.Length; i++)
+                    {
+                        collecting[i] = RepeatedDecorator.FindMemberCollecting(serializers[i]);
+                    }
+                    _collecting = collecting;
+                }
+                return collecting;
+            }
+        }
+
+        // A repeated member is collected across the whole message and built once after the loop;
+        // building it per occurrence is quadratic for arrays when its runs are interleaved.
+        //
+        // DeserializeBody is on the stack once per level of message nesting, so its frame is what
+        // bounds how deep a valid message can be read: it gains exactly one local (boxes), and all of
+        // the collector work lives in the helpers below, which are never on the recursion path. An
+        // earlier cut that did the work inline overflowed the stack on a 510-deep message on net472.
+        // That is also why there is no try/finally here: a read that throws part-way abandons its
+        // rented buffers to the GC rather than returning them to the pool, which costs a little
+        // pooling and nothing else - nothing is shared, and the next read starts from fresh boxes.
         protected void DeserializeBody<TState>(ref ProtoReader.State state, ref TState bodyState, StateGetter<TState> getter, StateSetter<TState> setter)
         {
             int fieldNumber, lastFieldNumber = 0, lastFieldIndex = 0;
             bool fieldHandled;
+            object[] boxes = null;
 
             //Debug.WriteLine(">> Reading fields for " + forType.FullName);
             while ((fieldNumber = state.ReadFieldHeader()) > 0)
@@ -385,7 +419,11 @@ namespace ProtoBuf.Internal.Serializers
                     {
                         IRuntimeProtoSerializerNode ser = serializers[i];
                         //Debug.WriteLine(": " + ser.ToString());
-                        if (ser is IProtoTypeSerializer ts && ts.IsSubType)
+                        if (TryCollect(ref state, i, ref boxes))
+                        {
+                            // collected only: the member itself is not touched until the loop has finished
+                        }
+                        else if (ser is IProtoTypeSerializer ts && ts.IsSubType)
                         {
                             // sub-types are implemented differently; pass the entire
                             // state through and unbox again to observe any changes
@@ -429,6 +467,47 @@ namespace ProtoBuf.Internal.Serializers
                     {
                         state.SkipField();
                     }
+                }
+            }
+            if (boxes is not null)
+            {
+                CompleteCollected(ref state, ref bodyState, getter, setter, boxes);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)] // keep its locals out of DeserializeBody's frame
+        private bool TryCollect(ref ProtoReader.State state, int index, ref object[] boxes)
+        {
+            var node = Collecting[index];
+            if (node is null) return false;
+            boxes ??= new object[serializers.Length];
+            node.Collect(ref state, boxes[index] ??= node.CreateBox());
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void CompleteCollected<TState>(ref ProtoReader.State state, ref TState bodyState, StateGetter<TState> getter, StateSetter<TState> setter, object[] boxes)
+        {
+            var collecting = Collecting;
+            try
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] is not { } box || !collecting[i].HasValue(box)) continue;
+                    var value = getter(ref bodyState);
+                    object boxed = value;
+                    ((IMemberCompleting)serializers[i]).Complete(ref state, boxed, box);
+                    if (ExpectedType.IsValueType)
+                    {   // make sure changes to structs are preserved
+                        setter(ref bodyState, (T)boxed);
+                    }
+                }
+            }
+            finally
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    if (boxes[i] is { } box) collecting[i].Release(box);
                 }
             }
         }
@@ -825,6 +904,19 @@ namespace ProtoBuf.Internal.Serializers
                 }
             }
 
+            // a repeated member is collected across the whole message, and built once after the loop;
+            // building it per occurrence is quadratic for arrays when its runs are interleaved
+            Dictionary<IRuntimeProtoSerializerNode, CollectedMember> collectors = null;
+            foreach (var serializer in serializers)
+            {
+                if (RepeatedDecorator.FindCollecting(serializer) is { } collecting)
+                {
+                    var collector = new Compiler.Local(ctx, collecting.CollectorType);
+                    ctx.InitLocal(collecting.CollectorType, collector); // locals are pooled, so not necessarily zeroed
+                    (collectors ??= new())[serializer] = new CollectedMember(collecting, collector);
+                }
+            }
+
             Compiler.CodeLabel @continue = ctx.DefineLabel(), processField = ctx.DefineLabel();
             ctx.Branch(@continue, false);
 
@@ -841,7 +933,7 @@ namespace ProtoBuf.Internal.Serializers
                     Compiler.CodeLabel processThisField = ctx.DefineLabel();
                     ctx.BranchIfEqual(processThisField, true);
                     ctx.Branch(tryNextField, false);
-                    WriteFieldHandler(ctx, ExpectedType, loc, processThisField, @continue, group.Items[0]);
+                    WriteFieldHandler(ctx, ExpectedType, loc, processThisField, @continue, group.Items[0], collectors);
                 }
                 else
                 {   // implement as a jump-table-based switch
@@ -858,7 +950,7 @@ namespace ProtoBuf.Internal.Serializers
                     ctx.Branch(tryNextField, false);
                     for (int i = 0; i < groupItemCount; i++)
                     {
-                        WriteFieldHandler(ctx, ExpectedType, loc, jmp[i], @continue, group.Items[i]);
+                        WriteFieldHandler(ctx, ExpectedType, loc, jmp[i], @continue, group.Items[i], collectors);
                     }
                 }
                 ctx.MarkLabel(tryNextField);
@@ -887,6 +979,25 @@ namespace ProtoBuf.Internal.Serializers
             ctx.LoadValue(0);
             ctx.BranchIfGreater(processField, false);
 
+            if (collectors is not null)
+            {
+                // complete each collected member, in declaration order, by running its ordinary read
+                // chain with the repeated node redirected to CompleteRepeated
+                foreach (var serializer in serializers)
+                {
+                    if (!collectors.TryGetValue(serializer, out var pair)) continue;
+                    var skip = ctx.DefineLabel();
+                    ctx.LoadAddress(pair.Collector, pair.Node.CollectorType);
+                    ctx.EmitCall(pair.Node.CollectorType.GetProperty(nameof(RepeatedCollector<int>.HasValue)).GetGetMethod());
+                    ctx.BranchIfFalse(skip, false);
+                    ctx.SetCollector(pair.Node, pair.Collector);
+                    EmitMemberRead(ctx, loc, serializer);
+                    ctx.ClearCollector(pair.Node);
+                    ctx.MarkLabel(skip);
+                    pair.Collector.Dispose();
+                }
+            }
+
             // post-callbacks
             if (HasCallbacks(TypeModel.CallbackType.AfterDeserialize))
             {
@@ -909,9 +1020,24 @@ namespace ProtoBuf.Internal.Serializers
 #pragma warning disable IDE0060
             Compiler.CompilerContext ctx, Type expected, Compiler.Local loc,
 #pragma warning restore IDE0060
-            Compiler.CodeLabel handler, Compiler.CodeLabel @continue, IRuntimeProtoSerializerNode serializer)
+            Compiler.CodeLabel handler, Compiler.CodeLabel @continue, IRuntimeProtoSerializerNode serializer,
+            Dictionary<IRuntimeProtoSerializerNode, CollectedMember> collectors)
         {
             ctx.MarkLabel(handler);
+            if (collectors is not null && collectors.TryGetValue(serializer, out var pair))
+            {
+                // collect only: the member itself is not touched until the loop has finished
+                pair.Node.EmitCollect(ctx, pair.Collector);
+            }
+            else
+            {
+                EmitMemberRead(ctx, loc, serializer);
+            }
+            ctx.Branch(@continue, false); // "continue"
+        }
+
+        private void EmitMemberRead(Compiler.CompilerContext ctx, Compiler.Local loc, IRuntimeProtoSerializerNode serializer)
+        {
 
             //Type serType = serializer.ExpectedType;
 
@@ -1018,7 +1144,6 @@ namespace ProtoBuf.Internal.Serializers
             //    }
             //    ctx.StoreValue(loc);
             //}
-            ctx.Branch(@continue, false); // "continue"
         }
 
         bool IProtoTypeSerializer.ShouldEmitCreateInstance

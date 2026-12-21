@@ -277,6 +277,7 @@ partial class InterfaceModel
         global::AotFixtures.Interface.Zoo global::ProtoBuf.Serializers.ISerializer<global::AotFixtures.Interface.Zoo>.Read(ref global::ProtoBuf.ProtoReader.State state, global::AotFixtures.Interface.Zoo value)
         {
             value ??= new global::AotFixtures.Interface.Zoo();
+            global::ProtoBuf.Serializers.RepeatedCollector<global::AotFixtures.Interface.IAnimal> collector2 = default;
             int field;
             while ((field = state.ReadFieldHeader()) > 0)
             {
@@ -291,9 +292,7 @@ partial class InterfaceModel
                     }
                     case 2:
                     {
-                        var tmp2 = value.All;
-                        tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Interface.IAnimal>().ReadRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, this);
-                        if (tmp2 != null) value.All = tmp2;
+                        global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Interface.IAnimal>().CollectRepeated(ref state, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, ref collector2, this);
                         break;
                     }
                     case 3:
@@ -314,6 +313,12 @@ partial class InterfaceModel
                         state.SkipField();
                         break;
                 }
+            }
+            if (collector2.HasValue)
+            {
+                var tmp2 = value.All;
+                tmp2 = global::ProtoBuf.Serializers.RepeatedSerializer.CreateList<global::AotFixtures.Interface.IAnimal>().CompleteRepeated(ref collector2, global::ProtoBuf.Serializers.SerializerFeatures.WireTypeString | global::ProtoBuf.Serializers.SerializerFeatures.OptionPackedDisabled, tmp2, state.Context);
+                if (tmp2 != null) value.All = tmp2;
             }
             return value;
         }

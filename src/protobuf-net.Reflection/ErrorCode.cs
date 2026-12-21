@@ -60,5 +60,15 @@
         NamingStyle = 52,
         SymbolNotVisible = 53,
         FieldPresenceNotAllowed = 54,
+        NestingTooDeep = 55,
+        NamingCollision = 56,
+        ProtoLimitExceeded = 57,
+        NestedExportNotAllowed = 58,
+        OptionNotIntroduced = 59,
+        OptionRemoved = 60,
+        OptionDeprecated = 61,
+        OptionInvalidTarget = 62,
+        OptionSpecifiedMultipleTimes = 63,
+        OptionAlreadySet = 64,
     }
 }
