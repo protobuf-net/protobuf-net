@@ -127,6 +127,18 @@ members) internal unless something closer says otherwise.
 Services are only generated when asked for (`services=grpc` or `services=wcf`, or automatically by the build tools when
 the project references protobuf-net.Grpc or System.ServiceModel).
 
+## Extension accessors
+
+For C# `extend` fields, protogen generates `Get` and `Set` accessors for singular fields, and `Get` and
+`Add` accessors for repeated fields. Both `Set` and `Add` use `Extensible.AppendValue`, so each call
+appends another occurrence of the field to the extension data.
+
+When reading a singular scalar extension, the last value wins. For a singular message extension,
+protobuf merges the occurrences instead. For example, setting a message whose repeated `items` field
+contains `[1, 2]`, then setting a message containing `[9]`, produces `[1, 2, 9]` when read back.
+The earlier serialized data is retained in both cases; avoid using `Set` as a replacement operation
+in a read/modify/write workflow.
+
 ## Generating code from your own code
 
 The generator is an ordinary library, so you can drive it yourself - for example from a build script or a custom
