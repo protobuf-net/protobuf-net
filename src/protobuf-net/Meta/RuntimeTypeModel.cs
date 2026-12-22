@@ -52,6 +52,7 @@ namespace ProtoBuf.Meta
             UseImplicitZeroDefaults = 1 << 15,
             AllowParseableTypes = 1 << 16,
             AutoAddProtoContractTypesOnly = 1 << 17,
+            PreserveV2MapNulls = 1 << 18,
         }
 
         /// <summary>
@@ -125,6 +126,22 @@ namespace ProtoBuf.Meta
         {
             get { return GetOption(RuntimeTypeModelOptions.AllowParseableTypes); }
             set { SetOption(RuntimeTypeModelOptions.AllowParseableTypes, value); }
+        }
+
+        /// <summary>
+        /// <para>
+        /// Global switch that determines whether a dictionary value that is missing from the payload is read as
+        /// <c>null</c> in the cases where v2 did so, rather than as an empty string or array. This is disabled by default.
+        /// </para>
+        /// <para>
+        /// As in v2, a missing <c>string</c> value still reads as an empty string if the dictionary is configured as a map via attributes.
+        /// This has no effect at <see cref="CompatibilityLevel.Level300"/> and above, and must be set before the model is used.
+        /// </para>
+        /// </summary>
+        public bool PreserveV2MapNulls
+        {
+            get { return GetOption(RuntimeTypeModelOptions.PreserveV2MapNulls); }
+            set { SetOption(RuntimeTypeModelOptions.PreserveV2MapNulls, value); }
         }
 
         /// <summary>

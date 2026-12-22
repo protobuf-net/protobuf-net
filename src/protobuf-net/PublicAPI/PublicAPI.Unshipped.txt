@@ -1,0 +1,2 @@
+ProtoBuf.Meta.RuntimeTypeModel.PreserveV2MapNulls.get -> bool
+ProtoBuf.Meta.RuntimeTypeModel.PreserveV2MapNulls.set -> void
