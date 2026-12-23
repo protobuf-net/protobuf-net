@@ -23,6 +23,8 @@ namespace ProtoBuf.Internal.Serializers
             return (IProtoTypeSerializer)obj;
         }
         abstract internal void Init(int[] fieldNumbers, object[] serializersOrProxies, MethodInfo[] baseCtorCallbacks, bool isRootType, bool useConstructor, bool assertKnownType, CallbackSet callbacks, Type constructType, MethodInfo factory, SerializerFeatures features);
+
+        abstract internal void ResolveAllSerializers();
     }
 
     internal sealed class InheritanceTypeSerializer<TBase, T> : TypeSerializer<T>, ISubTypeSerializer<T>
@@ -319,7 +321,7 @@ namespace ProtoBuf.Internal.Serializers
             
         };
 
-        private void ResolveAllSerializers()
+        internal override void ResolveAllSerializers()
         {
             for (int i = 0; i < serializersOrProxies.Length; i++)
             {

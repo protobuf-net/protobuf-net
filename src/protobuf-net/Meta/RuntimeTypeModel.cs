@@ -1134,8 +1134,13 @@ namespace ProtoBuf.Meta
                 // the primary purpose of this is to force the creation of the Serializer
                 MetaType mt = (MetaType)types[i];
 
-                if (GetServicesSlow(mt.Type, mt.CompatibilityLevel) is null) // respects enums, repeated, etc
+                object service = GetServicesSlow(mt.Type, mt.CompatibilityLevel); // respects enums, repeated, etc
+                if (service is null)
                     throw new InvalidOperationException("No serializer available for " + mt.Type.NormalizeName());
+
+                // a type serializer may still hold lazy proxies to its members and sub-types; resolve them now,
+                // so that any type they bring into play is added while the model can still change
+                if (service is TypeSerializer typeSerializer) typeSerializer.ResolveAllSerializers();
             }
         }
 
