@@ -4,9 +4,12 @@
     <TargetFrameworks>net462;netstandard2.0;net8.0</TargetFrameworks>
     <RootNamespace>ProtoBuf</RootNamespace>
     <Nullable>enable</Nullable>
+    <Title>protobuf-net.HybridCache</Title>
+    <Description>HybridCache serialization using protobuf-net</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
     <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
   </ItemGroup>
@@ -15,4 +18,8 @@
     <ProjectReference Include="..\protobuf-net\protobuf-net.csproj" />
   </ItemGroup>
 
+  <PropertyGroup Label="package validation">
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>$(ProtoBufPackageBaseline)</PackageValidationBaselineVersion>
+  </PropertyGroup>
 </Project>

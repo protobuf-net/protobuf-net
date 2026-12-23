@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace ProtoBuf.Internal.Serializers
 {
-    internal sealed class MemberSpecifiedDecorator : ProtoDecoratorBase
+    internal sealed class MemberSpecifiedDecorator : ProtoDecoratorBase, IMemberCompleting
     {
         public override Type ExpectedType => Tail.ExpectedType;
 
@@ -33,6 +33,12 @@ namespace ProtoBuf.Internal.Serializers
             object result = Tail.Read(ref state, value);
             if (setSpecified is not null) setSpecified.Invoke(value, new object[] { true });
             return result;
+        }
+
+        void IMemberCompleting.Complete(ref ProtoReader.State state, object value, object box)
+        {
+            ((IMemberCompleting)Tail).Complete(ref state, value, box);
+            if (setSpecified is not null) setSpecified.Invoke(value, new object[] { true });
         }
 
         protected override void EmitWrite(Compiler.CompilerContext ctx, Compiler.Local valueFrom)

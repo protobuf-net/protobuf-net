@@ -250,7 +250,13 @@ namespace ProtoBuf.Reflection
             tw.WriteLine(")]");
             WriteOptions(ctx, message.Options);
             tw = ctx.Write($"{GetAccess(GetAccess(message))} partial class {Escape(name)}");
-            tw.Write(" : global::ProtoBuf.IExtensible");
+            // a message with extension ranges must stay extensible - the generated extension
+            // accessors (Extensible.GetValue etc) require IExtensible to compile
+            var extensible = ctx.PreserveUnknownFields || message.ExtensionRanges.Count != 0;
+            if (extensible)
+            {
+                tw.Write(" : global::ProtoBuf.IExtensible");
+            }
             //if (UsePooledMemory(ctx, message))
             //{
             //    tw.Write(", global::System.IDisposable");
@@ -262,16 +268,19 @@ namespace ProtoBuf.Reflection
                 ctx.WriteLine("#error message_set_wire_format is not currently implemented").WriteLine();
             }
 
-            ctx.WriteLine($"private global::ProtoBuf.IExtension {FieldPrefix}extensionData;")
-                .WriteLine($"global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)");
+            if (extensible)
+            {
+                ctx.WriteLine($"private global::ProtoBuf.IExtension {FieldPrefix}extensionData;")
+                    .WriteLine($"global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)");
 
-            if (ctx.Supports(CSharp6))
-            {
-                ctx.Indent().WriteLine($"=> global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine();
-            }
-            else
-            {
-                ctx.WriteLine("{").Indent().WriteLine($"return global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine("}");
+                if (ctx.Supports(CSharp6))
+                {
+                    ctx.Indent().WriteLine($"=> global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine();
+                }
+                else
+                {
+                    ctx.WriteLine("{").Indent().WriteLine($"return global::ProtoBuf.Extensible.GetExtensionObject(ref {FieldPrefix}extensionData, createIfMissing);").Outdent().WriteLine("}");
+                }
             }
         }
 
@@ -425,8 +434,10 @@ namespace ProtoBuf.Reflection
                             {
                                 found = enumType.Values.Find(x => x.Name == defaultValue);
                             }
-                            else if (ctx.Syntax == FileDescriptorProto.SyntaxProto2)
+                            else if (enumType.ResolvedFeatures.EnumType == FeatureSet.EnumType.Closed)
                             {
+                                // a closed enum (proto2, or editions with enum_type=CLOSED)
+                                // defaults to its first value;
                                 // find the first one; if that is a zero, we don't need it after all
                                 found = enumType.Values.FirstOrDefault();
                                 if (found != null && found.Number == 0)
@@ -434,7 +445,7 @@ namespace ProtoBuf.Reflection
                                     if (!isOptional) found = null; // we don't need it after all
                                 }
                             }
-                            // for proto3 the default is 0, so no need to do anything - GetValueOrDefault() will do it all
+                            // for open enums the default is 0, so no need to do anything - GetValueOrDefault() will do it all
 
                             if (found != null)
                             {
@@ -442,6 +453,33 @@ namespace ProtoBuf.Reflection
                             }
                             if (!string.IsNullOrWhiteSpace(defaultValue))
                             {
+                                // In an expression, a property can hide the first part of a relative type name.
+                                var separator = typeName.IndexOf('.');
+                                var firstPart = separator < 0 ? typeName : typeName.Substring(0, separator);
+                                // Resolve the type denoted by firstPart before comparing member types.
+                                IType firstType = enumType;
+                                while (firstType != null && FindNameFromCommonAncestor(obj.Parent as IType, firstType, ctx.NameNormalizer) != firstPart)
+                                {
+                                    firstType = firstType.Parent;
+                                }
+                                for (var scope = obj.Parent as IType; scope is DescriptorProto message; scope = message.Parent)
+                                {
+                                    // C# permits "Color Color" when the property has the named type itself.
+                                    if (message.Fields.Any(x => Escape(ctx.NameNormalizer.GetName(x)) == firstPart
+                                        && (x.label == FieldDescriptorProto.Label.LabelRepeated || firstType == null
+                                            || !ReferenceEquals(ctx.TryFind<IType>(x.TypeName), firstType))))
+                                    {
+                                        var root = enumType.Parent;
+                                        while (root.Parent is DescriptorProto) root = root.Parent;
+                                        var namespaceOverride = (root as DescriptorProto)?.Options?.GetOptions()?.Namespace;
+                                        var fullName = string.IsNullOrWhiteSpace(namespaceOverride)
+                                            ? FindNameFromCommonAncestor(null, enumType, ctx.NameNormalizer)
+                                            : namespaceOverride + "." + FindNameFromCommonAncestor(root.Parent, enumType, ctx.NameNormalizer);
+                                        typeName = fullName.StartsWith("global::", StringComparison.Ordinal)
+                                            ? fullName : "global::" + fullName;
+                                        break;
+                                    }
+                                }
                                 defaultValue = typeName + "." + defaultValue;
                             }
                         }
@@ -491,13 +529,20 @@ namespace ProtoBuf.Reflection
                 {
                     tw.Write($", DataFormat = global::ProtoBuf.DataFormat.{dataFormat}");
                 }
-                if (field.IsPackedField(ctx.Syntax))
+                if (field.IsPackedField())
                 {
                     tw.Write($", IsPacked = true");
                 }
-                if (field.label == FieldDescriptorProto.Label.LabelRequired)
+                if (field.ResolvedFeatures.FieldPresence == FeatureSet.FieldPresence.LegacyRequired)
                 {
                     tw.Write($", IsRequired = true");
+                }
+                if (field.type == FieldDescriptorProto.Type.TypeBytes && !isRepeated && !isMap)
+                {
+                    // .proto semantics are "last one wins" for a bytes field that occurs more than once;
+                    // without this protobuf-net appends, which disagrees with other implementations
+                    // and costs quadratic time when a field is repeated many times
+                    tw.Write($", OverwriteList = true");
                 }
                 tw.WriteLine(")]");
             }
@@ -865,7 +910,9 @@ namespace ProtoBuf.Reflection
         protected string MakeRelativeName(GeneratorContext ctx, string typeName)
         {
             var target = ctx.TryFind<DescriptorProto>(typeName);
-            if (target != null && target.Parent is IType type)
+            // relative to the file being generated (where the service is declared), not to the
+            // target's own parent - which always resolves to the bare name (#740, #712)
+            if (target != null && ctx.File is IType type)
             {
                 var name = FindNameFromCommonAncestor(type, target, ctx.NameNormalizer);
                 if (!string.IsNullOrWhiteSpace(name))
@@ -957,8 +1004,11 @@ namespace ProtoBuf.Reflection
             }
             
             var msgType = ctx.TryFind<DescriptorProto>(typeName);
-            if ( field!= null && field.type == FieldDescriptorProto.Type.TypeGroup)
+            if (field != null
+                && field.type is FieldDescriptorProto.Type.TypeGroup or FieldDescriptorProto.Type.TypeMessage
+                && field.ResolvedFeatures.MessageEncoding == FeatureSet.MessageEncoding.Delimited)
             {
+                // proto2 groups and editions message_encoding=DELIMITED are the same wire shape
                 dataFormat = nameof(DataFormat.Group);
             }
             isMap = msgType?.Options?.MapEntry ?? false;

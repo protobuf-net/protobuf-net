@@ -45,15 +45,30 @@ Additional configuration options can be specified as attributes against each `<A
 - `CompatLevel` - controls whether well-known types should be marked with CompatibilityLevel instead of DataFormat
 - `NullableValueType` - use `int?` etc for optional value types
 - `RepeatedAsList` - use `List<T>` etc instead of `T[]` for *all* collections (i.e. including primitives)
+- `PreserveUnknownFields` - controls whether generated types preserve unknown fields (`IExtensible`); enabled by default - set `false` to omit the extension plumbing, in which case unknown fields are *discarded* during deserialization (a deserialize/re-serialize round-trip loses them); messages that declare proto2 `extensions` ranges remain extensible regardless, as the generated extension accessors require it
 - `IncludeInOutput` - controls whether the file is included in the output; this can be useful for adding a file to the virtual file system for importing without generating code as it might be generated elsewhere
+
+The schema itself can also carry protobuf-net-specific options - renaming types and members, changing accessibility
+or namespace, and so on - by importing `protobuf-net/protogen.proto`; see [protogen](https://docs.protobuf-net.dev/protogen).
+
+## Editions
+
+`.proto` files can also use [editions](https://docs.protobuf-net.dev/editions) - `edition = "2023";` in place
+of `syntax = "proto2";` / `"proto3"` - which protobuf-net parses, resolves and generates from in exactly the
+same way. One editions feature is worth knowing about specifically:
+[`features.message_encoding = DELIMITED`](https://docs.protobuf-net.dev/delimited), which generates
+`DataFormat.Group` and is usually the faster framing to write.
 
 ## That doesn't work for you?
 
 protobuf-net also provides:
 
 - [protobuf-net.Protogen](https://www.nuget.org/packages/protobuf-net.Protogen/), a .NET Global Tool for command-line usage
-- [https://protogen.marcgravell.com/](https://protogen.marcgravell.com/) - an online version of the same
+- [https://protobuf-net.dev/](https://protobuf-net.dev/) - an online version of the same, running entirely in your browser
 - [protobuf-net.MSBuild](https://www.nuget.org/packages/protobuf-net.MSBuild/) - a ".targets" based way of integrated protobuf-net's tools into the build
 - `protogen` - a standalone executable version of the same tools
 
 All of these tools can be awkward, brittle, and non-obvious.
+
+The generator can also be driven from your own code, via the [protobuf-net.Reflection](https://www.nuget.org/packages/protobuf-net.Reflection)
+package; see [generating code from your own code](https://docs.protobuf-net.dev/protogen#generating-code-from-your-own-code).

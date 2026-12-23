@@ -15,6 +15,8 @@
     <Compile Remove="..\Benchmark\BufferStrategyBenchmarks.cs" />
     <Compile Remove="..\Benchmark\BufferStrategyBenchmarks.generated.cs" />
     <Compile Remove="..\Benchmark\MeasuringSerializerBenchmarks.cs" />
+    <!-- uses the compile-time model, which the 2.4.x baseline package has no notion of -->
+    <Compile Remove="..\Benchmark\DelimitedEncodingBenchmarks.cs" />
     <None Include="..\Tools\nwind.proto.bin" Link="nwind.proto.bin">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -23,8 +25,12 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" VersionOverride="6.0.2" />
     <PackageReference Include="protobuf-net" VersionOverride="[2.4.7]" />
     <PackageReference Include="Pipelines.Sockets.Unofficial" />
+    <PackageReference Include="System.CodeDom" />
+    <PackageReference Include="System.IO.Pipelines" />
     <PackageReference Include="System.Runtime.CompilerServices.Unsafe" />
     <PackageReference Include="System.Runtime.InteropServices.RuntimeInformation" />
     <PackageReference Include="System.Collections.Immutable" />

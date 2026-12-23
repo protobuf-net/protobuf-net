@@ -1,0 +1,6 @@
+edition = "2024";
+import option "google/protobuf/cpp_options.proto";
+option (pb.file.cpp).namespace = "things";
+message Thing {
+  int32 a = 1;
+}

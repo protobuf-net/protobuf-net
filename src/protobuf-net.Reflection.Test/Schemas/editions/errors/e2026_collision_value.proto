@@ -1,0 +1,5 @@
+edition = "2026";
+message Thing {
+  int32 size = 1;
+  int32 size_value = 2;
+}

@@ -137,11 +137,10 @@ namespace ProtoBuf.Meta
             : this(model, fieldNumber, memberType, itemType, defaultType, dataFormat)
         {
             if (parentType is null) throw new ArgumentNullException(nameof(parentType));
-            if (fieldNumber < 1 && !parentType.IsEnum) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
+            if (!parentType.IsEnum) MetaType.AssertValidFieldNumber(fieldNumber);
 
             Member = member ?? throw new ArgumentNullException(nameof(member));
             ParentType = parentType;
-            if (fieldNumber < 1 && !parentType.IsEnum) throw new ArgumentOutOfRangeException(nameof(fieldNumber));
 
             if (defaultValue is not null && (defaultValue.GetType() != memberType))
             {

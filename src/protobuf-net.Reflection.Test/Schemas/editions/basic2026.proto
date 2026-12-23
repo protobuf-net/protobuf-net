@@ -1,0 +1,57 @@
+edition = "2026";
+
+package editions.v2026;
+
+import option "google/protobuf/cpp_options.proto";
+import option "google/protobuf/json_options.proto";
+import option "google/protobuf/c_sharp_features.proto";
+
+option (pb.file.cpp).namespace = "editions_v2026";
+option features.(pb.csharp).nullable_reference_types = true;
+
+// top-level types may be exported; STRICT makes everything else local
+export message Order {
+  int32 id = 1;
+  string customer_name = 2;
+  // a _value suffix or an accessor prefix is fine when nothing collides with it
+  int32 total_value = 3;
+  bool has_discount = 4;
+  Line first_line = 5;
+
+  message Line {
+    string sku = 1;
+    int32 quantity = 2;
+  }
+  oneof payment {
+    string card = 6;
+    string voucher = 7;
+  }
+}
+
+// STYLE2024 opts out of the 2026 collision checks, and keeps the 2024 ones
+message Legacy {
+  option features.enforce_naming_style = STYLE2024;
+  int32 amount = 1;
+  int32 amount_value = 2;
+  int32 has_amount = 3;
+  string descriptor = 4;
+}
+
+// the namespacing pattern: an exported enum nested in a local message reserving 1 to max
+local message Shade {
+  export enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_LIGHT = 1 [(pb.enumvalue.json).string = "light"];
+    KIND_DARK = 2;
+  }
+  reserved 1 to max;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACTIVE = 1;
+}
+
+service OrderService {
+  rpc GetOrder(Order) returns (Order);
+}

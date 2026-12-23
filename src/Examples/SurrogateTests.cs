@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.ServiceModel;
+using System.Text;
 using ProtoBuf;
 using ProtoBuf.Meta;
 using Xunit;
@@ -456,5 +457,38 @@ public class SurrogateTests
             Utils.Fill(source.Objects, obj.Objects);
             return obj;
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UnusedMemberOfSurrogatedType(bool autoCompile)
+    {
+        var model = RuntimeTypeModel.Create();
+        model.AutoCompile = autoCompile;
+        model.Add(typeof(HasUnusedMember), true);
+
+        var clone = (HasUnusedMember)model.Compile().DeepClone(new HasUnusedMember { Id = 42 });
+        Assert.Equal(42, clone.Id);
+    }
+
+    [ProtoContract(Surrogate = typeof(HasUnusedMemberSurrogate))]
+    public class HasUnusedMember
+    {
+        public int Id { get; set; }
+
+        [ProtoMember(1)] public StringBuilder Unused { get; set; } // not serializable, but the surrogate is used instead
+    }
+
+    [ProtoContract]
+    public class HasUnusedMemberSurrogate
+    {
+        [ProtoMember(1)] public int Id { get; set; }
+
+        public static implicit operator HasUnusedMemberSurrogate(HasUnusedMember value)
+            => value is null ? null : new HasUnusedMemberSurrogate { Id = value.Id };
+
+        public static implicit operator HasUnusedMember(HasUnusedMemberSurrogate value)
+            => value is null ? null : new HasUnusedMember { Id = value.Id };
     }
 }

@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace ProtoBuf.Internal.Serializers
 {
-    internal sealed class PropertyDecorator : ProtoDecoratorBase
+    internal sealed class PropertyDecorator : ProtoDecoratorBase, IMemberCompleting
     {
         public override Type ExpectedType { get; }
         private readonly PropertyInfo property;
@@ -61,7 +61,19 @@ namespace ProtoBuf.Internal.Serializers
             Debug.Assert(value is not null);
 
             object oldVal = Tail.RequiresOldValue ? property.GetValue(value, null) : null;
-            object newVal = Tail.Read(ref state, oldVal);
+            Assign(value, Tail.Read(ref state, oldVal));
+            return null;
+        }
+
+        void IMemberCompleting.Complete(ref ProtoReader.State state, object value, object box)
+        {
+            Debug.Assert(value is not null);
+            object oldVal = Tail.RequiresOldValue ? property.GetValue(value, null) : null;
+            Assign(value, ((IRepeatedCollecting)Tail).Complete(ref state, oldVal, box));
+        }
+
+        private void Assign(object value, object newVal)
+        {
             if (readOptionsWriteValue && newVal is not null) // if the tail returns a null, intepret that as *no assign*
             {
                 if (shadowSetter is null)
@@ -73,7 +85,6 @@ namespace ProtoBuf.Internal.Serializers
                     shadowSetter.Invoke(value, new object[] { newVal });
                 }
             }
-            return null;
         }
 
         protected override void EmitWrite(Compiler.CompilerContext ctx, Compiler.Local valueFrom)

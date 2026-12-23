@@ -35,9 +35,14 @@ namespace ProtoBuf.Internal.Serializers
         }
         void IRuntimeProtoSerializerNode.EmitRead(Compiler.CompilerContext ctx, Compiler.Local entity)
         {
-            using var tmp = overwriteList ? default : ctx.GetLocalWithValue(typeof(T), entity);
+            // replacing passes default(T): null for byte[], but a zeroed struct for the struct
+            // shapes (ArraySegment<byte>, Memory<byte>, ReadOnlyMemory<byte>) - a null reference
+            // there is invalid IL, which went unnoticed while replace was opt-in
+            using var tmp = overwriteList ? (typeof(T).IsValueType ? new Compiler.Local(ctx, typeof(T)) : default)
+                : ctx.GetLocalWithValue(typeof(T), entity);
+            if (overwriteList && tmp is not null) ctx.InitLocal(typeof(T), tmp); // locals are pooled, so not necessarily zeroed
             ctx.LoadState();
-            if (overwriteList)
+            if (tmp is null)
             {
                 ctx.LoadNullRef();
             }

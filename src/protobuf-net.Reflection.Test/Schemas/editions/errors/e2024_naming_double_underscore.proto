@@ -1,0 +1,4 @@
+edition = "2024";
+message Thing {
+  int32 a__b = 1;
+}

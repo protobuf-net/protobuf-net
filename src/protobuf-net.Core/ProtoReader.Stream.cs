@@ -153,8 +153,14 @@ namespace ProtoBuf
 #pragma warning restore IDE0059 // Unnecessary assignment of a value
                     _ioIndex = segment.Offset;
 
-                    // don't set _isFixedLength/_dataRemaining64; despite it
-                    // sounding right: it isn't
+                    // in this fast-path we track consumption via _available (not a fixed
+                    // length), so make sure these reflect the non-fixed-length behaviour.
+                    // this reader may have been recycled from the pool after a previous
+                    // (possibly interrupted) fixed-length read, so these fields must be
+                    // reset explicitly - otherwise stale values leak in and IsFullyConsumed
+                    // reports "Incorrect number of bytes consumed".
+                    _isFixedLength = false;
+                    _dataRemaining64 = 0;
                 }
                 else
                 {
@@ -335,6 +341,10 @@ namespace ProtoBuf
 
             private protected override string ImplReadString(ref State state, int bytes)
             {
+                // Ensure would grow _ioBuffer to the full claimed length before reading a single
+                // byte of it; if we can't vouch for that length, read in chunks instead
+                if (!state.CanAllocate(bytes)) return state.ReadStringOversized(bytes);
+
                 if (_available < bytes) Ensure(ref state, bytes, true);
 
                 string s = UTF8.GetString(_ioBuffer, _ioIndex, bytes);
@@ -347,6 +357,19 @@ namespace ProtoBuf
 
             private protected override bool IsFullyConsumed(ref State state) =>
                 (_isFixedLength ? _dataRemaining64 : _available) == 0;
+
+            private protected override long MaxRemaining
+            {
+                get
+                {
+                    // no source means the whole payload was handed to us as a single buffer
+                    if (_source is null) return _available;
+                    // otherwise: what we've buffered, plus what we're still allowed to pull
+                    if (_isFixedLength) return _available + _dataRemaining64;
+                    // an unbounded stream; we genuinely cannot know
+                    return TO_EOF;
+                }
+            }
 
             private protected override uint ImplReadUInt32Fixed(ref State state)
             {

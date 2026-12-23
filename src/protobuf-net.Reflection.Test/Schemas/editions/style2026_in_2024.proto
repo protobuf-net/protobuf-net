@@ -1,0 +1,5 @@
+edition = "2024";
+option features.enforce_naming_style = STYLE2026;
+message Thing {
+  int32 size = 1;
+}
