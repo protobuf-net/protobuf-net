@@ -466,9 +466,9 @@ public class SurrogateTests
     {
         var model = RuntimeTypeModel.Create();
         model.AutoCompile = autoCompile;
-        model.Add(typeof(HasUnusedMember));
+        model.Add(typeof(HasUnusedMember), true);
 
-        var clone = model.Compile().DeepClone(new HasUnusedMember { Id = 42 });
+        var clone = (HasUnusedMember)model.Compile().DeepClone(new HasUnusedMember { Id = 42 });
         Assert.Equal(42, clone.Id);
     }
 
