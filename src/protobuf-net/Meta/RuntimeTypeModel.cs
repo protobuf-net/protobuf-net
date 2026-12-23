@@ -1539,9 +1539,9 @@ namespace ProtoBuf.Meta
                             ms.CopyTo(file);
                         }
 
-                        // load into the process
+                        // load into the process, in its own context: the default one refuses a second dll with the same name
                         ms.Position = 0;
-                        var loaded = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromStream(ms); 
+                        var loaded = new System.Runtime.Loader.AssemblyLoadContext(assemblyName, isCollectible: true).LoadFromStream(ms);
                         finalType = loaded.GetType(typeName);
                         if (finalType is null)
                         {
