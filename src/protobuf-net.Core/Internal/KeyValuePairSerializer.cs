@@ -79,13 +79,17 @@ namespace ProtoBuf.Internal
 
         public void Write(ref ProtoWriter.State state, KeyValuePair<TKey, TValue> value)
         {
-            // this deals with nulls and implicit zeros
-            if (TypeHelper<TKey>.ValueChecker.HasNonTrivialValue(value.Key))
+            if (ShouldWrite(value.Key))
                 state.WriteAny(1, _keyFeatures, value.Key, _keySerializer);
 
-            // this deals with nulls and implicit zeros
-            if (TypeHelper<TValue>.ValueChecker.HasNonTrivialValue(value.Value))
+            if (ShouldWrite(value.Value))
                 state.WriteAny(2, _valueFeatures, value.Value, _valueSerializer);
+
+            // this deals with nulls and implicit zeros; a zero is only implicit if the type can't be null,
+            // since an absent T? is read as null
+            static bool ShouldWrite<T>(T value) => TypeHelper<T>.CanBeNull
+                ? !TypeHelper<T>.ValueChecker.IsNull(value)
+                : TypeHelper<T>.ValueChecker.HasNonTrivialValue(value);
         }
     }
 }
