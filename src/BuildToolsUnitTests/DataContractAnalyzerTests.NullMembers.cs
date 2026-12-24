@@ -113,6 +113,10 @@ public {kind} Foo{bases} {{
         [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0; [ProtoBeforeDeserialization] public void Reset() => V = (int?)null;")]
         [InlineData("[ProtoMember(1), DefaultValue(Color.Blue)] public Color? V { get; set; } = Color.Blue; [ProtoBeforeDeserialization] public void Reset() => V = default(Color?);")]
         [InlineData("[ProtoMember(1), DefaultValue(\"x\")] public string? V { get; set; } = \"x\"; [System.Runtime.Serialization.OnDeserializing] public void Reset(System.Runtime.Serialization.StreamingContext _) => V = null;")]
+        // along with another, on either side of it
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public int? Other; [ProtoBeforeDeserialization] public void Reset() => V = Other = null;")]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public int? Other; [ProtoBeforeDeserialization] public void Reset() { Other = V = null; }")]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public int? Other; [ProtoBeforeDeserialization] public void Reset() => Other = V = default;")]
         // an after-callback that has nothing to do with it
         [InlineData(@"[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; [ProtoBeforeDeserialization] public void Reset() => V = null;
                       public int Other { get; set; } [ProtoAfterDeserialization] public void After() => Other = V ?? 0;")]
@@ -140,9 +144,24 @@ public {kind} Foo{bases} {{
         [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0;", "V = (int)default;")]
         [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0; public int Other;", "V = Other = default;")]
         [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public static bool Lazy;", "if (Lazy) V = null;")]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public static bool Lazy;", "if (Lazy) return; V = null;")]
+        // whatever the other one holds already
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public int? Other = 5;", "V = Other ??= null;")]
         public async Task DoesNotReportDeclaredDefaultThatSurvivesAReset(string body, string reset)
             => Assert.Empty(await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
                 NullMemberSource("[ProtoContract]", body + " [ProtoBeforeDeserialization] public void Reset() { " + reset + " }")));
+
+        // ...through every level there is (probed)
+        [Theory]
+        [InlineData("=> base.Before();", "=> base.Before();", true)]
+        [InlineData("=> base.Before();", "{ }", false)]
+        [InlineData("{ }", "=> base.Before();", false)]
+        public async Task ReportsDeclaredDefaultThatAResetLosesTwoLevelsUp(string middle, string last, bool reported)
+            => Assert.Equal(reported ? 1 : 0, (await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
+                NullMemberSource("[ProtoContract, ProtoInclude(10, typeof(Middle))]", @"[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5;
+                      [ProtoBeforeDeserialization] public virtual void Before() => V = null;", kind: "abstract class")
+                    + $"[ProtoContract, ProtoInclude(10, typeof(Last))] public abstract class Middle : Foo {{ public override void Before() {middle} }}"
+                    + $"[ProtoContract] public class Last : Middle {{ public override void Before() {last} }}")).Count);
 
         // the root's callback resets an override too, wherever the initializer is (probed)
         [Fact]
@@ -162,6 +181,13 @@ public {kind} Foo{bases} {{
         [InlineData("class", "V = null;", "", true)]
         // the base's does not run, so the initializer still restores the default there
         [InlineData("abstract class", "V = null;", "public override void Before() { }", false)]
+        // ...unless the override is sure to call it, and leaves it at that
+        [InlineData("abstract class", "V = null;", "public override void Before() { base.Before(); }", true)]
+        [InlineData("abstract class", "V = null;", "public override void Before() => base.Before();", true)]
+        [InlineData("abstract class", "V = null;", "public override void Before() { base.Before(); V = 5; }", false)]
+        [InlineData("abstract class", "V = null;", "public static bool Lazy; public override void Before() { if (Lazy) base.Before(); }", false)]
+        [InlineData("abstract class", "V = null;", "public override void Before() { base.ToString(); }", false)]
+        [InlineData("abstract class", "V = null; } protected void Before(int _) {", "public override void Before() { base.Before(1); }", false)]
         // with storage of its own, and nothing that resets it
         [InlineData("abstract class", "", "public override int? V { get; set; }", false)]
         public async Task ReportsDeclaredDefaultThatAResetLosesInAHierarchy(string kind, string reset, string derived, bool reported)

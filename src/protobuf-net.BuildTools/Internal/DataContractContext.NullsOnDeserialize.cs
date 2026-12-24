@@ -518,8 +518,8 @@ namespace ProtoBuf.BuildTools.Internal
 
         // What a callback sets to null before the fields are read, and none of them to anything else, from
         // one type up to another. As with NulledByConstructor this causes a warning, where AssignedBetween
-        // only suppresses one: so a callback that is overridden further down is not taken to run, even
-        // though the override may call it
+        // only suppresses one: so a callback that is overridden further down is only taken to run where
+        // the override that does is sure to call it
         private static HashSet<string> ResetBetween(INamedTypeSymbol from, INamedTypeSymbol? to, CancellationToken cancellationToken)
         {
             HashSet<string> reset = new(StringComparer.Ordinal), assigned = new(StringComparer.Ordinal);
@@ -529,14 +529,19 @@ namespace ProtoBuf.BuildTools.Internal
                 foreach (var method in level.GetMembers().OfType<IMethodSymbol>())
                 {
                     if (method.MethodKind != MethodKind.Ordinary || !RunsOnDeserialize(method, beforeReadOnly: false)) continue;
-                    bool runs = !overridden.Contains(method) && RunsOnDeserialize(method, beforeReadOnly: true);
-                    if (method.OverriddenMethod is { } above) overridden.Add(above);
+                    bool runs = !overridden.Contains(method), callsBase = false;
                     foreach (var reference in Implementation(method).DeclaringSyntaxReferences)
                     {
                         if (reference.GetSyntax(cancellationToken) is not MethodDeclarationSyntax declaration) continue;
-                        if (runs) CollectNulled(declaration, reset, maybeValueType: true);
+                        if (runs && RunsOnDeserialize(method, beforeReadOnly: true)) CollectNulled(declaration, reset, maybeValueType: true);
+                        callsBase |= runs && SureToRun(declaration).Any(expression => expression is InvocationExpressionSyntax
+                        {
+                            Expression: MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax } called,
+                            ArgumentList.Arguments: { } arguments
+                        } && arguments.Count == method.Parameters.Length && called.Name.Identifier.ValueText == method.Name);
                         CollectAssigned(declaration, level, assigned, cancellationToken);
                     }
+                    if (method.OverriddenMethod is { } above && !callsBase) overridden.Add(above);
                 }
             }
             reset.ExceptWith(assigned);
@@ -577,35 +582,44 @@ namespace ProtoBuf.BuildTools.Internal
             return nulled;
         }
 
-        // What a constructor or callback sets to null, by name. This is what causes a warning rather than
-        // suppressing one, so only a statement that is sure to run will do: not one in a branch, nor in a
-        // lambda.
+        // What a constructor or callback sets to null, by name: `x = null;`, and both of `x = y = null;`
         private static void CollectNulled(BaseMethodDeclarationSyntax declaration, HashSet<string> names, bool maybeValueType = false)
         {
-            IEnumerable<ExpressionSyntax> statements = declaration switch
+            foreach (var expression in SureToRun(declaration))
             {
-                { Body: { } body } => body.Statements.OfType<ExpressionStatementSyntax>().Select(statement => statement.Expression),
-                { ExpressionBody: { } body } => [body.Expression],
-                _ => [], // extern
-            };
-            foreach (var assignment in statements.OfType<AssignmentExpressionSyntax>())
-            {
-                if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && IsNullLiteral(assignment.Right, maybeValueType)
-                    && TargetName(assignment.Left) is { } name) names.Add(name);
+                for (var assignment = expression as AssignmentExpressionSyntax;
+                    assignment?.IsKind(SyntaxKind.SimpleAssignmentExpression) == true;
+                    assignment = assignment.Right as AssignmentExpressionSyntax)
+                {
+                    if (IsNullLiteral(assignment.Right, maybeValueType) && TargetName(assignment.Left) is { } name) names.Add(name);
+                }
             }
         }
 
+        // The statements of a constructor or callback that run whenever it does: not one in a branch, nor
+        // in a lambda, nor after one that may return. For what causes a warning, rather than suppressing one
+        private static IEnumerable<ExpressionSyntax> SureToRun(BaseMethodDeclarationSyntax declaration) => declaration switch
+        {
+            { Body: { } body } => body.Statements
+                .TakeWhile(statement => !statement.DescendantNodesAndSelf(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+                    .Any(node => node is ReturnStatementSyntax))
+                .OfType<ExpressionStatementSyntax>().Select(statement => statement.Expression),
+            { ExpressionBody: { } body } => [body.Expression],
+            _ => [], // extern
+        };
+
         // as IsSpelledOutNull has it, but read off the syntax: a constructor can be in any file, where there
         // is no semantic model to ask. What is asked about is a reference, unless maybeValueType: on an
-        // `int?` a `default(int)`, or a default passed on by assigning it to an `int` first, is a zero
-        private static bool IsNullLiteral(ExpressionSyntax value, bool maybeValueType = false) => value switch
+        // `int?` a `default(int)` is a zero, and so is a `default` passedOn from an `int` it is assigned to
+        // first - where a null can only have been passed on by something that can hold one
+        private static bool IsNullLiteral(ExpressionSyntax value, bool maybeValueType = false, bool passedOn = false) => value switch
         {
-            PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => IsNullLiteral(suppressed.Operand, maybeValueType),
-            ParenthesizedExpressionSyntax parenthesized => IsNullLiteral(parenthesized.Expression, maybeValueType),
+            PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => IsNullLiteral(suppressed.Operand, maybeValueType, passedOn),
+            ParenthesizedExpressionSyntax parenthesized => IsNullLiteral(parenthesized.Expression, maybeValueType, passedOn),
             CastExpressionSyntax cast => (!maybeValueType || cast.Type is NullableTypeSyntax) && IsNullLiteral(cast.Expression, maybeValueType),
             DefaultExpressionSyntax typed => !maybeValueType || typed.Type is NullableTypeSyntax,
-            AssignmentExpressionSyntax chained => !maybeValueType && IsNullLiteral(chained.Right),
-            _ => value.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression,
+            AssignmentExpressionSyntax { RawKind: (int)SyntaxKind.SimpleAssignmentExpression } chained => IsNullLiteral(chained.Right, maybeValueType, passedOn: true),
+            _ => value.IsKind(SyntaxKind.NullLiteralExpression) || (value.IsKind(SyntaxKind.DefaultLiteralExpression) && !(maybeValueType && passedOn)),
         };
 
         // false where the constructor chains to another of the same type, which may assign more

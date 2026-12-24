@@ -501,7 +501,10 @@ public class Foo {{
         [InlineData("[ProtoMember(1)] public List<int> Items { get; private set; } private Foo() => this.Items = default!; public Foo(List<int> items) { Items = items; }")]
         [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } = new(); public Foo() { Items = ((List<int>)null!); }")]
         [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } public static List<int>? Last; public Foo() { Items = Last = null; }")]
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } = new(); public static List<int>? Last; public Foo() { Last = Items = null!; }")]
         [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } public Foo() : this(1) { Items = null!; } public Foo(int x) { Items = new(); }")]
+        // a return of its own is all that a lambda has
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } public System.Func<int> One; public Foo() { One = () => { return 1; }; Items = null!; }")]
         public async Task ReportsWhatTheConstructorSetsToNull(string body)
         {
             var diag = Assert.Single(await NullCollectionDiagnosticsAsync($@"
@@ -525,6 +528,7 @@ public class Foo {{
         [InlineData("", "public Foo() { Items = null!; } [ProtoAfterDeserialization] public void After() => Items ??= new();")]
         [InlineData("", "public Foo() { Init(); void Init() { Items = new(); } }")]
         [InlineData(" = new();", "public Foo() { if (Lazy) Items = null!; } public static bool Lazy;")]
+        [InlineData(" = new();", "public Foo() { if (Lazy) return; Items = null!; } public static bool Lazy;")]
         [InlineData(" = new();", "public Foo() { Reset = () => Items = null!; } public System.Action Reset;")]
         [InlineData(" = new();", "public Foo() { Items ??= null!; }")]
         [InlineData(" = new();", "public Foo() { } public Foo(int x) { Items = null!; }")]
