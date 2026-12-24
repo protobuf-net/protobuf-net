@@ -5,6 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Xunit;
+using System.Runtime.Serialization;
 
 namespace ProtoBuf.Issues
 {
@@ -31,6 +32,38 @@ namespace ProtoBuf.Issues
             var item = Serializer.Deserialize<Item>(new MemoryStream(arr));
             Assert.Single(item.Map);
             Assert.Equal("Tales", item.Map[250722631]);
+        }
+
+        [Theory]
+        [InlineData(new[] { 0, 1, 2, 3 })]
+        [InlineData(new int[0])]
+        public void IgnoreListHandlingOnEnumerable(int[] values)
+        {
+            var expected = new IgnoredEnumerable<int>(values);
+            var actual = Serializer.DeepClone(expected);
+            Assert.Equal(values, actual);
+
+            var model = RuntimeTypeModel.Create();
+            model.Add(typeof(IgnoredEnumerable<int>));
+            actual = (IgnoredEnumerable<int>)model.DeepClone(expected);
+            Assert.Equal(values, actual);
+        }
+
+        [ProtoContract(IgnoreListHandling = true)]
+        public struct IgnoredEnumerable<T> : IEnumerable<T>
+        {
+            [ProtoMember(1, OverwriteList = true)]
+            private T[] Value { get; set; }
+
+            public IgnoredEnumerable(T[] value) => Value = value;
+
+            public static implicit operator T[](IgnoredEnumerable<T> value) => value.Value;
+
+            public IEnumerator<T> GetEnumerator() => ((IEnumerable<T>)Value).GetEnumerator();
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+            [OnDeserialized]
+            private void OnDeserialized(StreamingContext context) => Value ??= Array.Empty<T>();
         }
 
         [ProtoContract]
