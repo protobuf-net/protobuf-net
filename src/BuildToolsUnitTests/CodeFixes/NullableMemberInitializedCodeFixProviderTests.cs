@@ -76,6 +76,21 @@ using System.ComponentModel;
                 standardExpectedDiagnostics: _standardExpectedDiagnostics);
         }
 
+        // a callback that resets the member is there to keep the initializer, so that is what the fix does
+        [Theory]
+        [InlineData("[ProtoMember(1), DefaultValue(30)]\n    public int? {|PBN0029:Timeout|} { get; set; } = 30;",
+            "[ProtoMember(1)]\n    public int? Timeout { get; set; } = 30;")]
+        [InlineData("[DefaultValue(30)]\n    [ProtoMember(1)]\n    public int? {|PBN0029:Timeout|} = 30;",
+            "[ProtoMember(1)]\n    public int? Timeout = 30;")]
+        public Task RemovesOnlyTheDeclaredDefaultWhereACallbackResets(string member, string expected)
+        {
+            const string Before = "[ProtoContract] public class Foo\n{\n    /// <summary>Seconds.</summary>\n    ",
+                After = "\n\n    [ProtoBeforeDeserialization] public void Reset() => Timeout = null;\n}";
+            return RunCodeFixTestAsync<DataContractAnalyzer>(Wrap((Before + member + After).Replace("\n", "\r\n")), Wrap((Before + expected + After).Replace("\n", "\r\n")),
+                codeActionEquivalenceKey: NullableMemberInitializedCodeFixProvider.RemoveDeclaredDefaultKey,
+                standardExpectedDiagnostics: _standardExpectedDiagnostics);
+        }
+
         // a declared default that is out of reach, on the property this one overrides: with the initializer
         // alone gone, its value would come back as null
         [Fact]

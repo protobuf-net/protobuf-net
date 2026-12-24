@@ -888,7 +888,10 @@ namespace ProtoBuf.BuildTools.Internal
                 .Any(prop => prop.Type.SpecialType == SpecialType.System_Boolean);
 
         private static bool HasShouldSerializeMethod(Member member)
-            => member.Symbol.ContainingType.GetMembers("ShouldSerialize" + member.MemberName)
+            => HasShouldSerializeMethod(member.Symbol.ContainingType, member.MemberName);
+
+        private static bool HasShouldSerializeMethod(INamedTypeSymbol type, string memberName)
+            => type.GetMembers("ShouldSerialize" + memberName)
                 .OfType<IMethodSymbol>()
                 .Any(method => method.ReturnType.SpecialType == SpecialType.System_Boolean);
 

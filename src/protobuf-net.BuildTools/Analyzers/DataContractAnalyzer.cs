@@ -246,7 +246,7 @@ internal static readonly DiagnosticDescriptor DeclaredAndIgnored = new(
         internal static readonly DiagnosticDescriptor NullableMemberInitialized = new(
             id: "PBN0029",
             title: nameof(DataContractAnalyzer) + "." + nameof(NullableMemberInitialized),
-            messageFormat: "'{0}' is nullable, but its initializer gives it a value; null is not written, so a null comes back as that value{1}. To fix: {2}.",
+            messageFormat: "'{0}' is nullable, but {1}. To fix: {2}.",
             category: Literals.CategoryUsage,
             defaultSeverity: DiagnosticSeverity.Info,
             isEnabledByDefault: true,

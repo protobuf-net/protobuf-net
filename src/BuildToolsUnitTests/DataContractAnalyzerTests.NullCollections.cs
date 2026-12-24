@@ -530,6 +530,9 @@ public class Foo {{
         [InlineData(" = new();", "public Foo() { } public Foo(int x) { Items = null!; }")]
         [InlineData(" = new();", "public void Clear() { Items = null!; }")]
         [InlineData(" = new();", "public void Clear() { Items = null!; }", "()")]
+        // a setter runs whatever it is given, and this one promises the member: the compiler accepts it too
+        [InlineData("", "public Foo() { Mode = default; } private int _mode; public int Mode { get => _mode; [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Items))] set { _mode = value; Items = new(); } }")]
+        [InlineData("", "public Foo() { Name = null; } private string? _name; public string? Name { get => _name; [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Items))] set { _name = value; Items ??= new(); } }")]
         public async Task DoesNotReportWhatTheConstructorDoesNotLeaveNull(string initializer, string body, string primary = "")
         {
             Assert.Empty(await NullCollectionDiagnosticsAsync($@"

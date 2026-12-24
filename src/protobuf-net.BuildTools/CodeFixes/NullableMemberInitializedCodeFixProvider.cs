@@ -19,7 +19,8 @@ namespace ProtoBuf.CodeFixes
     /// <summary>
     /// Fixes PBN0029, a nullable member whose initializer turns a null into a value on
     /// deserialize, by removing the initializer - and a <c>[DefaultValue]</c> with it, which would
-    /// otherwise stop its own value being written, so that it came back null instead.
+    /// otherwise stop its own value being written, so that it came back null instead. Where a
+    /// callback already resets the member, the <c>[DefaultValue]</c> is all there is to remove.
     /// </summary>
     /// <remarks>
     /// The other remedy - resetting the member to null in a <c>[ProtoBeforeDeserialization]</c>
@@ -30,6 +31,7 @@ namespace ProtoBuf.CodeFixes
     public class NullableMemberInitializedCodeFixProvider : CodeFixProvider
     {
         internal const string RemoveInitializerKey = "NullableMemberInitialized.RemoveInitializer";
+        internal const string RemoveDeclaredDefaultKey = "NullableMemberInitialized.RemoveDeclaredDefault";
 
         /// <inheritdoc/>
         public override ImmutableArray<string> FixableDiagnosticIds => ImmutableArray.Create(DataContractAnalyzer.NullableMemberInitialized.Id);
@@ -59,23 +61,24 @@ namespace ProtoBuf.CodeFixes
                     if (declaredDefault is null) continue;
                 }
 
+                bool isReset = diagnostic.Properties.TryGetValue(DataContractContext.NullableMemberResetKey, out flag) && flag == "true";
                 context.RegisterCodeFix(CodeAction.Create(
-                    title: declaredDefault is null
-                        ? $"Remove the initializer from '{token.ValueText}'"
+                    title: declaredDefault is null ? $"Remove the initializer from '{token.ValueText}'"
+                        : isReset ? $"Remove [DefaultValue] from '{token.ValueText}'"
                         : $"Remove the initializer and [DefaultValue] from '{token.ValueText}'",
-                    createChangedDocument: cancellationToken => RemoveAsync(context.Document, declaration, declaredDefault, cancellationToken),
-                    equivalenceKey: RemoveInitializerKey), diagnostic);
+                    createChangedDocument: cancellationToken => RemoveAsync(context.Document, declaration, declaredDefault, keepInitializer: isReset, cancellationToken),
+                    equivalenceKey: isReset ? RemoveDeclaredDefaultKey : RemoveInitializerKey), diagnostic);
             }
         }
 
         // the attribute goes first, so that the declaration it sits in is replaced with it removed;
         // an attribute alone in its list takes the list with it - and, where that list opens the
         // declaration, the doc comment above it, which has to be put back on whatever comes next
-        private static async Task<Document> RemoveAsync(Document document, SyntaxNode declaration, AttributeSyntax? declaredDefault, CancellationToken cancellationToken)
+        private static async Task<Document> RemoveAsync(Document document, SyntaxNode declaration, AttributeSyntax? declaredDefault, bool keepInitializer, CancellationToken cancellationToken)
         {
             var editor = await DocumentEditor.CreateAsync(document, cancellationToken).ConfigureAwait(false);
             if (declaredDefault is not null) editor.RemoveNode(declaredDefault);
-            editor.ReplaceNode(declaration, (current, _) => NonNullableMemberCodeFixProvider.WithoutInitializer(current));
+            if (!keepInitializer) editor.ReplaceNode(declaration, (current, _) => NonNullableMemberCodeFixProvider.WithoutInitializer(current));
             if (declaredDefault?.Parent is AttributeListSyntax { Attributes.Count: 1, Parent: { } member } list
                 && list.SpanStart == member.SpanStart)
             {

@@ -25,7 +25,8 @@ namespace ProtoBuf.BuildTools.Internal
         //   or by nothing assigning it in the constructor protobuf-net calls;
         // - PBN0030: any other non-nullable member left null. A non-null string or message is
         //   written even when empty, so this is only reported where no initializer can run at all;
-        // - PBN0029: a nullable member whose initializer turns a null into a value.
+        // - PBN0029: a nullable member whose initializer turns a null into a value - or, with that put
+        //   right by a callback, whose declared default is what turns into null.
         internal void ReportNullsOnDeserialize(SyntaxNodeAnalysisContext context, INamedTypeSymbol type)
         {
             // with a surrogate protobuf-net constructs the surrogate and converts, and with a
@@ -190,26 +191,38 @@ namespace ProtoBuf.BuildTools.Internal
 
                 // only a callback that runs before the fields are read can put the null back - or, where
                 // the initializer only runs as part of a sub-type, each of those sub-types can
-                if (IsAssignedHere(member, ref reset, construct: false, beforeReadOnly: true)
-                    || ((type.IsAbstract || skipsItself) && constructedSubTypes.Count != 0
-                        && FirstWithout(member, resetBelow ??= AssignedBelow(constructedSubTypes, construct: false, beforeReadOnly: true)) is null)) return;
+                bool readAsSubTypes = (type.IsAbstract || skipsItself) && constructedSubTypes.Count != 0;
+                bool isReset = IsAssignedHere(member, ref reset, construct: false, beforeReadOnly: true)
+                    || (readAsSubTypes && FirstWithout(member, resetBelow ??= AssignedBelow(constructedSubTypes, construct: false, beforeReadOnly: true)) is null);
 
-                bool declaredDefault = HasDeclaredDefault(written);
+                // which leaves a declared default with nothing to restore it: that value is not written
+                // either, so it is now what comes back as null
+                if (isReset && !(IsDeclaredDefaultApplied(written, memberType)
+                    && (readAsSubTypes ? constructedSubTypes : [type]).Any(read
+                        => ResetBetween(read, member.IsOverride ? null : type.BaseType, context.CancellationToken).Contains(member.Name)))) return;
+
+                bool declaredDefault = isReset || HasDeclaredDefault(written);
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: DataContractAnalyzer.NullableMemberInitialized,
                     location: location,
                     messageArgs: new object[]
                     {
                         member.Name,
-                        memberType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableValue
-                            && HasProtoBufAttribute(written, nameof(NullWrappedValueAttribute)) && WrapsZeroAsEmpty(nullableValue.TypeArguments[0])
-                            ? ", as does a zero or false, which [NullWrappedValue] writes as an empty wrapper"
-                            : "",
-                        DescribeNullableFixes(declaredDefault, IsAssignableAfterConstruction(member)),
+                        isReset
+                            ? "a callback resets it to null on deserialize, and [DefaultValue] keeps its declared value from being written, so that value comes back as null"
+                            : "its initializer gives it a value; null is not written, so a null comes back as that value"
+                                + (memberType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableValue
+                                    && HasProtoBufAttribute(written, nameof(NullWrappedValueAttribute)) && WrapsZeroAsEmpty(nullableValue.TypeArguments[0])
+                                    ? ", as does a zero or false, which [NullWrappedValue] writes as an empty wrapper"
+                                    : ""),
+                        isReset ? "remove the [DefaultValue]" : DescribeNullableFixes(declaredDefault, IsAssignableAfterConstruction(member)),
                     },
                     additionalLocations: null,
                     properties: declaredDefault
-                        ? DiagnosticPropertiesBuilder.Create().Add(NullableMemberDeclaredDefaultKey, "true").Build()
+                        ? DiagnosticPropertiesBuilder.Create()
+                            .Add(NullableMemberDeclaredDefaultKey, "true")
+                            .Add(NullableMemberResetKey, isReset ? "true" : "false")
+                            .Build()
                         : null
                 ));
             }
@@ -380,6 +393,10 @@ namespace ProtoBuf.BuildTools.Internal
         // too: without the initializer, or reset to null, the receiver would get null for it instead
         internal const string NullableMemberDeclaredDefaultKey = "DeclaredDefault";
 
+        // a callback already resets the member, so the initializer does no harm and only the declared
+        // default has to go
+        internal const string NullableMemberResetKey = "Reset";
+
         private static string DescribeNullableFixes(bool declaredDefault, bool assignable)
         {
             var remove = declaredDefault ? "remove the initializer and the [DefaultValue]" : "remove the initializer";
@@ -407,6 +424,15 @@ namespace ProtoBuf.BuildTools.Internal
             }
             return false;
         }
+
+        // whether protobuf-net leaves the declared value out: not where the member is always written, nor
+        // where ShouldSerialize{Name} decides instead (both probed), nor on a repeated member - see
+        // DeclaredDefaultIsIgnored. {Name}Specified has been ruled out before this is asked
+        private static bool IsDeclaredDefaultApplied(ISymbol written, ITypeSymbol memberType)
+            => HasDeclaredDefault(written) && !IsRepeated(memberType)
+                && !HasShouldSerializeMethod(written.ContainingType, written.Name)
+                && !written.GetAttributes().Any(attrib => attrib.AttributeClass is { Name: nameof(ProtoMemberAttribute) } ac && ac.InProtoBufNamespace()
+                    && attrib.TryGetBooleanByName(nameof(ProtoMemberAttribute.IsRequired), out var required) && required);
 
         // The concrete types below this one, through [ProtoInclude] at any depth: those whose own
         // SkipConstructor means they are read without being constructed, and those constructed as usual.
@@ -456,12 +482,8 @@ namespace ProtoBuf.BuildTools.Internal
         private static HashSet<string> AssignedBetween(INamedTypeSymbol from, INamedTypeSymbol? to, bool construct, bool beforeReadOnly, CancellationToken cancellationToken)
         {
             var names = new HashSet<string>(StringComparer.Ordinal);
-            // what is above a type from another assembly has no source to look at either
-            for (INamedTypeSymbol? level = from;
-                level is { DeclaringSyntaxReferences.IsEmpty: false } && !SymbolEqualityComparer.Default.Equals(level.OriginalDefinition, to?.OriginalDefinition);
-                level = level.BaseType)
+            foreach (var level in LevelsBetween(from, to, cancellationToken))
             {
-                cancellationToken.ThrowIfCancellationRequested();
                 foreach (var member in level.GetMembers())
                 {
                     switch (member)
@@ -470,7 +492,7 @@ namespace ProtoBuf.BuildTools.Internal
                             foreach (var reference in Implementation(method).DeclaringSyntaxReferences)
                             {
                                 // resetting to null is what a before-callback is asked about
-                                CollectAssigned(reference.GetSyntax(cancellationToken), level, names, nullCounts: beforeReadOnly);
+                                CollectAssigned(reference.GetSyntax(cancellationToken), level, names, cancellationToken, nullCounts: beforeReadOnly);
                             }
                             break;
                         // an override has storage of its own, which is what is then read, and which is
@@ -494,15 +516,53 @@ namespace ProtoBuf.BuildTools.Internal
             return names;
         }
 
+        // What a callback sets to null before the fields are read, and none of them to anything else, from
+        // one type up to another. As with NulledByConstructor this causes a warning, where AssignedBetween
+        // only suppresses one: so a callback that is overridden further down is not taken to run, even
+        // though the override may call it
+        private static HashSet<string> ResetBetween(INamedTypeSymbol from, INamedTypeSymbol? to, CancellationToken cancellationToken)
+        {
+            HashSet<string> reset = new(StringComparer.Ordinal), assigned = new(StringComparer.Ordinal);
+            var overridden = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            foreach (var level in LevelsBetween(from, to, cancellationToken))
+            {
+                foreach (var method in level.GetMembers().OfType<IMethodSymbol>())
+                {
+                    if (method.MethodKind != MethodKind.Ordinary || !RunsOnDeserialize(method, beforeReadOnly: false)) continue;
+                    bool runs = !overridden.Contains(method) && RunsOnDeserialize(method, beforeReadOnly: true);
+                    if (method.OverriddenMethod is { } above) overridden.Add(above);
+                    foreach (var reference in Implementation(method).DeclaringSyntaxReferences)
+                    {
+                        if (reference.GetSyntax(cancellationToken) is not MethodDeclarationSyntax declaration) continue;
+                        if (runs) CollectNulled(declaration, reset, maybeValueType: true);
+                        CollectAssigned(declaration, level, assigned, cancellationToken);
+                    }
+                }
+            }
+            reset.ExceptWith(assigned);
+            return reset;
+        }
+
+        // a type and what it derives from, up to but not including another - or all the way up; what is
+        // above a type from another assembly has no source to look at either
+        private static IEnumerable<INamedTypeSymbol> LevelsBetween(INamedTypeSymbol from, INamedTypeSymbol? to, CancellationToken cancellationToken)
+        {
+            for (INamedTypeSymbol? level = from;
+                level is { DeclaringSyntaxReferences.IsEmpty: false } && !SymbolEqualityComparer.Default.Equals(level.OriginalDefinition, to?.OriginalDefinition);
+                level = level.BaseType)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return level;
+            }
+        }
+
         // a partial method is found by its defining part, and the body is in the other one
         private static IMethodSymbol Implementation(IMethodSymbol method) => method.PartialImplementationPart ?? method;
 
         private static bool HasParameterlessConstructor(INamedTypeSymbol type)
             => type.InstanceConstructors.Any(ctor => ctor.Parameters.IsEmpty);
 
-        // What the parameterless constructor sets to null, and to nothing else. This is what causes a
-        // warning rather than suppressing one, so only a statement that is sure to run will do: not one
-        // in a branch, nor in a lambda.
+        // What the parameterless constructor sets to null, and to nothing else.
         private static HashSet<string> NulledByConstructor(INamedTypeSymbol type, CancellationToken cancellationToken)
         {
             HashSet<string> nulled = new(StringComparer.Ordinal), assigned = new(StringComparer.Ordinal);
@@ -510,32 +570,42 @@ namespace ProtoBuf.BuildTools.Internal
             foreach (var reference in Implementation(called).DeclaringSyntaxReferences)
             {
                 if (reference.GetSyntax(cancellationToken) is not ConstructorDeclarationSyntax declaration) continue;
-                IEnumerable<ExpressionSyntax> statements = declaration switch
-                {
-                    { Body: { } body } => body.Statements.OfType<ExpressionStatementSyntax>().Select(statement => statement.Expression),
-                    { ExpressionBody: { } body } => [body.Expression],
-                    _ => [], // extern
-                };
-                foreach (var assignment in statements.OfType<AssignmentExpressionSyntax>())
-                {
-                    if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && IsNullLiteral(assignment.Right)
-                        && TargetName(assignment.Left) is { } name) nulled.Add(name);
-                }
-                if (nulled.Count != 0) CollectAssigned(declaration, type, assigned);
+                CollectNulled(declaration, nulled);
+                if (nulled.Count != 0) CollectAssigned(declaration, type, assigned, cancellationToken);
             }
             nulled.ExceptWith(assigned);
             return nulled;
         }
 
-        // as IsSpelledOutNull has it, but read off the syntax: a constructor can be in any file, where there
-        // is no semantic model to ask, and what is asked about here is never a value type
-        private static bool IsNullLiteral(ExpressionSyntax value) => value switch
+        // What a constructor or callback sets to null, by name. This is what causes a warning rather than
+        // suppressing one, so only a statement that is sure to run will do: not one in a branch, nor in a
+        // lambda.
+        private static void CollectNulled(BaseMethodDeclarationSyntax declaration, HashSet<string> names, bool maybeValueType = false)
         {
-            PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => IsNullLiteral(suppressed.Operand),
-            ParenthesizedExpressionSyntax parenthesized => IsNullLiteral(parenthesized.Expression),
-            CastExpressionSyntax cast => IsNullLiteral(cast.Expression),
-            AssignmentExpressionSyntax chained => IsNullLiteral(chained.Right),
-            _ => value.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression or SyntaxKind.DefaultExpression,
+            IEnumerable<ExpressionSyntax> statements = declaration switch
+            {
+                { Body: { } body } => body.Statements.OfType<ExpressionStatementSyntax>().Select(statement => statement.Expression),
+                { ExpressionBody: { } body } => [body.Expression],
+                _ => [], // extern
+            };
+            foreach (var assignment in statements.OfType<AssignmentExpressionSyntax>())
+            {
+                if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && IsNullLiteral(assignment.Right, maybeValueType)
+                    && TargetName(assignment.Left) is { } name) names.Add(name);
+            }
+        }
+
+        // as IsSpelledOutNull has it, but read off the syntax: a constructor can be in any file, where there
+        // is no semantic model to ask. What is asked about is a reference, unless maybeValueType: on an
+        // `int?` a `default(int)`, or a default passed on by assigning it to an `int` first, is a zero
+        private static bool IsNullLiteral(ExpressionSyntax value, bool maybeValueType = false) => value switch
+        {
+            PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => IsNullLiteral(suppressed.Operand, maybeValueType),
+            ParenthesizedExpressionSyntax parenthesized => IsNullLiteral(parenthesized.Expression, maybeValueType),
+            CastExpressionSyntax cast => (!maybeValueType || cast.Type is NullableTypeSyntax) && IsNullLiteral(cast.Expression, maybeValueType),
+            DefaultExpressionSyntax typed => !maybeValueType || typed.Type is NullableTypeSyntax,
+            AssignmentExpressionSyntax chained => !maybeValueType && IsNullLiteral(chained.Right),
+            _ => value.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression,
         };
 
         // false where the constructor chains to another of the same type, which may assign more
@@ -546,7 +616,7 @@ namespace ProtoBuf.BuildTools.Internal
             {
                 if (reference.GetSyntax(cancellationToken) is ConstructorDeclarationSyntax declaration)
                 {
-                    CollectAssigned(declaration, type, names);
+                    CollectAssigned(declaration, type, names, cancellationToken);
                     complete &= declaration.Initializer?.IsKind(SyntaxKind.ThisConstructorInitializer) != true;
                 }
                 else
@@ -561,7 +631,10 @@ namespace ProtoBuf.BuildTools.Internal
 
         // whether a property's getter is the author's own code rather than the compiler's
         private static bool HasGetterBody(ISymbol member, CancellationToken cancellationToken)
-            => member is IPropertySymbol { GetMethod: { } getter } && Implementation(getter).DeclaringSyntaxReferences.Any(reference
+            => member is IPropertySymbol { GetMethod: { } getter } && HasBody(getter, cancellationToken);
+
+        private static bool HasBody(IMethodSymbol accessor, CancellationToken cancellationToken)
+            => Implementation(accessor).DeclaringSyntaxReferences.Any(reference
                 => reference.GetSyntax(cancellationToken) is ArrowExpressionClauseSyntax
                     or AccessorDeclarationSyntax { Body: not null } or AccessorDeclarationSyntax { ExpressionBody: not null });
 
@@ -716,15 +789,17 @@ namespace ProtoBuf.BuildTools.Internal
         // deconstruction, an `out` or `ref` argument, and whatever [MemberNotNull] promises for a helper
         // it calls or a property setter it assigns through - which is how nullable-aware code initializes
         // from a helper, and the compiler accepts it as initialized. A spelled-out null assigns nothing,
-        // except to a before-callback, which is there to do just that.
-        private static void CollectAssigned(SyntaxNode body, INamedTypeSymbol type, HashSet<string> names, bool nullCounts = false)
+        // except to a before-callback, which is there to do just that - but the setter it goes through
+        // still runs, and one with a body of its own may well store something else, as in C# 14's
+        // `set => field = value ?? [];`.
+        private static void CollectAssigned(SyntaxNode body, INamedTypeSymbol type, HashSet<string> names, CancellationToken cancellationToken, bool nullCounts = false)
         {
             foreach (var node in body.DescendantNodes())
             {
                 switch (node)
                 {
-                    case AssignmentExpressionSyntax { Parent: not InitializerExpressionSyntax } assignment when nullCounts || !IsNullLiteral(assignment.Right):
-                        AddTarget(assignment.Left);
+                    case AssignmentExpressionSyntax { Parent: not InitializerExpressionSyntax } assignment:
+                        AddTarget(assignment.Left, isNull: !nullCounts && IsNullLiteral(assignment.Right));
                         break;
                     case ArgumentSyntax argument when argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) || argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword):
                         AddTarget(argument.Expression);
@@ -735,15 +810,21 @@ namespace ProtoBuf.BuildTools.Internal
                 }
             }
 
-            void AddTarget(ExpressionSyntax target)
+            void AddTarget(ExpressionSyntax target, bool isNull = false)
             {
                 if (target is TupleExpressionSyntax tuple)
                 {
                     foreach (var argument in tuple.Arguments) AddTarget(argument.Expression);
                 }
-                else if (TargetName(target) is { } name && names.Add(name))
+                else if (TargetName(target) is { } name)
                 {
-                    foreach (var property in MembersNamed(name).OfType<IPropertySymbol>()) AddMemberNotNull(property.SetMethod);
+                    if (!isNull) names.Add(name);
+                    foreach (var property in MembersNamed(name).OfType<IPropertySymbol>())
+                    {
+                        if (property.SetMethod is not { } setter) continue;
+                        if (isNull && HasBody(setter, cancellationToken)) names.Add(name);
+                        AddMemberNotNull(setter);
+                    }
                 }
             }
 
@@ -756,9 +837,8 @@ namespace ProtoBuf.BuildTools.Internal
                 }
             }
 
-            void AddMemberNotNull(IMethodSymbol? method)
+            void AddMemberNotNull(IMethodSymbol method)
             {
-                if (method is null) return;
                 foreach (var attrib in method.GetAttributes())
                 {
                     if (attrib.AttributeClass is not { Name: "MemberNotNullAttribute" } ac

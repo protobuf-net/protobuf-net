@@ -105,6 +105,75 @@ public {kind} Foo{bases} {{
             Assert.Equal(body.Contains("DefaultValue"), diag.Properties.ContainsKey("DeclaredDefault"));
         }
 
+        // with the member reset, nothing restores a declared default - and that value is not written, so
+        // it is what comes back as null instead (probed)
+        [Theory]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; [ProtoBeforeDeserialization] public void Reset() => V = null;")]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V = 5; [ProtoBeforeDeserialization] public void Reset() { this.V = default; }")]
+        [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0; [ProtoBeforeDeserialization] public void Reset() => V = (int?)null;")]
+        [InlineData("[ProtoMember(1), DefaultValue(Color.Blue)] public Color? V { get; set; } = Color.Blue; [ProtoBeforeDeserialization] public void Reset() => V = default(Color?);")]
+        [InlineData("[ProtoMember(1), DefaultValue(\"x\")] public string? V { get; set; } = \"x\"; [System.Runtime.Serialization.OnDeserializing] public void Reset(System.Runtime.Serialization.StreamingContext _) => V = null;")]
+        // an after-callback that has nothing to do with it
+        [InlineData(@"[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; [ProtoBeforeDeserialization] public void Reset() => V = null;
+                      public int Other { get; set; } [ProtoAfterDeserialization] public void After() => Other = V ?? 0;")]
+        public async Task ReportsDeclaredDefaultThatAResetLoses(string body)
+        {
+            var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized, NullMemberSource("[ProtoContract]", body)));
+            Assert.Equal("'V' is nullable, but a callback resets it to null on deserialize, and [DefaultValue] keeps its declared value from being written, "
+                + "so that value comes back as null. To fix: remove the [DefaultValue].", diag.GetMessage(CultureInfo.InvariantCulture));
+            Assert.Equal("true", diag.Properties["Reset"]);
+        }
+
+        // ...unless the value is written after all, or is what the callbacks leave there
+        [Theory]
+        // always written, or whenever the method says so (probed)
+        [InlineData("[ProtoMember(1, IsRequired = true), DefaultValue(5)] public int? V { get; set; } = 5;", "V = null;")]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public bool ShouldSerializeV() => V != null;", "V = null;")]
+        [InlineData("[ProtoMember(1), DefaultValue(null)] public int? V { get; set; } = 5;", "V = null;")]
+        // a collection has no declared default to apply: protobuf-net refuses this one (probed)
+        [InlineData("[ProtoMember(1), NullWrappedCollection, DefaultValue(\"\")] public List<int>? V { get; set; } = new();", "V = null;")]
+        // put back afterwards (probed)
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; [ProtoAfterDeserialization] public void After() => V ??= 5;", "V = null;")]
+        // not to null, or not for sure
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5;", "V = 5;")]
+        [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0;", "V = default(int);")]
+        [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0;", "V = (int)default;")]
+        [InlineData("[ProtoMember(1), DefaultValue(0)] public int? V { get; set; } = 0; public int Other;", "V = Other = default;")]
+        [InlineData("[ProtoMember(1), DefaultValue(5)] public int? V { get; set; } = 5; public static bool Lazy;", "if (Lazy) V = null;")]
+        public async Task DoesNotReportDeclaredDefaultThatSurvivesAReset(string body, string reset)
+            => Assert.Empty(await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
+                NullMemberSource("[ProtoContract]", body + " [ProtoBeforeDeserialization] public void Reset() { " + reset + " }")));
+
+        // the root's callback resets an override too, wherever the initializer is (probed)
+        [Fact]
+        public async Task ReportsDeclaredDefaultThatTheRootResetsOnAnOverride()
+        {
+            var diag = Assert.Single(await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
+                NullMemberSource("[ProtoContract, ProtoInclude(10, typeof(Derived))]", @"[ProtoMember(1), DefaultValue(5)] public virtual int? V { get; set; }
+                      [ProtoBeforeDeserialization] public void Before() => V = null;")
+                    + "[ProtoContract] public class Derived : Foo { public override int? V { get; set; } = 5; }"));
+            Assert.Equal("true", diag.Properties["Reset"]);
+        }
+
+        // in a hierarchy it is the most derived override of the root's callback that runs (probed)
+        [Theory]
+        [InlineData("abstract class", "V = null;", "", true)]
+        [InlineData("abstract class", "", "public override void Before() => V = null;", true)]
+        [InlineData("class", "V = null;", "", true)]
+        // the base's does not run, so the initializer still restores the default there
+        [InlineData("abstract class", "V = null;", "public override void Before() { }", false)]
+        // with storage of its own, and nothing that resets it
+        [InlineData("abstract class", "", "public override int? V { get; set; }", false)]
+        public async Task ReportsDeclaredDefaultThatAResetLosesInAHierarchy(string kind, string reset, string derived, bool reported)
+        {
+            var diags = await DiagnosticsAsync(DataContractAnalyzer.NullableMemberInitialized,
+                NullMemberSource("[ProtoContract, ProtoInclude(10, typeof(Derived))]", @"[ProtoMember(1), DefaultValue(5)] public virtual int? V { get; set; } = 5;
+                      [ProtoBeforeDeserialization] public virtual void Before() { " + reset + " }", kind: kind)
+                    + $"[ProtoContract] public class Derived : Foo {{ {derived} }}");
+            Assert.Equal(reported ? 1 : 0, diags.Count);
+            Assert.All(diags, diag => Assert.Equal("true", diag.Properties["Reset"]));
+        }
+
         // SkipConstructor belongs to the concrete type being read (probed): inert on an abstract base,
         // and on a sub-type it strips the base as well. So the initializer runs - and turns a null into
         // its value - wherever some concrete type is constructed as usual
