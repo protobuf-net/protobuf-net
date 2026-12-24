@@ -150,6 +150,19 @@ public {kind} Foo{bases} {{
             Assert.Equal(reported ? 1 : 0, diags.Count);
         }
 
+        // [DefaultValue(null)] declares nothing, so there is nothing for PBN0021 to bring into line: with the
+        // initializer's value there instead, that value would no longer be written, and a receiver that
+        // resets the member, as PBN0029 suggests, would get null for it (probed)
+        [Theory]
+        [InlineData("[ProtoMember(1), DefaultValue(null)] public string? V { get; set; } = \"b\";", false)]
+        [InlineData("[ProtoMember(1), DefaultValue(typeof(string), null)] public string? V { get; set; } = \"b\";", false)]
+        // which is not so of one that does declare something: \"a\" would come back as \"b\"
+        [InlineData("[ProtoMember(1), DefaultValue(\"a\")] public string? V { get; set; } = \"b\";", true)]
+        // nor of a member that is not nullable
+        [InlineData("[ProtoMember(1), DefaultValue(null)] public string V { get; set; } = \"b\";", true)]
+        public async Task DoesNotAskForADeclaredDefaultThatWouldLoseTheValue(string body, bool reported)
+            => Assert.Equal(reported ? 1 : 0, (await DiagnosticsAsync(DataContractAnalyzer.ShouldUpdateDefault, NullMemberSource("[ProtoContract]", body))).Count);
+
         // an override's initializer is the one that runs last, and the property it overrides decides how it
         // is written - so that is where the attributes are looked for (probed)
         [Theory]

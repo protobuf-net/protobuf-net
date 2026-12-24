@@ -132,6 +132,9 @@ using PM = ProtoBuf.ProtoMemberAttribute;
         // `List<int>?` would change A as well as B, so only the initializer is offered
         [InlineData("[ProtoContract, System.Runtime.Serialization.DataContract] public class Foo { [System.Runtime.Serialization.DataMember(Order = 1)] public List<int> A = new(), B; }",
             "NonNullableMember.Initialize")]
+        // the constructor runs after an initializer, and would undo it
+        [InlineData("[ProtoContract] public class Foo { [ProtoMember(1)] public List<int> Items { get; set; } public Foo() { Items = null!; } }",
+            "NonNullableMember.DeclareNullable", "NonNullableMember.NullWrapCollection")]
         // an override cannot be made nullable without the property it overrides (CS8764)
         [InlineData("[ProtoContract, ProtoInclude(10, typeof(D))] public abstract class B { [ProtoMember(1)] public abstract List<int> Items { get; set; } } [ProtoContract] public class D : B { public override List<int> Items { get; set; } = null!; }",
             "NonNullableMember.Initialize")]

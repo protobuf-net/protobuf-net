@@ -51,6 +51,7 @@ namespace ProtoBuf.BuildTools.Internal
 
             // worked out at most once, and only for a type with a member that needs them
             (HashSet<string>? Own, HashSet<string>? Inherited) restored = default, constructed = default, reset = default;
+            HashSet<string>? nulled = null;
             List<(INamedTypeSymbol Type, HashSet<string> Assigned)>? restoredBelow = null, constructedBelow = null, resetBelow = null;
 
             foreach (var candidate in type.GetMembers())
@@ -143,7 +144,14 @@ namespace ProtoBuf.BuildTools.Internal
             // written is whatever the constructor left, deserialized or not - the compiler's business
             string? WhyConstructedNull(ISymbol member, IFieldSymbol storage)
             {
-                if (!IsWritten(member, storage) || HasNonNullInitializer(member, context.SemanticModel, context.CancellationToken)) return null;
+                if (!IsWritten(member, storage)) return null;
+
+                if (IsNulledByConstructor(member))
+                {
+                    return IsAssignedHere(member, ref restored, construct: false) ? null : "the constructor that protobuf-net calls sets it to null";
+                }
+
+                if (HasNonNullInitializer(member, context.SemanticModel, context.CancellationToken)) return null;
 
                 // a type that is not abstract can be read as itself, and answers for itself whatever its
                 // sub-types do; an abstract one is only ever read as those. With no constructor to call
@@ -158,6 +166,12 @@ namespace ProtoBuf.BuildTools.Internal
                     ? $"nothing assigns it when protobuf-net constructs the sub-type '{subType.Name}'"
                     : null;
             }
+
+            // whether the parameterless constructor undoes whatever an initializer, or one it chains to, did:
+            // `private Foo() { Items = null!; }`, there for the serializer and to silence CS8618. An
+            // abstract type's is not the last to run
+            bool IsNulledByConstructor(ISymbol member)
+                => !type.IsAbstract && (nulled ??= NulledByConstructor(type, context.CancellationToken)).Contains(member.Name);
 
             // PBN0029
             void ReportIfInitializerLosesNull(ISymbol member, ITypeSymbol memberType, Location location)
@@ -236,6 +250,7 @@ namespace ProtoBuf.BuildTools.Internal
                 // conservative, since ImplicitFields and [DataMember] write it too
                 bool hasProtoMember = HasProtoBufAttribute(member, nameof(ProtoMemberAttribute));
                 bool isConstructed = notConstructed is null;
+                bool isNulled = isConstructed && IsNulledByConstructor(member);
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor: DataContractAnalyzer.NonNullableCollectionLeftNull,
                     location: location,
@@ -243,11 +258,12 @@ namespace ProtoBuf.BuildTools.Internal
                     {
                         member.Name,
                         reason,
-                        DescribeFixes(member, isConstructed, hasProtoMember),
+                        DescribeFixes(member, isConstructed, hasProtoMember, isNulled),
                     },
                     additionalLocations: null,
+                    // an initializer would be undone by a constructor that sets the member to null
                     properties: DiagnosticPropertiesBuilder.Create()
-                        .Add(CollectionLeftNullConstructedKey, isConstructed ? "true" : "false")
+                        .Add(CollectionLeftNullConstructedKey, isConstructed && !isNulled ? "true" : "false")
                         .Add(CollectionLeftNullHasProtoMemberKey, hasProtoMember ? "true" : "false")
                         .Build()
                 ));
@@ -340,10 +356,10 @@ namespace ProtoBuf.BuildTools.Internal
         internal const string CollectionLeftNullConstructedKey = "Constructed";
         internal const string CollectionLeftNullHasProtoMemberKey = "HasProtoMember";
 
-        private static string DescribeFixes(ISymbol member, bool constructed, bool hasProtoMember)
+        private static string DescribeFixes(ISymbol member, bool constructed, bool hasProtoMember, bool nulled = false)
         {
             var fixes = new List<string> { member.IsOverride ? "declare it nullable, as well as the property it overrides" : "declare it nullable" };
-            if (constructed) fixes.Add("initialize it");
+            if (constructed) fixes.Add(nulled ? "initialize it there instead" : "initialize it");
             if (hasProtoMember) fixes.Add("mark it [NullWrappedCollection] so that an empty one is written (this changes the wire format)");
             if (!constructed && IsAssignableAfterConstruction(member)) fixes.Add("restore it in a deserialization callback");
             return fixes.Count == 1 ? fixes[0]
@@ -453,7 +469,8 @@ namespace ProtoBuf.BuildTools.Internal
                         case IMethodSymbol { MethodKind: MethodKind.Ordinary } method when RunsOnDeserialize(method, beforeReadOnly):
                             foreach (var reference in Implementation(method).DeclaringSyntaxReferences)
                             {
-                                CollectAssigned(reference.GetSyntax(cancellationToken), level, names);
+                                // resetting to null is what a before-callback is asked about
+                                CollectAssigned(reference.GetSyntax(cancellationToken), level, names, nullCounts: beforeReadOnly);
                             }
                             break;
                         // an override has storage of its own, which is what is then read, and which is
@@ -482,6 +499,44 @@ namespace ProtoBuf.BuildTools.Internal
 
         private static bool HasParameterlessConstructor(INamedTypeSymbol type)
             => type.InstanceConstructors.Any(ctor => ctor.Parameters.IsEmpty);
+
+        // What the parameterless constructor sets to null, and to nothing else. This is what causes a
+        // warning rather than suppressing one, so only a statement that is sure to run will do: not one
+        // in a branch, nor in a lambda.
+        private static HashSet<string> NulledByConstructor(INamedTypeSymbol type, CancellationToken cancellationToken)
+        {
+            HashSet<string> nulled = new(StringComparer.Ordinal), assigned = new(StringComparer.Ordinal);
+            if (type.InstanceConstructors.FirstOrDefault(ctor => ctor.Parameters.IsEmpty) is not { } called) return nulled;
+            foreach (var reference in Implementation(called).DeclaringSyntaxReferences)
+            {
+                if (reference.GetSyntax(cancellationToken) is not ConstructorDeclarationSyntax declaration) continue;
+                IEnumerable<ExpressionSyntax> statements = declaration switch
+                {
+                    { Body: { } body } => body.Statements.OfType<ExpressionStatementSyntax>().Select(statement => statement.Expression),
+                    { ExpressionBody: { } body } => [body.Expression],
+                    _ => [], // extern
+                };
+                foreach (var assignment in statements.OfType<AssignmentExpressionSyntax>())
+                {
+                    if (assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && IsNullLiteral(assignment.Right)
+                        && TargetName(assignment.Left) is { } name) nulled.Add(name);
+                }
+                if (nulled.Count != 0) CollectAssigned(declaration, type, assigned);
+            }
+            nulled.ExceptWith(assigned);
+            return nulled;
+        }
+
+        // as IsSpelledOutNull has it, but read off the syntax: a constructor can be in any file, where there
+        // is no semantic model to ask, and what is asked about here is never a value type
+        private static bool IsNullLiteral(ExpressionSyntax value) => value switch
+        {
+            PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => IsNullLiteral(suppressed.Operand),
+            ParenthesizedExpressionSyntax parenthesized => IsNullLiteral(parenthesized.Expression),
+            CastExpressionSyntax cast => IsNullLiteral(cast.Expression),
+            AssignmentExpressionSyntax chained => IsNullLiteral(chained.Right),
+            _ => value.Kind() is SyntaxKind.NullLiteralExpression or SyntaxKind.DefaultLiteralExpression or SyntaxKind.DefaultExpression,
+        };
 
         // false where the constructor chains to another of the same type, which may assign more
         private static bool CollectAssignedByConstructor(IMethodSymbol ctor, INamedTypeSymbol type, HashSet<string> names, CancellationToken cancellationToken)
@@ -660,14 +715,15 @@ namespace ProtoBuf.BuildTools.Internal
         // `base.x = ...` (so `??=` too, but not `new Other { x = ... }`), each element of a tuple
         // deconstruction, an `out` or `ref` argument, and whatever [MemberNotNull] promises for a helper
         // it calls or a property setter it assigns through - which is how nullable-aware code initializes
-        // from a helper, and the compiler accepts it as initialized.
-        private static void CollectAssigned(SyntaxNode body, INamedTypeSymbol type, HashSet<string> names)
+        // from a helper, and the compiler accepts it as initialized. A spelled-out null assigns nothing,
+        // except to a before-callback, which is there to do just that.
+        private static void CollectAssigned(SyntaxNode body, INamedTypeSymbol type, HashSet<string> names, bool nullCounts = false)
         {
             foreach (var node in body.DescendantNodes())
             {
                 switch (node)
                 {
-                    case AssignmentExpressionSyntax { Parent: not InitializerExpressionSyntax } assignment:
+                    case AssignmentExpressionSyntax { Parent: not InitializerExpressionSyntax } assignment when nullCounts || !IsNullLiteral(assignment.Right):
                         AddTarget(assignment.Left);
                         break;
                     case ArgumentSyntax argument when argument.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) || argument.RefKindKeyword.IsKind(SyntaxKind.RefKeyword):

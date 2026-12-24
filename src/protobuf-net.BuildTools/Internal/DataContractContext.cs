@@ -581,7 +581,11 @@ namespace ProtoBuf.BuildTools.Internal
             defaultValueAttributeLocation = null;
             var defaultValueAttrData = GetDefaultValueAttributeData(member);
             if (defaultValueAttrData is null) return false;
-            
+
+            // [DefaultValue(null)] declares nothing, and on a nullable member that is right as it is: the
+            // initializer is written whenever it is set, as in ShouldDeclareDefault
+            if (IsNullableMember(member) && !HasDeclaredDefault(member.Symbol)) return false;
+
             // set the blame location on attribute
             defaultValueAttributeLocation = defaultValueAttrData.GetLocation(defaultValueAttrData.AttributeClass);
 

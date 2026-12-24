@@ -493,6 +493,91 @@ public class Foo {{
             Assert.Equal(expected, diags.Count);
         }
 
+        // `= null!` in the constructor is no more an assignment than on the member, and it comes after any
+        // initializer, or a constructor it chains to (probed)
+        [Theory]
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } public Foo() { Items = null!; }")]
+        // there for the serializer, beside the one everyone else calls
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; private set; } private Foo() => this.Items = default!; public Foo(List<int> items) { Items = items; }")]
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } = new(); public Foo() { Items = ((List<int>)null!); }")]
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } public static List<int>? Last; public Foo() { Items = Last = null; }")]
+        [InlineData("[ProtoMember(1)] public List<int> Items { get; set; } public Foo() : this(1) { Items = null!; } public Foo(int x) { Items = new(); }")]
+        public async Task ReportsWhatTheConstructorSetsToNull(string body)
+        {
+            var diag = Assert.Single(await NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract]
+public class Foo {{
+    {body}
+}}"));
+            Assert.StartsWith("'Items' is a non-nullable collection, but the constructor that protobuf-net calls sets it to null;", diag.GetMessage(CultureInfo.InvariantCulture));
+            Assert.Contains("To fix: declare it nullable, initialize it there instead, or mark it", diag.GetMessage(CultureInfo.InvariantCulture));
+            // which would silence nothing
+            Assert.Equal("false", diag.Properties["Constructed"]);
+        }
+
+        // ...provided that it is what the constructor leaves there, and the constructor that does it
+        [Theory]
+        [InlineData("", "public Foo() { Items = null!; Items = new(); }")]
+        [InlineData("", "public Foo() { Items = null!; Init(); } [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Items))] private void Init() => Items = new();")]
+        [InlineData("", "public Foo() { Items = null!; } [ProtoAfterDeserialization] public void After() => Items ??= new();")]
+        [InlineData("", "public Foo() { Init(); void Init() { Items = new(); } }")]
+        [InlineData(" = new();", "public Foo() { if (Lazy) Items = null!; } public static bool Lazy;")]
+        [InlineData(" = new();", "public Foo() { Reset = () => Items = null!; } public System.Action Reset;")]
+        [InlineData(" = new();", "public Foo() { Items ??= null!; }")]
+        [InlineData(" = new();", "public Foo() { } public Foo(int x) { Items = null!; }")]
+        [InlineData(" = new();", "public void Clear() { Items = null!; }")]
+        [InlineData(" = new();", "public void Clear() { Items = null!; }", "()")]
+        public async Task DoesNotReportWhatTheConstructorDoesNotLeaveNull(string initializer, string body, string primary = "")
+        {
+            Assert.Empty(await NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract]
+public class Foo{primary} {{
+    [ProtoMember(1)] public List<int> Items {{ get; set; }}{initializer}
+    {body}
+}}"));
+        }
+
+        // a constructor with no body at all has nothing to read, and must not take the analyzer down
+        [Fact]
+        public async Task ToleratesAnExternConstructor()
+            => Assert.DoesNotContain(await AnalyzeAsync(@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract]
+public class Foo {
+    [ProtoMember(1)] public List<int> Items { get; set; } = new();
+    public extern Foo();
+}"), x => x.Id == "AD0001");
+
+        // an abstract type's constructor is not the last to run, and a callback restores nothing with a null
+        [Theory]
+        [InlineData("[ProtoContract] public class D : B { public D() { Items = new(); } }", null)]
+        [InlineData("[ProtoContract] public class D : B { public D() { Items = null!; } }", "nothing assigns it when protobuf-net constructs the sub-type 'D'")]
+        [InlineData("[ProtoContract(SkipConstructor = true)] public class D : B { public override void After() { Items = null!; } }", "SkipConstructor on the sub-type 'D' means")]
+        public async Task ReportsAbstractBaseWhereASubTypeAssignsOnlyNull(string derived, string? reason)
+        {
+            var diags = await NullCollectionDiagnosticsAsync($@"
+#nullable enable
+using ProtoBuf;
+using System.Collections.Generic;
+[ProtoContract, ProtoInclude(10, typeof(D))]
+public abstract class B {{
+    [ProtoMember(1)] public List<int> Items {{ get; set; }}
+    protected B() {{ Items = null!; }}
+    [ProtoAfterDeserialization] public virtual void After() {{ }}
+}}
+{derived}");
+            if (reason is null) Assert.Empty(diags);
+            else Assert.Contains(reason, Assert.Single(diags).GetMessage(CultureInfo.InvariantCulture));
+        }
+
         // the sub-type of a generic base derives from a construction of it
         [Theory]
         [InlineData("Items = new();", 0)]

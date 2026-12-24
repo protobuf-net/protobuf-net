@@ -52,6 +52,30 @@ using System.ComponentModel;
                 codeActionEquivalenceKey: NullableMemberInitializedCodeFixProvider.RemoveInitializerKey,
                 standardExpectedDiagnostics: _standardExpectedDiagnostics);
 
+        // a doc comment belongs to the first token there is, so it has to survive that token going
+        [Theory]
+        [InlineData("[DefaultValue(30)]\n    [ProtoMember(1)]\n    public int? {|PBN0029:Timeout|} { get; set; } = 30;",
+            "[ProtoMember(1)]\n    public int? Timeout { get; set; }")]
+        [InlineData("[ProtoMember(1)]\n    [DefaultValue(30)]\n    public int? {|PBN0029:Timeout|} { get; set; } = 30;",
+            "[ProtoMember(1)]\n    public int? Timeout { get; set; }")]
+        [InlineData("[DefaultValue(30), ProtoMember(1)]\n    public int? {|PBN0029:Timeout|} { get; set; } = 30;",
+            "[ProtoMember(1)]\n    public int? Timeout { get; set; }")]
+        [InlineData("[DefaultValue(30)]\n    [ProtoMember(1)]\n    public int? {|PBN0029:Timeout|} = 30;",
+            "[ProtoMember(1)]\n    public int? Timeout;")]
+        // and so does whatever is written above the next one
+        [InlineData("[DefaultValue(30)]\n    // the number\n    [ProtoMember(1)]\n    public int? {|PBN0029:Timeout|} { get; set; } = 30;",
+            "// the number\n    [ProtoMember(1)]\n    public int? Timeout { get; set; }")]
+        [InlineData("[ProtoMember(1)]\n    [DefaultValue(30)]\n    // the type\n    public int? {|PBN0029:Timeout|} { get; set; } = 30;",
+            "[ProtoMember(1)]\n    // the type\n    public int? Timeout { get; set; }")]
+        public Task KeepsTheDocComment(string member, string expected)
+        {
+            const string Before = "[ProtoContract] public class Foo\n{\n    #region Limits\n    /// <summary>Seconds.</summary>\n    ", After = "\n    #endregion\n}";
+            // the line endings the formatter writes, so that they are not what differs
+            return RunCodeFixTestAsync<DataContractAnalyzer>(Wrap((Before + member + After).Replace("\n", "\r\n")), Wrap((Before + expected + After).Replace("\n", "\r\n")),
+                codeActionEquivalenceKey: NullableMemberInitializedCodeFixProvider.RemoveInitializerKey,
+                standardExpectedDiagnostics: _standardExpectedDiagnostics);
+        }
+
         // a declared default that is out of reach, on the property this one overrides: with the initializer
         // alone gone, its value would come back as null
         [Fact]

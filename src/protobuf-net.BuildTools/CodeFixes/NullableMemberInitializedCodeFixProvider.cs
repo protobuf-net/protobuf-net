@@ -2,6 +2,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using ProtoBuf.BuildTools.Analyzers;
@@ -68,12 +69,21 @@ namespace ProtoBuf.CodeFixes
         }
 
         // the attribute goes first, so that the declaration it sits in is replaced with it removed;
-        // an attribute alone in its list takes the list with it
+        // an attribute alone in its list takes the list with it - and, where that list opens the
+        // declaration, the doc comment above it, which has to be put back on whatever comes next
         private static async Task<Document> RemoveAsync(Document document, SyntaxNode declaration, AttributeSyntax? declaredDefault, CancellationToken cancellationToken)
         {
             var editor = await DocumentEditor.CreateAsync(document, cancellationToken).ConfigureAwait(false);
             if (declaredDefault is not null) editor.RemoveNode(declaredDefault);
             editor.ReplaceNode(declaration, (current, _) => NonNullableMemberCodeFixProvider.WithoutInitializer(current));
+            if (declaredDefault?.Parent is AttributeListSyntax { Attributes.Count: 1, Parent: { } member } list
+                && list.SpanStart == member.SpanStart)
+            {
+                // up to the indentation, which what comes next has of its own
+                var leading = member.GetLeadingTrivia().AddRange(
+                    list.GetLastToken().GetNextToken().LeadingTrivia.SkipWhile(trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia)));
+                editor.ReplaceNode(member, (current, _) => current.WithLeadingTrivia(leading));
+            }
             return editor.GetChangedDocument();
         }
 
