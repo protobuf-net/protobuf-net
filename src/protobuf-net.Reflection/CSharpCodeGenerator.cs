@@ -989,7 +989,7 @@ namespace ProtoBuf.Reflection
                     return nonNullable ? "global::System.TimeSpan" : "global::System.TimeSpan?";
                 
                 case WellKnownTypeEmpty:
-                    return "global::ProtoBuf.Empty";
+                    return nonNullable ? "global::ProtoBuf.WellKnownTypes.Empty" : "global::ProtoBuf.WellKnownTypes.Empty?";
 
                 case ".bcl.NetObjectProxy":
                     return "object";
