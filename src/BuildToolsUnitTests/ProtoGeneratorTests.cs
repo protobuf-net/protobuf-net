@@ -80,6 +80,39 @@ message Foo {
             Assert.Single(result.GeneratedTrees);
         }
 
+        /// <summary>
+        /// A google.protobuf.Empty field maps to protobuf-net's own <c>ProtoBuf.WellKnownTypes.Empty</c>;
+        /// the generator used to name a <c>ProtoBuf.Empty</c> that does not exist, so the generated code
+        /// failed with CS0234. A singular member is nullable, as for Timestamp and Duration. See #1189.
+        /// </summary>
+        [Fact]
+        public async Task EmptyFieldsCompile()
+        {
+            (var result, var diagnostics) = await GenerateAsync(Text("test.proto", @"
+syntax = ""proto3"";
+import ""google/protobuf/empty.proto"";
+message Foo {
+    .google.protobuf.Empty single = 1;
+    repeated .google.protobuf.Empty many = 2;
+    map<int32, .google.protobuf.Empty> keyed = 3;
+    oneof choice {
+        .google.protobuf.Empty picked = 4;
+        string other = 5;
+    }
+}"));
+            Assert.Empty(diagnostics);
+            var code = Assert.Single(result.GeneratedTrees).ToString();
+            Assert.DoesNotContain("global::ProtoBuf.Empty", code);
+            Assert.Contains("public global::ProtoBuf.WellKnownTypes.Empty? Single", code);
+            Assert.Contains("public global::System.Collections.Generic.List<global::ProtoBuf.WellKnownTypes.Empty?> Manies", code);
+            Assert.Contains("public global::System.Collections.Generic.Dictionary<int, global::ProtoBuf.WellKnownTypes.Empty?> Keyeds", code);
+            Assert.Contains("public global::ProtoBuf.WellKnownTypes.Empty? Picked", code);
+
+            var (_, compilation) = await ObtainProjectAndCompilationAsync();
+            compilation = compilation.AddSyntaxTrees(result.GeneratedTrees);
+            Assert.DoesNotContain(compilation.GetDiagnostics(TestContext.Current.CancellationToken), x => x.Severity == DiagnosticSeverity.Error);
+        }
+
         [Fact]
         public async Task DeepImportWorksWithExtraImport()
         {
