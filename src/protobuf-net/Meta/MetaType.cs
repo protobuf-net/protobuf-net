@@ -2529,7 +2529,7 @@ namespace ProtoBuf.Meta
         }
 
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Style", "IDE0066:Convert switch statement to expression", Justification = "Readability")]
-        private static bool CanPack(Type type)
+        private bool CanPack(Type type)
         {
             if (type is null) return false;
             switch (Helpers.GetTypeCode(type))
@@ -2548,6 +2548,21 @@ namespace ProtoBuf.Meta
                 case ProtoTypeCode.UInt64:
                     return true;
             }
+            var meta = model?.FindWithoutAdd(type);
+            if (meta is not null && meta.TryGetCustomSerializerFeatures(out var features))
+            {
+                return features.IsPackableScalar();
+            }
+            return false;
+        }
+
+        internal bool TryGetCustomSerializerFeatures(out SerializerFeatures features)
+        {
+            if (SerializerType is not null && Serializer is IExternalSerializer external)
+            {
+                return external.TryGetFeatures(out features);
+            }
+            features = default;
             return false;
         }
 

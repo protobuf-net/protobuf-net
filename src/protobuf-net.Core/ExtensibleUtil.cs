@@ -141,7 +141,7 @@ namespace ProtoBuf
                         // here rejected data the rest of the world considers ordinary. The
                         // repeated serializers handle this via the list they are reading into -
                         // which the extension APIs, seeing one field at a time, do not have.
-                        if (TypeHelper<TValue>.CanBePacked && state.WireType == WireType.String)
+                        if ((TypeHelper<TValue>.CanBePacked || serializer.Features.IsPackableScalar()) && state.WireType == WireType.String)
                         {
                             packed ??= new List<TValue>();
                             packed.Clear();

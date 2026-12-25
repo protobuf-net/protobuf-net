@@ -160,7 +160,7 @@ namespace ProtoBuf.Serializers
 
             var category = serializerFeatures.GetCategory();
             var wireType = features.GetWireType();
-            if (TypeHelper<TItem>.CanBePacked && !features.IsPackedDisabled() && (count == 0 || count > 1) && serializer is IMeasuringSerializer<TItem> measurer)
+            if ((TypeHelper<TItem>.CanBePacked || serializerFeatures.IsPackableScalar()) && !features.IsPackedDisabled() && (count == 0 || count > 1))
             {
                 if (category != SerializerFeatures.CategoryScalar) serializerFeatures.ThrowInvalidCategory();
                 if (count == 0)
@@ -169,7 +169,8 @@ namespace ProtoBuf.Serializers
                 }
                 else
                 {
-                    WritePacked(ref state, fieldNumber, wireType, values, count, measurer);
+                    WritePacked(ref state, fieldNumber, wireType, values, count,
+                        serializer as IMeasuringSerializer<TItem> ?? new PackedSerializerWrapper<TItem>(serializer));
                 }
             }
             else
@@ -256,6 +257,8 @@ namespace ProtoBuf.Serializers
             while (values.MoveNext())
             {
                 var value = values.Current;
+                if (TypeHelper<TItem>.CanBeNull && TypeHelper<TItem>.ValueChecker.IsNull(value))
+                    ThrowHelper.ThrowNullRepeatedContents<TItem>();
                 state.WireType = wireType; // tell the serializer what we want to do
                 serializer.Write(ref state, value);
             }
@@ -411,6 +414,40 @@ namespace ProtoBuf.Serializers
         /// <summary>Add new contents to the collection</summary>
         protected abstract TCollection AddRange(TCollection values, ref ArraySegment<TItem> newValues, ISerializationContext context);
         // note: not "in" because ArraySegment<T> is not "readonly" on all targeted TFMs
+    }
+
+    /// <summary>
+    /// Adapts an arbitrary scalar serializer to support measuring for packed encoding, by
+    /// measuring the payload against a pooled null writer.
+    /// </summary>
+    internal sealed class PackedSerializerWrapper<T> : IMeasuringSerializer<T>
+    {
+        private readonly ISerializer<T> _serializer;
+
+        public PackedSerializerWrapper(ISerializer<T> serializer) => _serializer = serializer;
+
+        public SerializerFeatures Features => _serializer.Features;
+
+        public T Read(ref ProtoReader.State state, T value) => _serializer.Read(ref state, value);
+
+        public void Write(ref ProtoWriter.State state, T value) => _serializer.Write(ref state, value);
+
+        public int Measure(ISerializationContext context, WireType wireType, T value)
+        {
+            if (TypeHelper<T>.CanBeNull && TypeHelper<T>.ValueChecker.IsNull(value))
+                ThrowHelper.ThrowNullRepeatedContents<T>();
+            var state = ProtoWriter.CreateNull(context.Model, context.UserState, -1);
+            try
+            {
+                state.WireType = wireType;
+                _serializer.Write(ref state, value);
+                return checked((int)state.GetPosition());
+            }
+            finally
+            {
+                state.Dispose();
+            }
+        }
     }
 
     sealed class StackSerializer<[DynamicallyAccessedMembers(DynamicAccess.Activated)] TCollection, T> : RepeatedSerializer<TCollection, T>
