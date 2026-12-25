@@ -1561,6 +1561,9 @@ namespace ProtoBuf.Meta
         internal RepeatedSerializerStub TryGetRepeatedProvider(Type type, CompatibilityLevel ambient = default)
         {
             if (type is null) return null;
+            // resolving the provider can throw for a type that only looks like a list, so check this first
+            if (FindWithoutAdd(type)?.IgnoreListHandling
+                ?? type.GetCustomAttribute<ProtoContractAttribute>()?.IgnoreListHandling ?? false) return null;
             var repeated = RepeatedSerializers.TryGetRepeatedProvider(type, _externalProviders);
             // but take it back if it is explicitly excluded
             if (repeated is not null)
