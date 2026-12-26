@@ -16,13 +16,14 @@ using ProtoBuf.Internal.Roslyn.Extensions;
 
 namespace ProtoBuf.BuildTools.Internal
 {
-    internal sealed class DataContractContext
+    internal sealed partial class DataContractContext
     {
         private List<Ignore>? _ignores;
         private List<Member>? _members;
         private List<Reservation>? _reservations;
         private List<Include>? _includes;
         private DataContractContextFlags _flags;
+        private ImplicitFields _implicitFields;
 
         internal void AddReserved(ISymbol blame, AttributeData attrib)
         {
@@ -580,7 +581,11 @@ namespace ProtoBuf.BuildTools.Internal
             defaultValueAttributeLocation = null;
             var defaultValueAttrData = GetDefaultValueAttributeData(member);
             if (defaultValueAttrData is null) return false;
-            
+
+            // [DefaultValue(null)] declares nothing, and on a nullable member that is right as it is: the
+            // initializer is written whenever it is set, as in ShouldDeclareDefault
+            if (IsNullableMember(member) && !HasDeclaredDefault(member.Symbol)) return false;
+
             // set the blame location on attribute
             defaultValueAttributeLocation = defaultValueAttrData.GetLocation(defaultValueAttrData.AttributeClass);
 
@@ -637,6 +642,11 @@ namespace ProtoBuf.BuildTools.Internal
             return false;
         }
 
+        // Not for a nullable member either: a Nullable<T> is written whenever it has a value, zero
+        // included, and a reference whenever it is not null, so IsRequired changes nothing on the
+        // wire (probed) - and alongside [NullWrappedValue] it makes protobuf-net refuse the model
+        // outright. What such a member can lose is null, which IsRequired does not help with either
+        // (probed); that is PBN0029's business.
         /// <remarks>Ensure to validate member before (i.e. calculate default value of member)</remarks>
         // a [ProtoPartialMember] is declared on the type, so its symbol is the type and the member has
         // to be found by name
@@ -672,7 +682,19 @@ namespace ProtoBuf.BuildTools.Internal
         }
 
         private bool ShouldDeclareIsRequired(Member member)
-            => !member.IsRequired && !IsCollectionLike(member.MemberType);
+            => !member.IsRequired && !IsCollectionLike(member.MemberType) && !IsNullableMember(member);
+
+        // Nullable<T>, or a reference the author annotated `?`; an oblivious one has promised nothing
+        private static bool IsNullableMember(Member member) => member.Symbol switch
+        {
+            IPropertySymbol property => IsNullable(property.Type, property.NullableAnnotation),
+            IFieldSymbol field => IsNullable(field.Type, field.NullableAnnotation),
+            _ => false,
+        };
+
+        private static bool IsNullable(ITypeSymbol type, NullableAnnotation annotation)
+            => type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
+                || (type.IsReferenceType && annotation == NullableAnnotation.Annotated);
 
         // A collection member is exempt from the IsRequired nag: an empty collection has no wire
         // presence to force (repeated fields write per element), initializing to an empty collection
@@ -858,12 +880,18 @@ namespace ProtoBuf.BuildTools.Internal
         // member.Name + "Specified" where that member is the MemberInfo - which is why both use
         // MemberName rather than the possibly-renamed proto Name
         private static bool HasSpecifiedProperty(Member member)
-            => member.Symbol.ContainingType.GetMembers(member.MemberName + "Specified")
+            => HasSpecifiedProperty(member.Symbol.ContainingType, member.MemberName);
+
+        private static bool HasSpecifiedProperty(INamedTypeSymbol type, string memberName)
+            => type.GetMembers(memberName + "Specified")
                 .OfType<IPropertySymbol>()
                 .Any(prop => prop.Type.SpecialType == SpecialType.System_Boolean);
 
         private static bool HasShouldSerializeMethod(Member member)
-            => member.Symbol.ContainingType.GetMembers("ShouldSerialize" + member.MemberName)
+            => HasShouldSerializeMethod(member.Symbol.ContainingType, member.MemberName);
+
+        private static bool HasShouldSerializeMethod(INamedTypeSymbol type, string memberName)
+            => type.GetMembers("ShouldSerialize" + memberName)
                 .OfType<IMethodSymbol>()
                 .Any(method => method.ReturnType.SpecialType == SpecialType.System_Boolean);
 
@@ -878,19 +906,21 @@ namespace ProtoBuf.BuildTools.Internal
                     if (reference.GetSyntax() is not ConstructorDeclarationSyntax declaration) continue;
                     foreach (var assignment in declaration.DescendantNodes().OfType<AssignmentExpressionSyntax>())
                     {
-                        switch (assignment.Left)
-                        {
-                            case IdentifierNameSyntax id when id.Identifier.ValueText == member.MemberName:
-                                return true;
-                            case MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } access
-                                when access.Name.Identifier.ValueText == member.MemberName:
-                                return true;
-                        }
+                        if (TargetName(assignment.Left) == member.MemberName) return true;
                     }
                 }
             }
             return false;
         }
+
+        // `x`, `this.x` or `base.x`, with or without `!`; anything else is not recognisably ours
+        private static string? TargetName(ExpressionSyntax expression) => expression switch
+        {
+            IdentifierNameSyntax id => id.Identifier.ValueText,
+            MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax or BaseExpressionSyntax } access => access.Name.Identifier.ValueText,
+            PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } suppressed => TargetName(suppressed.Operand),
+            _ => null,
+        };
 
         /// <remarks>Ensure to validate member before (i.e. calculate default value of member)</remarks>
         private bool ShouldDeclareDefault(Member member, object? memberInitValue)
@@ -902,6 +932,14 @@ namespace ProtoBuf.BuildTools.Internal
             }
 
             if (member.IsRequired)
+            {
+                return false;
+            }
+
+            // a nullable member's initializer is written whenever it is set, and what it can lose is
+            // null - which PBN0029 reports. A declared default would stop that value being written,
+            // so a receiver that resets the member to null, as PBN0029 suggests, would lose it
+            if (IsNullableMember(member))
             {
                 return false;
             }
@@ -951,7 +989,8 @@ namespace ProtoBuf.BuildTools.Internal
                 && attrib.AttributeClass.Name == nameof(DefaultValueAttribute)
                 && attrib.AttributeClass.InNamespace(nameof(System), nameof(System.ComponentModel))) as AttributeData;
 
-        internal void SetOtherContractFamily() => _flags |= DataContractContextFlags.HasOtherContractFamily;
+        internal void SetOtherContractFamily(DataContractContextFlags family)
+            => _flags |= DataContractContextFlags.HasOtherContractFamily | family;
 
         internal void SetContract(ISymbol blame, AttributeData attrib)
         {
@@ -967,11 +1006,21 @@ namespace ProtoBuf.BuildTools.Internal
             }
             if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.IgnoreUnknownSubTypes), out val) && val)
                 _flags |= DataContractContextFlags.IgnoreUnknownSubTypes;
+            if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.UseProtoMembersOnly), out val) && val)
+                _flags |= DataContractContextFlags.UseProtoMembersOnly;
+            if (attrib.TryGetBooleanByName(nameof(ProtoContractAttribute.InferTagFromName), out val) && val)
+                _flags |= DataContractContextFlags.InferTagFromName;
+            if (attrib.TryGetByName(nameof(ProtoContractAttribute.ImplicitFields), out var implicitFields) && implicitFields.Value is int mode)
+                _implicitFields = (ImplicitFields)mode;
             foreach (var named in attrib.NamedArguments)
             {
                 if (named.Key == nameof(ProtoContractAttribute.Surrogate) && named.Value.Value is not null)
                 {
                     _flags |= DataContractContextFlags.HasSurrogate;
+                }
+                if (named.Key == nameof(ProtoContractAttribute.Serializer) && named.Value.Value is not null)
+                {
+                    _flags |= DataContractContextFlags.HasSerializer;
                 }
             }
         }
