@@ -500,7 +500,7 @@ namespace ProtoBuf.Meta
             var state = ProtoReader.State.Create(source, this, context, len);
             try
             {
-                if (IsDefined(type) && !type.IsEnum)
+                if ((IsDefined(type) || IsRepeated(type)) && !type.IsEnum)
                 {
                     value = Deserialize(ObjectScope.LikeRoot, ref state, type, value);
                 }
@@ -520,6 +520,10 @@ namespace ProtoBuf.Meta
             haveObject = true;
             return value;
         }
+
+        // IsDefined does not know a collection type until the model has used it
+        private bool IsRepeated(Type type)
+            => type is not null && DynamicStub.CanSerialize(type, this, out var features) && features.IsRepeated();
 
         /// <summary>
         /// Reads a sequence of consecutive length-prefixed items from a stream, using
