@@ -195,6 +195,9 @@ the protobuf specification requires. `[ProtoMap]` adjusts this:
 | `KeyFormat`, `ValueFormat` | the `DataFormat` for the keys and values |
 | `DisableMap` | use `Add(key, value)` rather than `[key] = value`, so a duplicate key throws; a generated schema shows `repeated` entries rather than `map` |
 
+protobuf does not allow an enum as a `map` key, so a generated schema shows an enum key as its underlying integer
+type, for example `map<int32,string>`, with a comment that names the enum. The serialized data is the same.
+
 ## Inheritance: `[ProtoInclude]`
 
 protobuf has no inheritance, so sub-types must be declared on the base type, each with a number:

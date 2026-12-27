@@ -2012,6 +2012,21 @@ namespace ProtoBuf.Meta
             set { SetFlag(TypeOptions.IsGroup, value, true); }
         }
 
+        private string GetMapKeySchemaTypeName(HashSet<Type> callstack, Type key, DataFormat keyFormat, HashSet<string> imports, out string comment)
+        {
+            comment = null;
+            if (key.IsEnum)
+            {   // protobuf does not allow enums as map keys, so use the underlying type; the bytes are
+                // the same, and the runtime model writes an enum as a varint, whatever the key format
+                // or surrogate; an enum with a surrogate is not in the schema, so it is not mentioned
+                var enumType = model[key];
+                if (!enumType.HasSurrogate) comment = " // the key can be treated as a " + enumType.GetSchemaTypeName(callstack);
+                key = Enum.GetUnderlyingType(key);
+                keyFormat = DataFormat.Default;
+            }
+            return model.GetSchemaTypeName(callstack, key, keyFormat, CompatibilityLevel, false, false, imports);
+        }
+
         internal void WriteSchema(HashSet<Type> callstack, StringBuilder builder, int indent, HashSet<string> imports, ProtoSyntax syntax,
             string package, SchemaGenerationFlags flags)
         {
@@ -2031,10 +2046,10 @@ namespace ProtoBuf.Meta
                     repeated.ResolveMapTypes(out var key, out var value);
 
                     NewLine(builder, indent + 1).Append("map<")
-                        .Append(model.GetSchemaTypeName(callstack, key, DataFormat.Default, CompatibilityLevel, false, false, imports))
+                        .Append(GetMapKeySchemaTypeName(callstack, key, DataFormat.Default, imports, out var comment))
                         .Append(", ")
                         .Append(model.GetSchemaTypeName(callstack, value, DataFormat.Default, CompatibilityLevel, false, false, imports))
-                        .Append("> items = 1;");
+                        .Append("> items = 1;").Append(comment);
                 }
                 else
                 {
@@ -2215,11 +2230,11 @@ namespace ProtoBuf.Meta
                         repeated = model.TryGetRepeatedProvider(member.MemberType);
                         repeated.ResolveMapTypes(out var keyType, out var valueType);
 
-                        var keyTypeName = model.GetSchemaTypeName(callstack, keyType, member.MapKeyFormat, CompatibilityLevel, false, false, imports);
+                        var keyTypeName = GetMapKeySchemaTypeName(callstack, keyType, member.MapKeyFormat, imports, out var comment);
                         schemaTypeName = model.GetSchemaTypeName(callstack, valueType, member.MapValueFormat, CompatibilityLevel, member.AsReference, member.DynamicType, imports);
 
                         NewLine(builder, indent + 1).Append("map<").Append(keyTypeName).Append(',').Append(schemaTypeName).Append("> ")
-                            .Append(member.Name).Append(" = ").Append(member.FieldNumber).Append(';');
+                            .Append(member.Name).Append(" = ").Append(member.FieldNumber).Append(';').Append(comment);
                     }
                     else
                     {

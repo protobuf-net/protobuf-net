@@ -219,18 +219,13 @@ namespace ProtoBuf.BuildTools.Generators
                         + "repeated key/value pair in the schema, and canonical JSON has a map form "
                         + "only for a map";
                 }
-                // An ENUM KEY is not a protobuf map key, whatever protobuf-net thinks. Its
-                // IsValidProtobufMap accepts one and GetProto duly emits `map<Shade,int32>` - which
-                // protoc rejects outright: "Key in map fields cannot be enum types." Verified against
-                // plain protoc 35.1 over every candidate key type; an enum is the ONLY shape where
-                // protobuf-net emits a schema protoc will not compile. So there is no canonical JSON
-                // for this shape because there is no valid schema for it. (A protobuf-net schema bug
-                // in its own right; see notes/connect/json-spike.md.)
+                // An ENUM KEY is not a protobuf map key, although protobuf-net's IsValidProtobufMap
+                // accepts one: GetProto writes the underlying integer type instead. The canonical JSON
+                // key would be that number, which is not implemented here.
                 if (member.Map.KeyEnumTypeName is not null)
                 {
-                    return "is a dictionary with an enum key, which protobuf does not allow as a map "
-                        + "key at all - protoc rejects the generated schema with \"Key in map fields "
-                        + "cannot be enum types\", so there is no canonical JSON form for it";
+                    return "is a dictionary with an enum key, which protobuf does not allow; the schema "
+                        + "has the underlying integer type instead, and JSON for that is not supported";
                 }
 
                 var mapKind = JsonCollectionKindOf(member.DeclaredTypeName);
