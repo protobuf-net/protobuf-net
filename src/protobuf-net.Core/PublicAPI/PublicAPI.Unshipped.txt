@@ -13,3 +13,4 @@ ProtoBuf.Serializers.RepeatedCollector<T>.Span.get -> System.ReadOnlySpan<T>
 ProtoBuf.Serializers.RepeatedCollector<T>.Dispose() -> void
 ProtoBuf.Serializers.RepeatedSerializer<TCollection, TItem>.CollectRepeated(ref ProtoBuf.ProtoReader.State state, ProtoBuf.Serializers.SerializerFeatures features, ref ProtoBuf.Serializers.RepeatedCollector<TItem> collector, ProtoBuf.Serializers.ISerializer<TItem> serializer = null) -> void
 ProtoBuf.Serializers.RepeatedSerializer<TCollection, TItem>.CompleteRepeated(ref ProtoBuf.Serializers.RepeatedCollector<TItem> collector, ProtoBuf.Serializers.SerializerFeatures features, TCollection values, ProtoBuf.ISerializationContext context) -> TCollection
+ProtoBuf.Serializers.SerializerFeatures.OptionMapValuePreservesNull = 131072 -> ProtoBuf.Serializers.SerializerFeatures

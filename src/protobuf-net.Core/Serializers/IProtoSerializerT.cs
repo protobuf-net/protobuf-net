@@ -130,6 +130,12 @@ namespace ProtoBuf.Serializers
         /// </summary>
         OptionTrySkipWritingWhenMeasuring = 1 << 16,
 
+        /// <summary>
+        /// Specifies that a reference-type map value absent from the wire is read as <c>null</c> rather than the proto default;
+        /// set by the map builder when the model opts in, at the v2 compatibility levels, in the cases where v2 kept the null
+        /// </summary>
+        OptionMapValuePreservesNull = 1 << 17,
+
         // this isn't quite ready; the problem is that the property assignment / null-check logic
         // gets hella messy
         ///// <summary>
