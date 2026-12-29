@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -132,6 +133,15 @@ public class Order
     [ProtoMember(29)] public Barcode Barcode { get; set; }
     [ProtoMember(30)] public Gauge Gauge { get; set; }
     [ProtoMember(31)] public Batch Batch { get; set; }
+
+    // Same SerializerCache path as Gauge, but the contract type carries members the trimmer must
+    // not keep: a RequiresUnreferencedCode helper and a nested TypeConverter. ContractType on
+    // SerializerCache.Get's T used to preserve every member of Quantity, so those attributes
+    // surfaced as IL2026/IL2111/IL3050 at each generated call site (#1372). Nothing on that path
+    // reflects over Quantity - the hand-written serializer reads and writes it - so the helper
+    // is never called here; its presence is what makes the annotation measurable.
+    [ProtoMember(59)] public Quantity Quantity { get; set; }
+    [ProtoMember(60)] public List<Quantity> Quantities { get; set; }
 
     // Collections beyond List<T>. Which RepeatedSerializer factory serves which of these is a
     // priority-ordered provider walk rather than a lookup, so each of these lands on a *different*
@@ -475,6 +485,37 @@ public readonly struct Batch
     public int Value { get; }
 }
 
+public sealed class QuantitySerializer : ISerializer<Quantity>
+{
+    SerializerFeatures ISerializer<Quantity>.Features
+        => SerializerFeatures.CategoryScalar | SerializerFeatures.WireTypeVarint;
+
+    Quantity ISerializer<Quantity>.Read(ref ProtoReader.State state, Quantity value)
+        => new Quantity(state.ReadInt32());
+
+    void ISerializer<Quantity>.Write(ref ProtoWriter.State state, Quantity value)
+        => state.WriteInt32(value.Value);
+}
+
+/// <summary>
+/// A domain type with a hand-written serializer, plus members that have nothing to do with
+/// protobuf-net and that the trimmer would otherwise be told to keep. See #1372.
+/// </summary>
+[ProtoContract(Serializer = typeof(QuantitySerializer))]
+[TypeConverter(typeof(Quantity.Converter))]
+public readonly record struct Quantity(int Value)
+{
+    [RequiresUnreferencedCode("Reflection-based JSON.")]
+    [RequiresDynamicCode("Reflection-based JSON.")]
+    public static Quantity FromJson(string json) => new Quantity(int.Parse(json));
+
+    public sealed class Converter : TypeConverter
+    {
+        public override bool CanConvertFrom(ITypeDescriptorContext context, Type sourceType)
+            => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+    }
+}
+
 /// <summary>
 /// Constructed via <c>BclHelpers.GetUninitializedObject</c> rather than <c>new</c>, so the
 /// constructor never runs on deserialize. <see cref="Stamp"/> is not serialized and exists purely
@@ -546,6 +587,8 @@ internal static class Program
             Barcode = new Barcode { Code = "X-9" },
             Gauge = new Gauge(4242),
             Batch = new Batch(77),
+            Quantity = new Quantity(12),
+            Quantities = [new Quantity(1), new Quantity(0), new Quantity(-3)],
             Codes = [11, 12, 13],
             Team = [new Customer { Id = 4, Name = "cat" }],
             Tags = ["red", "blue"],
@@ -661,6 +704,9 @@ internal static class Program
         Check(ref failures, "Barcode", "X-9", clone.Barcode?.Code);
         Check(ref failures, "Gauge", original.Gauge.Value, clone.Gauge.Value);
         Check(ref failures, "Batch", original.Batch.Value, clone.Batch.Value);
+        Check(ref failures, "Quantity", original.Quantity.Value, clone.Quantity.Value);
+        Check(ref failures, "Quantities", "1,0,-3", clone.Quantities is null ? "null"
+            : string.Join(",", clone.Quantities.Select(static x => x.Value)));
 
         // the collection families, one per RepeatedSerializer factory
         Check(ref failures, "Codes", "11,12,13", Join(clone.Codes));

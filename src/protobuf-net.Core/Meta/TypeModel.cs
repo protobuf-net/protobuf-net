@@ -64,8 +64,14 @@ namespace ProtoBuf.Meta
         /// <summary>
         /// Gets a cached serializer for a type, as offered by a given provider
         /// </summary>
+        /// <remarks>
+        /// Forwards to <see cref="SerializerCache.Get{TProvider, T}"/>. Only
+        /// <typeparamref name="TProvider"/> is annotated: that is the type activated reflectively.
+        /// <typeparamref name="T"/> is the contract the serializer already knows how to read and
+        /// write, and nothing on this path inspects it.
+        /// </remarks>
         [MethodImpl(ProtoReader.HotPath)]
-        protected static ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        protected static ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, T>()
             where TProvider : class
             => SerializerCache<TProvider, T>.InstanceField;
 

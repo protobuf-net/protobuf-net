@@ -1202,15 +1202,18 @@ it. Adding one moves the baseline, so re-measure both sides when you do.
 
 Two members earn their place for reasons that are not obvious from reading them:
 
-- the **hand-written serializers** (`Barcode`/`Gauge`/`Batch`) are the only members that reach
-  `SerializerCache.Get<TProvider, T>()`, and so the only ones exercising
+- the **hand-written serializers** (`Barcode`/`Gauge`/`Batch`, and `Quantity`/`List<Quantity>`) are
+  the only members that reach `SerializerCache.Get<TProvider, T>()`, and so the only ones exercising
   `Activator.CreateInstance(typeof(TProvider), nonPublic: true)` — the last genuinely reflective step
   on the generated path, held open by `DynamicAccess.Serializer` alone. That annotation has gone
   missing once already, and the symptom was a `MissingMethodException` on first serialize that
   nothing but a native publish could catch. All three categories are present because the category
   changes the *framing*, and the payload is worth checking by eye: field 30 is a bare varint and
   field 31 a bare fixed32, where a wrongly-assumed message category would have written a length
-  prefix over them.
+  prefix over them. `Quantity` is the #1372 case: a hand-written serializer on a type that also
+  carries a `RequiresUnreferencedCode` helper and a nested `TypeConverter`. `T` on
+  `SerializerCache.Get` must stay unannotated, or those members are kept reflectable and the
+  generated call sites report IL2026/IL2111/IL3050.
 - `Dictionary<int, List<int>>` and `List<Status>` are the two shapes that pass **no** serializer and
   resolve one from the model through `ISerializerProxy`, i.e. the arm `ResolveSerializer` gates.
 - the **`.proto`-generated DTO tree** (`FileDescriptorSet`, from `src/AotSchemaDtos`) is the only
@@ -1272,7 +1275,9 @@ was found. Two things it has already caught, both invisible on JIT:
   it forwards to needs `DynamicAccess.Serializer` to preserve the constructor used by
   `Activator.CreateInstance`. The chain broke at that public boundary, ILC trimmed the constructor,
   and the first serialize threw `MissingMethodException` at runtime. This affected *any* hand-written
-  `TypeModel` under AOT, not just generated ones.
+  `TypeModel` under AOT, not just generated ones. The matching `ContractType` demand that was later
+  put on `T` was the opposite mistake: nothing on that path reflects over the contract, and #1372
+  is what made that measurable. Keep `TProvider` annotated and `T` bare.
 
 ### Trim/AOT annotations: which axis they belong on
 

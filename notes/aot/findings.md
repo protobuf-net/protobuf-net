@@ -1274,7 +1274,10 @@ probably not worth it: the services type is what makes the closed-world guarante
   `SerializerCache<TProvider>` it forwards to needs `DynamicAccess.Serializer` to preserve the
   constructor `Activator.CreateInstance` uses. ILC trimmed it and the first serialize threw
   `MissingMethodException`. This affected **any** hand-written `TypeModel` under AOT, not just
-  generated ones.
+  generated ones. The later `ContractType` annotation on `T` was a separate bug (#1372): nothing
+  on that path reflects over the contract, so the demand kept every member of a hand-written
+  serializer's type and reported IL2026/IL2111/IL3050 for helpers the serializer never calls.
+  `T` is unannotated again; `TProvider` stays annotated.
 - **`TypeHelper<T>.ValueChecker` reached `StructValueChecker<TStruct>` through `MakeGenericType`**,
   so ILC never generated it: the first serialize of any **struct contract member** threw *"missing
   native code or metadata"*, and later the same for any **nullable enum or struct** reached through
