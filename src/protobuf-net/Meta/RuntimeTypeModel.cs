@@ -301,7 +301,7 @@ namespace ProtoBuf.Meta
                 IEnumerable<MetaType> typesForNamespace = (options.HasTypes || options.HasServices) ? requiredTypes : types.Cast<MetaType>();
                 foreach (MetaType meta in typesForNamespace)
                 {
-                    if (TryGetRepeatedProvider(meta.Type) is not null) continue;
+                    if (meta.SerializerType is not null || TryGetRepeatedProvider(meta.Type) is not null) continue;
 
                     string tmp = meta.Type.Namespace;
                     if (!string.IsNullOrEmpty(tmp))
