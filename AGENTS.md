@@ -1218,6 +1218,9 @@ Two members earn their place for reasons that are not obvious from reading them:
   collections restored through backing-field accessors, `ShouldSerialize*` on nearly every member,
   `IExtensible` throughout, and a type that nests inside itself. Everything else in the repo tested
   that path on a **JIT** runtime only.
+- **`Header`** nests both an enum and a child contract (#1381). `Status` is top-level, so without
+  this seed a nested-enum `IL3050` would stay unmeasured. The child round-trip is what proves
+  dropping `ContractType`'s nested-type flags did not trim a nested message.
 
   **It has to be a separate project**, and that is a constraint worth knowing before trying to
   simplify it: source generators all run against the same input compilation and never see each
@@ -1305,9 +1308,11 @@ any `[DynamicallyAccessedMembers]` in Core. The raw measurements and the tracing
   the baseline 20 → 29.
 - **An `IL3050` naming `Enum.GetValues` is an annotation-scope problem, not an enum one.** Reflection
   returns inherited statics, so any `PublicMethods`-including demand that lands on an enum keeps
-  `System.Enum`'s `RequiresDynamicCode` statics reflectable. There is no `Enum.GetValues` call in any
-  shipped assembly — the lever is always the annotation that demanded the metadata, never the
-  switch-to-`Enum.GetValues<T>()` advice in the warning text.
+  `System.Enum`'s `RequiresDynamicCode` statics reflectable. Nested types used to pull those enums
+  in via `ContractType` (#1381); the nested-type flags are gone, and child contracts stay preserved
+  through member types. There is no `Enum.GetValues` call in any shipped assembly — the lever is
+  always the annotation that demanded the metadata, never the switch-to-`Enum.GetValues<T>()` advice
+  in the warning text.
 - **Measure with a native publish rather than reasoning** — clear `obj`/`bin` first (the publish is
   incremental and a second run reports nothing), and re-measure the baseline whenever a fixture
   changes, since the count tracks fixtures. **Watch bytes as well as warnings — they do not move

@@ -3,12 +3,16 @@
     using System.Diagnostics.CodeAnalysis;
     internal sealed class DynamicAccess
     {
+        // Nested types are deliberately omitted. protobuf-net never calls GetNestedType(s);
+        // child contracts are reached through member types, which carry their own demand.
+        // Including PublicNestedTypes/NonPublicNestedTypes kept every nested type's members
+        // reflectable — for a nested enum that includes Enum.GetValues(Type), which is
+        // RequiresDynamicCode and produced IL3050 at every Serialize<T>/Deserialize<T> (#1381).
         internal const DynamicallyAccessedMemberTypes ContractType
             = DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor // construction
             | DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties // annotated properties
             | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.NonPublicFields // annotated fields and get-only accessors
-            | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods // callbacks
-            | DynamicallyAccessedMemberTypes.PublicNestedTypes | DynamicallyAccessedMemberTypes.NonPublicNestedTypes; // nested/child objects
+            | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.NonPublicMethods; // callbacks
 
         // NonPublicConstructors is required because SerializerCache<TProvider> activates via
         // Activator.CreateInstance(type, nonPublic: true); without it the trimmer is not told to keep
