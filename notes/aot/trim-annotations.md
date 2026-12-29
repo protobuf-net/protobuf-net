@@ -139,8 +139,14 @@ family's was −8 warnings and **exactly zero bytes**, because a map's `TKey`/`T
 types the generated model's `GetSerializer<T>` override annotates regardless. A sweep of every
 remaining `[DynamicallyAccessedMembers]` in Core found one further redundancy —
 `SerializerCache<TProvider, T>`'s `T`, which nothing in that class reflects over — and removing it
-was measured as **byte-for-byte identical**, so it was left in place. `TProvider` there is the
-load-bearing one.
+was measured as **byte-for-byte identical** on `AotSmoke` as it then stood, so it was left in place.
+That measurement was incomplete: `AotSmoke`'s hand-written serializer types had no
+`RequiresUnreferencedCode` members, so the demand was unmeasured rather than harmless (#1372).
+With a `Quantity` member whose type carries such a helper and a nested `TypeConverter`, the same
+annotation produced 195 IL warnings and grew the linux-x64 binary by ~800 KB; removing
+`ContractType` from `T` on `SerializerCache.Get`, `SerializerCache<TProvider, T>`,
+`SerializerCache<TProvider>.GetSerializer` and `TypeModel.GetSerializer<TProvider, T>` brought the
+count back to **20**, with `TProvider` still annotated. `TProvider` there is the load-bearing one.
 
 **Split them by source location, not by id.** A warning with a `file:line` is a reflective call in
 our source; one attributed to a bare type name with no location is a member kept *reflectable* by a

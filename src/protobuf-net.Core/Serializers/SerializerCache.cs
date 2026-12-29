@@ -10,7 +10,7 @@ namespace ProtoBuf.Serializers
              where TProvider : class
     {
         internal static readonly TProvider InstanceField = (TProvider)Activator.CreateInstance(typeof(TProvider), nonPublic: true);
-        public static ISerializer<T> GetSerializer<[DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+        public static ISerializer<T> GetSerializer<T>()
             => SerializerCache<TProvider, T>.InstanceField;
     }
 
@@ -20,7 +20,13 @@ namespace ProtoBuf.Serializers
     //    public static readonly TSerializer InstanceField = new TSerializer();
     //}
 
-    internal static class SerializerCache<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>
+    // T carries no DynamicallyAccessedMembers demand: nothing here reflects over the contract.
+    // The provider is activated and then cast to ISerializer<T> / ISerializerProxy<T>; Verify<T>
+    // only asks TypeHelper<T>.CanBePacked, which is typeof(T) and Type.GetTypeCode. Annotating T
+    // with ContractType kept every member of every hand-written-serializer contract reflectable,
+    // so a RequiresUnreferencedCode helper on that type surfaced as IL2026/IL2111/IL3050 at each
+    // generated SerializerCache.Get call site (#1372). TProvider is the load-bearing annotation.
+    internal static class SerializerCache<[DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider, T>
          where TProvider : class
     {
         internal static readonly ISerializer<T> InstanceField
@@ -144,17 +150,25 @@ namespace ProtoBuf.Serializers
         /// Gets a cached serializer instance for a type, in the context of a given provider
         /// </summary>
         /// <remarks>
-        /// The annotations here are load-bearing under native AOT, and must match those on
-        /// <see cref="SerializerCache{TProvider}"/>. Without them the chain breaks at this public
-        /// boundary: the trimmer never learns that <typeparamref name="TProvider"/> is activated
-        /// reflectively, removes its parameterless constructor, and the first serialize fails with
-        /// "No parameterless constructor defined". Generated models reach the cache exclusively
-        /// through here, so this is the annotation that matters for them.
+        /// The annotation on <typeparamref name="TProvider"/> is load-bearing under native AOT, and
+        /// must match <see cref="SerializerCache{TProvider}"/>. Without it the chain breaks at this
+        /// public boundary: the trimmer never learns that <typeparamref name="TProvider"/> is
+        /// activated reflectively, removes its parameterless constructor, and the first serialize
+        /// fails with "No parameterless constructor defined". Generated models reach the cache
+        /// exclusively through here, so this is the annotation that matters for them.
+        /// <para>
+        /// <typeparamref name="T"/> is deliberately unannotated. Nothing on this path reflects over
+        /// the contract — the provider is cast to <c>ISerializer&lt;T&gt;</c> and the serializer
+        /// reads and writes values of <typeparamref name="T"/>. A <c>ContractType</c> demand here
+        /// kept every member of <typeparamref name="T"/>, including members the serializer never
+        /// calls, and produced false trim/AOT warnings for hand-written serializers (#1372).
+        /// Reflective callers that *do* inspect <typeparamref name="T"/> keep their own annotations.
+        /// </para>
         /// </remarks>
         [MethodImpl(ProtoReader.HotPath)]
         public static ISerializer<T> Get<
             [DynamicallyAccessedMembers(DynamicAccess.Serializer)] TProvider,
-            [DynamicallyAccessedMembers(DynamicAccess.ContractType)] T>()
+            T>()
             where TProvider : class
             => SerializerCache<TProvider, T>.InstanceField;
 
