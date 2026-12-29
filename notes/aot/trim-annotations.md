@@ -158,3 +158,15 @@ When a warning needs attributing, get the graph rather than guessing —
 `/p:IlcGenerateDgmlFile=true`, then walk *incoming* edges from the offending member and read each
 edge's `Reason` attribute, which names the responsible generic parameter. Two confident hypotheses
 were wrong before that was tried; item 4 records both.
+
+**`ContractType` no longer includes nested types (#1381).** The mask used to end with
+`PublicNestedTypes | NonPublicNestedTypes`, commented as "nested/child objects". protobuf-net never
+calls `GetNestedType(s)`; child contracts are reached through member types, which carry their own
+demand. Keeping nested types made ILC preserve every member of each nested type. A nested enum's
+members include the statics it inherits from `System.Enum`, so `Serialize<T>`/`Deserialize<T>` on a
+contract with a nested enum reported `IL3050` naming `Enum.GetValues(Type)` even though nothing
+calls it. Most protogen output has nested enums. `AotSmoke` now seeds `Header`, which nests both
+`Disposition` and a child contract `Header.Child`, so the warning is measured and the child
+round-trip proves member-type preservation still holds. The generated `GetSerializer<T>` override
+and the gRPC marshaller helpers spell the same flags out; they have to stay in step or IL2095
+fires.

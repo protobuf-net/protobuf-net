@@ -24,8 +24,7 @@ namespace ProtoBuf.BuildTools.Generators
             + MemberTypes + ".PublicParameterlessConstructor | "
             + MemberTypes + ".PublicProperties | " + MemberTypes + ".NonPublicProperties | "
             + MemberTypes + ".PublicFields | " + MemberTypes + ".NonPublicFields | "
-            + MemberTypes + ".PublicMethods | " + MemberTypes + ".NonPublicMethods | "
-            + MemberTypes + ".PublicNestedTypes | " + MemberTypes + ".NonPublicNestedTypes)";
+            + MemberTypes + ".PublicMethods | " + MemberTypes + ".NonPublicMethods)";
 
         /// <summary>
         /// Render a plan as the partial half of the user's model class.

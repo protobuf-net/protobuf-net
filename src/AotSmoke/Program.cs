@@ -312,6 +312,28 @@ public sealed class CardPayment : Payment
 public enum Status { Unknown = 0, Open = 1, Closed = 2 }
 
 /// <summary>
+/// Issue #1381: a nested enum used to make <c>ContractType</c> keep
+/// <c>Enum.GetValues(Type)</c> reflectable, which ILC reports as IL3050 at every
+/// <c>Serialize&lt;T&gt;</c>/<c>Deserialize&lt;T&gt;</c>. The nested child contract is
+/// reached through the member type, so dropping nested-type flags must still
+/// preserve it under native AOT.
+/// </summary>
+[ProtoContract]
+public class Header
+{
+    public enum Disposition { Normal, Failure }
+    [ProtoMember(1)] public Disposition Value { get; set; }
+
+    [ProtoContract]
+    public class Child
+    {
+        [ProtoMember(1)] public int Id { get; set; }
+    }
+
+    [ProtoMember(2)] public Child Nested { get; set; }
+}
+
+/// <summary>
 /// protobuf-net's own callback family. <see cref="Trace"/> is not serialized, so it is the only
 /// evidence the hooks ran at all — and the "before" hook must be seen to fire after construction
 /// but before the field loop.
@@ -501,6 +523,9 @@ public class Blank
 // IExtensible throughout, recursive nesting, and enums. Nothing else here proves that a
 // schema-generated model survives ILC rather than merely matching ref-emit on a JIT runtime.
 [ProtoSerializable(typeof(global::Google.Protobuf.Reflection.FileDescriptorSet))]
+// Nested enum + nested child contract (#1381). Status above is a top-level enum, so
+// without this seed a nested-enum IL3050 would stay unmeasured.
+[ProtoSerializable(typeof(Header))]
 public partial class SmokeModel : TypeModel
 {
 }
@@ -758,6 +783,7 @@ internal static class Program
         // re-serializing. Worth doing by shape rather than by field-by-field assertion, because the
         // point is the *closure* - FileDescriptorSet reaches some thirty generated contracts.
         failures += CheckDescriptors(model);
+        failures += CheckNestedHeader(model);
 
         // Extensible.AppendValue resolves its serializer reflectively, so it cannot work under native
         // AOT. It used to *discard* the failed result and report success - silent data loss on an API
@@ -854,6 +880,39 @@ internal static class Program
         Check(ref failures, "descriptor round-trip bytes", BitConverter.ToString(bytes),
             BitConverter.ToString(again.ToArray()));
 
+        return failures;
+    }
+
+    /// <summary>
+    /// Round-trip a contract whose enum and child message are nested types (#1381).
+    /// </summary>
+    /// <remarks>
+    /// The nested enum is the IL3050 case: <c>ContractType</c> used to include nested types, so
+    /// ILC kept <c>Enum.GetValues(Type)</c> on <see cref="Header.Disposition"/>. The nested
+    /// <see cref="Header.Child"/> proves the other half — child contracts stay preserved because
+    /// they are member types, not because nested types were kept.
+    /// </remarks>
+    private static int CheckNestedHeader(SmokeModel model)
+    {
+        var failures = 0;
+        var original = new Header
+        {
+            Value = Header.Disposition.Failure,
+            Nested = new Header.Child { Id = 7 },
+        };
+
+        using var ms = new MemoryStream();
+        model.Serialize(ms, original);
+        ms.Position = 0;
+        var clone = model.Deserialize<Header>(ms);
+
+        Check(ref failures, "Header.Value", original.Value, clone.Value);
+        Check(ref failures, "Header.Nested.Id", original.Nested.Id, clone.Nested?.Id);
+
+        using var again = new MemoryStream();
+        model.Serialize(again, clone);
+        Check(ref failures, "Header round-trip bytes", BitConverter.ToString(ms.ToArray()),
+            BitConverter.ToString(again.ToArray()));
         return failures;
     }
 

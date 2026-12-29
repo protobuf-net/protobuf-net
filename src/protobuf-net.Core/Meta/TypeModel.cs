@@ -1737,10 +1737,11 @@ namespace ProtoBuf.Meta
         // T is deliberately *not* annotated: nothing here inspects its members. IsSubType<T> is
         // `typeof(T) != value.GetType()`, and the pair then goes to the Type-based overload, whose
         // parameters carry no demand of their own. A ContractType demand here was expensive rather
-        // than idle - the mask includes PublicNestedTypes, and a .proto DTO nests its enums inside
-        // the message, so it kept those enums' members reflectable, inherited statics included; that
-        // is where the IL3050s naming Enum.GetValues came from. This call is emitted for every
-        // non-sealed reference-type contract, so the demand applied to the whole model.
+        // than idle: a .proto DTO nests its enums inside the message, so a PublicMethods demand
+        // that landed on those enums kept the statics they inherit from System.Enum, which are
+        // RequiresDynamicCode; that is where the IL3050s naming Enum.GetValues came from. This
+        // call is emitted for every non-sealed reference-type contract, so the demand applied to
+        // the whole model.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void ThrowUnexpectedSubtype<T>(T value) where T : class
         {

@@ -146,7 +146,8 @@ contract type is `T` on `Deserialize<T>`/`Serialize<T>`, and *that* one was neve
 attribute was simply on the wrong parameter, on a name that reads like a contract type and is not
 one.
 
-`DynamicAccess.ContractType` demands constructors, methods, fields, properties **and nested types**,
+`DynamicAccess.ContractType` then demanded constructors, methods, fields, properties **and nested
+types** (the nested-type flags were dropped later, in #1381),
 so ILC had to keep all of them, on every transport type, transitively. Measured from the ILC
 dependency graph: **1738 reflectable framework members** — 1411 methods, 262 fields, 65 nested types
 — and **not one protobuf-net member among them**. `Stream`'s async internals drag in `Task` and its
@@ -607,10 +608,15 @@ The mechanism is worth stating because it is not obvious: reflection returns **i
 them, and reports one `IL3050` per site. descriptor.proto did not introduce this; it has many
 contracts, and the count scales with contracts.
 
-Not yet done: identifying **which** annotation the demand comes from, and whether it can be narrowed
-(the generated `GetSerializer<T>` override restates `DynamicAccess.ContractType`, which includes
-`PublicMethods`, and is the first thing to check). Worth a size measurement before and after, since
-the count and the bytes have never moved together.
+Not yet done at the time: identifying **which** annotation the demand comes from, and whether it can
+be narrowed (the generated `GetSerializer<T>` override restates `DynamicAccess.ContractType`, which
+includes `PublicMethods`, and is the first thing to check). Worth a size measurement before and
+after, since the count and the bytes have never moved together.
+
+The later nested-enum report (#1381) was the same mechanism one step further out: `ContractType`
+itself included `PublicNestedTypes`, so a nested enum on the contract being serialized was kept
+reflectable even when the enum was not itself a `T`. Those flags are gone; `AotSmoke` now seeds
+`Header` so the case stays measured. Child contracts remain reachable as member types.
 
 ## Next steps
 
