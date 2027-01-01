@@ -42,7 +42,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeRefactoring.Testing" Version="1.1.4" />
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" PrivateAssets="All" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageVersion Include="NHibernate" Version="5.7.0" />
+    <PackageVersion Include="NHibernate" Version="5.7.1" />
     <PackageVersion Include="NodaTime" Version="3.3.7" />
     <PackageVersion Include="NodaTime.Serialization.Protobuf" Version="2.0.2" />
     <PackageVersion Include="Pipelines.Sockets.Unofficial" Version="2.3.1" />
